@@ -10,7 +10,7 @@
   <img src="user-interface.png" alt="Download Commander Screenshot" width="700">
 </p>
 
-## Table of Contents
+## 📋 Table of Contents
 
 * [Why Download Commander?](#why-download-commander)
 * [Key Features](#-key-features)
@@ -19,7 +19,7 @@
 * [Contributing](#-contributing)
 * [License](#license)
 
-## Why Download Commander?
+## 🤔 Why Download Commander?
 
 `yt-dlp` is an incredibly powerful tool for downloading media, but mastering its vast number of command-line options can be complex and time-consuming. **Download Commander** demystifies this process with a user-friendly web interface.
 
