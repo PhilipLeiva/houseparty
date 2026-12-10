@@ -14,6 +14,7 @@
 
 * [Why Download Commander?](#why-download-commander)
 * [Key Features](#-key-features)
+* [Roadmap](#️-roadmap)
 * [Workflow](#️-workflow)
 * [Local Setup](#️-local-setup)
 * [Contributing](#-contributing)
@@ -161,3 +162,4 @@ Don't forget to give the project a star! Thanks again!
 
 Copyright (c) 2026 PhilipLeiva. All rights reserved. This is not open source: using, copying, changing or redistributing it needs written permission. See the [LICENSE](LICENSE) file.
 
+See also: [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), [CHANGELOG](CHANGELOG.md), [backlog](docs/BACKLOG.md) and [architecture notes](docs/ARCHITECTURE.md).
