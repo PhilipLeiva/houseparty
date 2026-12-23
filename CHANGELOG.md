@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **History** tab: the links you copied or ran, how each run ended and why it failed. "Failed" shows the links still to download, with Run here and Use again; they stay until they download or you remove them.
 - Playlists: **Show covers** gives each file of an open playlist its cover, title and artist, and marks the one in the player. The choice is remembered. The player's queue now shows titles and artists from the tags too. Needs the container.
 - Party tab: drag a file in an open playlist to reorder it, with a mouse or a finger. The arrow buttons stay.
 - Download tab: a link you already have is skipped before anything is downloaded, matched by the video's id, so another form of the same link counts too. The page names the file and can download it again, replacing it. In a playlist only the items you have are skipped. Audio and video count separately, and a deleted or trashed file does not count.
@@ -15,6 +16,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - `scripts/refresh-cookies.ps1` writes `cookies/cookies.txt` from the cookies of Firefox on your PC (YouTube and Google only by default), and `scripts/schedule-refresh-cookies.ps1` runs it every few hours.
 
 ### Changed
+- The Notes tab is gone; History takes its place. The links written in Notes are moved into History, and the notes file is kept in the data folder. History is no longer under the Download tab. A link that keeps failing is no longer added to a notepad: every failed run shows in History.
 - Download tab: when a link's file is already in your downloads, the page says "Already downloaded" instead of "Done. Saved to", and shows the file at the top of the list.
 - The target operating system, Windows terminal and the yt-dlp, FFmpeg and output paths moved from Settings to the Download tab, next to the command, so they show only when you copy the command to your own terminal. The paths are folded under "Locations", which also says where files are saved.
 - Download tab: a new look for "Copy to my terminal". Pick your computer and terminal with one click, read the command in plain type, and copy it with one large button; a line under it says which app to open and which keys paste there.
