@@ -75,7 +75,8 @@ describe('the library records', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     for (const name of ['a.mp3', 'b.mp3']) writeFileSync(join(music(), name), name);
     await start();
-    await known();
+    // The whole first look, tags too: while a file is being read, Windows will not move it, and reading saves again.
+    await host.library.sync();
     const broken = vi.fn(() => {
       throw new Error('broken');
     });
