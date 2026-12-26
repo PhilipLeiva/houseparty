@@ -44,6 +44,7 @@ Built with React and Vite, with a small Node server in the container. No account
 * **Play your files:** a player that keeps going while you move between tabs, with queue, shuffle, repeat, speed, lock-screen controls and a remembered position. Files the browser cannot play (such as `.mkv`) are converted in the container on request.
 * **Tags, cover art and lyrics:** edit title, artist, album, disc, BPM, sort names and more (as far as the file type can keep them), change the cover (from your device, or artwork from Apple, Deezer and the Cover Art Archive), look up tags (Apple, Deezer, MusicBrainz) and lyrics (LRCLIB) and review them before saving, and keep timed lyrics as `.lrc` files that follow the song, including right-to-left languages. Saving never overwrites a file until the copy has been checked.
 * **Playlists:** named playlists you can reorder, export and import as M3U8. Deleting a downloaded file moves it to a `.trash` folder instead of erasing it.
+* **Smart playlists (a plugin you can add):** playlists that fill themselves from rules, such as a genre or what you added this month.
 
 **Private radio**
 
@@ -114,6 +115,8 @@ docker compose up --build
 ```ini
 PLUGINS=download
 ```
+
+**The smart playlists plugin** is added the same way. Under **Playlists** on the Party tab, **New smart playlist** makes one. For both plugins the line is `PLUGINS=download,smart-playlists`.
 
 Open <http://localhost:8080>. Files are saved to the `downloads` folder next to `compose.yaml` (a bind mount of `./downloads` onto `/downloads` in the container), and the **Library** tab lists them with a **Download** link, so you never have to look for them (the newest 5,000, if there are more). To save somewhere else, set `DOWNLOADS_DIR`, for example `DOWNLOADS_DIR=D:/Music docker compose up`. In PowerShell: `$env:DOWNLOADS_DIR='D:/Music'; docker compose up`.
 

@@ -1,6 +1,6 @@
 # Smart playlists: plan
 
-Status: #207 to #210 built, the page part (#211) planned. The server fills smart playlists, but only its address can make one: Settings and Help say it is not ready. Written 2026-12-25. Backlog items #207 to #212 track the work.
+Status: the first version (#207 to #211) is built; likes, play counts and last played (#212) are left. Written 2026-12-25. Backlog items #207 to #212 track the work.
 
 A smart playlist is a playlist that fills itself from rules, such as "genre is Jazz, added in the last 30 days, newest first, at most 50". It is a plugin, `smart-playlists`, left out unless asked for, like the download plugin ([ARCHITECTURE.md](ARCHITECTURE.md#plugins)).
 
@@ -24,6 +24,8 @@ In the **Playlists** section of the Party tab, next to **Create playlist**:
 - The Library's playlist buttons under a file leave smart playlists out.
 
 No tab of its own: a fourth main tab is tight on a phone, and people look for playlists where the playlists are. Settings gets a short page (progress of reading tags, Read again), Help a page with examples. Without the container the plugin offers nothing but its help page: the browser alone cannot read the library's tags.
+
+While the lists are on view the page asks the server every 15 seconds (every 2 while tags are read) and shortly after a playlist is saved, then reads the playlists again.
 
 ## Rules in the first version
 
@@ -57,7 +59,7 @@ Left out for now: groups of rules inside rules, and likes, play counts and last 
 plugins/smart-playlists/
   lib/      rules: types, checking, matching, ordering, the one-line summary (pure; server and page)
   server/   index.ts (addresses), filler.ts (when to read and fill), tag-index.ts, definitions.ts (the rules file)
-  page/     index.tsx, rule form, settings and help pages
+  page/     index.tsx, Playlists.tsx (rows and buttons), RuleForm.tsx, Settings.tsx, Help.tsx, api.ts
 ```
 
 **Data in `DATA_DIR`**
@@ -90,9 +92,9 @@ plugins/smart-playlists/
 | Where | Change |
 |---|---|
 | `Dockerfile`, `compose.yaml` | ✅ More than one plugin: `PLUGINS=download,smart-playlists` (#207). CI adds that combination once the plugin exists |
-| `components/AddPlugins.tsx` | Lists the new plugin (#211). ✅ Its line to copy already keeps the plugins installed |
+| `components/AddPlugins.tsx` | ✅ Lists the new plugin (#211). Its line to copy keeps the plugins installed |
 | `lib/pagePlugin.ts`, `App.tsx`, `Header.tsx` | ✅ `tab` is optional, with `Icon` beside it. The app opens on the first plugin **with a tab**, else on Library |
-| `lib/pagePlugin.ts`, `PartyView`, `PlaylistSection` | A place for a plugin in the Playlists section: a button, and per playlist id a mark, a summary and an editor. It also gets a way to reload the list |
+| `lib/pagePlugin.ts`, `PartyView`, `LibraryView`, `PlaylistSection` | ✅ A place for a plugin in the Playlists section: a button, and per playlist id a mark, a summary and an editor. It also gets a way to reload the list |
 | `server/plugin.ts`: `library` | ✅ The records, and a call when they change (#208) |
 | `server/plugin.ts`: `readTags` | ✅ Tags and length of a file, by its path in the library (#208) |
 | `server/plugin.ts`: `playlists` | ✅ Read, create, and replace the files of one playlist, with the same checks as a save from the page (#208) |
@@ -121,7 +123,7 @@ All of it is general: the app never names smart playlists outside `AddPlugins`.
 | 208 ✅ | What the app offers plugins: records, tags, playlists | M | sonnet | Contract tests, among them a list that does not fit and one that cannot be read |
 | 209 ✅ | The rules: checking, matching, ordering, summary | M | sonnet | Tests for every comparison, unknown values, accents, several genres and a steady shuffle |
 | 210 ✅ | The server part: tag index, refill, addresses | L | opus | Every trap above has a test; a show on air follows a refill |
-| 211 | The page part: form, rows, settings, help | L | sonnet | Checked with real files at 320, 390, 768 and 1100 px, right-to-left and with long names |
+| 211 ✅ | The page part: form, rows, settings, help | L | sonnet | Checked with real files at 320, 390, 768 and 1100 px, right-to-left and with long names |
 | 212 | Later: likes, play counts, last played | M | sonnet | Needs #188 for plays |
 
 #207, #208 and #209 do not depend on each other. #210 needs #208 and #209; #211 needs all before it. The first version is #207 to #211. #210 is for Opus because it overwrites the user's playlists by itself.

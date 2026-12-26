@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **Smart playlists**, a plugin: playlists on the Party tab that fill themselves from rules (genre, artist, year, length, when a file was added and more), with the order and the number of files you choose. Add `smart-playlists` to `PLUGINS` in `.env` and rebuild.
 - **Change cover** can search for artwork online (Apple, Deezer and the Cover Art Archive), as well as take a picture from your device.
 - **Remove cover**, under **Change cover**, takes the artwork out of an audio file, after asking.
 - Settings, Library: **Hide .lrc files** leaves lyric files out of the Library list. Off unless you turn it on; the files stay, and lyrics still show while a song plays.
