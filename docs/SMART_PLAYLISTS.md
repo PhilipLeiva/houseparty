@@ -1,6 +1,6 @@
 # Smart playlists: plan
 
-Status: #207 to #209 built, the rest planned. The plugin has its rules and nothing to use yet: Settings and Help say so. Written 2026-12-25. Backlog items #207 to #212 track the work.
+Status: #207 to #210 built, the page part (#211) planned. The server fills smart playlists, but only its address can make one: Settings and Help say it is not ready. Written 2026-12-25. Backlog items #207 to #212 track the work.
 
 A smart playlist is a playlist that fills itself from rules, such as "genre is Jazz, added in the last 30 days, newest first, at most 50". It is a plugin, `smart-playlists`, left out unless asked for, like the download plugin ([ARCHITECTURE.md](ARCHITECTURE.md#plugins)).
 
@@ -56,7 +56,7 @@ Left out for now: groups of rules inside rules, and likes, play counts and last 
 ```
 plugins/smart-playlists/
   lib/      rules: types, checking, matching, ordering, the one-line summary (pure; server and page)
-  server/   index.ts, tag index, refill, addresses
+  server/   index.ts (addresses), filler.ts (when to read and fill), tag-index.ts, definitions.ts (the rules file)
   page/     index.tsx, rule form, settings and help pages
 ```
 
@@ -67,9 +67,23 @@ plugins/smart-playlists/
 
 **Tag index.** The server keeps no tags today: each question runs `ffprobe`. The plugin reads each file once, one at a time, at the low priority downloads use, and again only when its size or time changes. Until it has finished, the form says "Read 1,200 of 4,000 files" and smart playlists fill up as it goes. An unreadable file is noted and not tried again until it changes.
 
-**Refill** happens two seconds after the last change to the library records, after a rule is saved, and every hour (dates move on, and files may be copied in by hand). It writes only when the list differs.
+**Refill** happens two seconds after the last change to the library records or to any playlist, at once when a rule is saved, and every hour (dates move on, and files may be copied in by hand). In a long read also every 15 seconds. It writes only when the list differs.
 
-**Addresses:** `GET /api/smart-playlists` (rules, progress), `POST` with `save`, `preview`, `shuffle`, `release` (into an ordinary one) or `reread`. The server checks every rule. The page and the listener port get no other new way in.
+### Addresses
+
+`GET /api/smart-playlists` answers `{ playlists: { <id>: { definition, matched, waiting?, error? } }, read, total, unreadable, reading, broken }`. `matched` counts files over the limit too, and is missing until the first fill; `waiting` means the playlist is left as it is until its own files are read; `error` says why it could not be written. `total` is null while the library is not known; `broken` means `ffprobe` cannot be run.
+
+`POST` takes `{ op }`. The server checks every rule, and the listener port has none of this.
+
+| `op` | With | Answer |
+|---|---|---|
+| `preview` | `definition`, and `id` when editing | `{ matched, files }` with the first ten (`path`, `title`, `artist`), and the progress |
+| `save` | `definition`, and `name` for a new one or `id` for an old one | `{ id, matched, waiting?, error? }` |
+| `shuffle` | `id` | The same, in a new order |
+| `release` | `id` | `{ id }`; an ordinary playlist from now on |
+| `reread` | | The progress; what is known stays in use meanwhile |
+
+400 says what is wrong with the rules or the name, 404 that the smart playlist is gone (or there is no data folder), 500 that a file cannot be read or saved. Names are changed with the ordinary playlist address.
 
 ## What the app has to offer first
 
@@ -94,7 +108,10 @@ All of it is general: the app never names smart playlists outside `AddPlugins`.
 3. **A playlist that cannot be read is not a deleted one.** Rules are dropped only when `playlists.json` was read and the id is not in it.
 4. **Order of writing:** when creating, read and write both files without waiting in between, or the refill sees rules without a playlist and drops them.
 5. **Nothing matches:** the playlist is emptied. A show on air goes on (as with a playlist emptied by hand), but a planned start then does not happen. The row says "Nothing matches".
-6. **Tests compare plugin folders, ids and stages** (`tests/plugins.test.ts`), and some may expect every plugin to have a tab.
+6. **A lost index is not an empty library** (found in #210). A smart playlist that holds a file never read is left alone; those files are read first, and from then on the best of what is known includes them. So a deleted `smart-index.json` or a missing `ffprobe` empties nothing. Nor does a library in which every file is missing (a drive that is not connected).
+7. **No playlists at all** may mean that `playlists.json` was moved away, so rules are only dropped when the file holds other playlists. Until then they are kept and not shown.
+8. **Only `ffprobe`'s own verdict marks a file as unreadable.** A time limit or a file in use is tried again within the hour.
+9. **Tests compare plugin folders, ids and stages** (`tests/plugins.test.ts`), and some may expect every plugin to have a tab.
 
 ## Order of work
 
@@ -103,12 +120,12 @@ All of it is general: the app never names smart playlists outside `AddPlugins`.
 | 207 ✅ | More than one plugin, and plugins without a tab | M | sonnet | All four combinations build, start and pass `check-containers.mjs`; today's app looks the same |
 | 208 ✅ | What the app offers plugins: records, tags, playlists | M | sonnet | Contract tests, among them a list that does not fit and one that cannot be read |
 | 209 ✅ | The rules: checking, matching, ordering, summary | M | sonnet | Tests for every comparison, unknown values, accents, several genres and a steady shuffle |
-| 210 | The server part: tag index, refill, addresses | L | opus | Every trap above has a test; a show on air follows a refill |
+| 210 ✅ | The server part: tag index, refill, addresses | L | opus | Every trap above has a test; a show on air follows a refill |
 | 211 | The page part: form, rows, settings, help | L | sonnet | Checked with real files at 320, 390, 768 and 1100 px, right-to-left and with long names |
 | 212 | Later: likes, play counts, last played | M | sonnet | Needs #188 for plays |
 
 #207, #208 and #209 do not depend on each other. #210 needs #208 and #209; #211 needs all before it. The first version is #207 to #211. #210 is for Opus because it overwrites the user's playlists by itself.
 
-**Measure in #210:** how long the first read of the real library takes, and that a live show does not stutter meanwhile (`scripts/check-stream.mjs`).
+**Measured in #210** (2026-12-26, in a container, on the owner's 72 files): 6 to 7 seconds for all, about 90 ms a file, so some 7 minutes for 5000. A show played meanwhile, with the library read again without a pause and the playlist shuffled each time, for 35 seconds: never under 6.1 seconds in hand, no gap. A library of thousands was not tried.
 
 **Update with the code:** ARCHITECTURE.md (Plugins, routes, data files), README, CHANGELOG, and the `.env` line in Settings.
