@@ -28,11 +28,19 @@ export const createPlaylists = (cfg: ServerConfig) => {
   };
 
   let saved: (playlists: Playlist[]) => void = () => undefined;
+  const listeners = new Set<() => void>();
 
   const writePlaylists = (playlists: Playlist[], rev: number): Playlists => {
     const next: Playlists = { playlists, rev };
     saveJson(playlistsFile, next);
     saved(playlists);
+    for (const tell of listeners) {
+      try {
+        tell();
+      } catch (e) {
+        console.error('Playlists:', (e as Error).message);
+      }
+    }
     return next;
   };
 
@@ -98,6 +106,11 @@ export const createPlaylists = (cfg: ServerConfig) => {
         if (wanted.length === target.items.length && wanted.every((item, i) => item === target.items[i])) return all;
         return all.map((p) => (p === target ? { ...p, items: wanted } : p));
       }),
+    /** Called after every save, also the plugin's own. Answers with a way to stop. */
+    onChanged: (tell: () => void): (() => void) => {
+      listeners.add(tell);
+      return () => void listeners.delete(tell);
+    },
   };
 
   /** Called with the new lists after every save, whoever made it. */
