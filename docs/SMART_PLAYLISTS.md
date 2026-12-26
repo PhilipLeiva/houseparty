@@ -1,6 +1,6 @@
 # Smart playlists: plan
 
-Status: #207 and #208 built, the rest planned. Written 2026-12-25. Backlog items #207 to #212 track the work.
+Status: #207 to #209 built, the rest planned. The plugin has its rules and nothing to use yet: Settings and Help say so. Written 2026-12-25. Backlog items #207 to #212 track the work.
 
 A smart playlist is a playlist that fills itself from rules, such as "genre is Jazz, added in the last 30 days, newest first, at most 50". It is a plugin, `smart-playlists`, left out unless asked for, like the download plugin ([ARCHITECTURE.md](ARCHITECTURE.md#plugins)).
 
@@ -38,7 +38,16 @@ No tab of its own: a fourth main tab is tight on a phone, and people look for pl
 - **Text** ignores case and accents. Several genres in one tag ("Jazz; Soul") count one by one.
 - **What is not known** never matches a number or date comparison. It does match "is not" and "does not contain".
 - **Added** is the download date, else the upload date, else the first time seen. Files from before the records (`before: true`) have no added date: `firstSeenAt` would make the whole old library look new.
-- **Playlist** rules accept ordinary playlists only, so two smart ones cannot depend on each other.
+- **Playlist** rules accept ordinary playlists only, so two smart ones cannot depend on each other. A rule whose playlist is deleted matches nothing, also "is not in": that would take the whole library.
+
+**Settled while building the rules (#209), in `plugins/smart-playlists/lib/rules.ts`:**
+
+- A definition is `{ rules, match, kind, order, desc, limit, seed }`; `parseDefinition` checks it, with at most 20 rules and 200 characters in a value. Without rules every file of the kind matches ("the 50 newest").
+- `length` is in seconds. "before" and "after" compare whole days in UTC, and the day itself is neither.
+- **Year** is the date tag, else the release day a site told. Never the day it was put online.
+- **Order:** `desc` turns the main key only; unknown values stay last. Albums of the same name are kept apart by album artist, else folder, so that a compilation stays in track order.
+- The summary leaves out order and limit.
+- `select` takes only files **whose tags have been read**: an unread one would match every "is not". The server (#210) must not pass the others.
 
 Left out for now: groups of rules inside rules, and likes, play counts and last played. Likes exist (`ratings.json`) but are not offered to plugins; plays are not recorded at all until #188. Both are #212.
 
@@ -93,7 +102,7 @@ All of it is general: the app never names smart playlists outside `AddPlugins`.
 |---|---|---|---|---|
 | 207 ✅ | More than one plugin, and plugins without a tab | M | sonnet | All four combinations build, start and pass `check-containers.mjs`; today's app looks the same |
 | 208 ✅ | What the app offers plugins: records, tags, playlists | M | sonnet | Contract tests, among them a list that does not fit and one that cannot be read |
-| 209 | The rules: checking, matching, ordering, summary | M | sonnet | Tests for every comparison, unknown values, accents, several genres and a steady shuffle |
+| 209 ✅ | The rules: checking, matching, ordering, summary | M | sonnet | Tests for every comparison, unknown values, accents, several genres and a steady shuffle |
 | 210 | The server part: tag index, refill, addresses | L | opus | Every trap above has a test; a show on air follows a refill |
 | 211 | The page part: form, rows, settings, help | L | sonnet | Checked with real files at 320, 390, 768 and 1100 px, right-to-left and with long names |
 | 212 | Later: likes, play counts, last played | M | sonnet | Needs #188 for plays |

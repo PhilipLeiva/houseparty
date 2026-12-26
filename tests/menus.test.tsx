@@ -52,7 +52,7 @@ describe('the menus of Settings and Help', () => {
       menu('Settings')
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-current')),
-    ).toEqual(['page', null]);
+    ).toEqual(['page', null, null]);
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
     expect(screen.queryByLabelText('File names')).toBeNull();
     await userEvent.click(menu('Settings').getByRole('button', { name: /^Download/ }));
