@@ -24,10 +24,10 @@ import { TAB_COLORS } from './lib/tabColors';
 
 /** `plugins` is fixed for as long as the page is open: their hooks run on every render, in this order. */
 const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) => {
-  const first: MainView = installed.length ? pluginView(installed[0].id) : 'library';
-  const [view, setView] = useState<View>(first);
+  // Nothing until a screen is chosen: which one the app opens on is known once the plugins have run.
+  const [chosenView, setView] = useState<View | null>(null);
   // The main tab to return to when Help, History and the other screens are closed.
-  const [home, setHome] = useState<MainView>(first);
+  const [chosenHome, setHome] = useState<MainView | null>(null);
   // The page of Settings or Help that is open: 'app', a plugin's, or none yet.
   const [menuPage, setMenuPage] = useState<string | null>(null);
   // Party stays mounted once opened, hidden on other tabs, so coming back to it does not load it from blank again.
@@ -61,10 +61,15 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
   const host = { health, reloadHealth, player, show, showFiles };
   // eslint-disable-next-line react-hooks/rules-of-hooks -- always the same plugins, in the same order
   const plugins = installed.map((plugin) => usePluginPage(plugin, host, pluginSettings, updatePlugin));
-  const filler = plugins.find((p) => p.library);
+  // The app opens on the first plugin with a tab, else on the Library.
+  const tabbed = plugins.find((p) => p.tab);
+  const first: MainView = tabbed ? pluginView(tabbed.id) : 'library';
+  const view = chosenView ?? first;
+  const home = chosenHome ?? first;
+  const filler = plugins.find((p) => p.library && p.tab);
   const resolvedTheme = useResolvedTheme(settings.theme);
   const opened = plugins.find((p) => pluginView(p.id) === view);
-  useTabTint(opened?.tab.colors ?? TAB_COLORS[view as keyof typeof TAB_COLORS]);
+  useTabTint(opened?.tab?.colors ?? TAB_COLORS[view as keyof typeof TAB_COLORS]);
   useEffect(syncStripColor, [resolvedTheme]); // the Dark theme dims the colors, so the strip changes too
 
   return (
@@ -84,7 +89,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
                 summary: 'Library, uploads, Party',
                 content: <AppHelpView container={container} uploadMax={health?.uploadMaxBytes} />,
               }}
-              plugins={plugins.map(({ id, name, tab, help }) => ({ id, name, Icon: tab.Icon, ...help }))}
+              plugins={plugins.map(({ id, name, Icon, help }) => ({ id, name, Icon, ...help }))}
               open={menuPage}
               onOpen={setMenuPage}
             />
@@ -107,7 +112,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
                   />
                 ),
               }}
-              plugins={plugins.map(({ id, name, tab, settings: menu }) => ({ id, name, Icon: tab.Icon, ...menu }))}
+              plugins={plugins.map(({ id, name, Icon, settings: menu }) => ({ id, name, Icon, ...menu }))}
               open={menuPage}
               onOpen={setMenuPage}
             />
@@ -136,7 +141,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               filler={filler?.library && { ...filler.library, open: () => show(pluginView(filler.id)) }}
             />
           )}
-          {opened?.tab.content}
+          {opened?.tab?.content}
           {(view === 'party' || partyOpened) && (
             <div hidden={view !== 'party'}>
               <PartyView

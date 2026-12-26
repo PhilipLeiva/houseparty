@@ -7,8 +7,8 @@ interface HeaderProps {
   view: View;
   home: MainView;
   show: (view: View, page?: string) => void;
-  /** Each has a main tab, after the app's own. */
-  plugins: Pick<ShownPlugin, 'id' | 'tab' | 'setup'>[];
+  /** Those with a main tab have it after the app's own. */
+  plugins: Pick<ShownPlugin, 'id' | 'Icon' | 'tab' | 'setup'>[];
   /** Served by the container: nothing to install on this computer. */
   container: boolean;
 }
@@ -55,7 +55,7 @@ const TAB =
   'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
 const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container }) => {
-  const tabs = [...MAIN_TABS, ...plugins.map(({ id, tab }) => ({ ...tab, view: pluginView(id) }))];
+  const tabs = [...MAIN_TABS, ...plugins.flatMap(({ id, Icon, tab }) => (tab ? [{ ...tab, Icon, view: pluginView(id) }] : []))];
   const at = tabs.findIndex((t) => t.view === home);
   // Without a container a plugin may need something installed on this computer.
   const setup = container ? undefined : plugins.find((p) => p.setup);

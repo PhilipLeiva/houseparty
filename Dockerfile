@@ -1,7 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# Plugins to build in: nothing, or "download". Compose takes it from PLUGINS in .env.
+# Plugins to build in: names of folders in plugins/ with commas between them, or nothing. Compose takes it from PLUGINS in .env.
 ARG PLUGINS=
+# Which runtime stage that needs. Only download brings programs, so this asks whether it is in the list, in any place:
+# "download" or "none". A second plugin with programs needs a stage for each pair, and another rule here.
+ARG LISTED=,${PLUGINS},
+ARG FOUND=${LISTED/*,download,*/download}
+ARG PROGRAMS=${FOUND/,*,/none}
 
 # ---- Build the frontend ----
 FROM node:24-slim AS build
@@ -12,12 +17,16 @@ COPY . .
 # A plugin is its folder. Those not asked for are gone before the page is built, and the runtime copies what is left.
 ARG PLUGINS
 RUN set -eu; \
+    case "$PLUGINS" in *" "*) echo "PLUGINS (in .env) takes commas, without spaces: $PLUGINS" >&2; exit 1 ;; esac; \
+    for name in $(echo "$PLUGINS" | tr ',' ' '); do \
+      [ -d "plugins/$name" ] || { echo "PLUGINS (in .env) names a plugin that does not exist: $name" >&2; exit 1; }; \
+    done; \
     for dir in plugins/*/; do \
-      if [ "$(basename "$dir")" != "$PLUGINS" ]; then rm -r "$dir"; fi; \
+      case ",$PLUGINS," in *",$(basename "$dir"),"*) ;; *) rm -r "$dir" ;; esac; \
     done; \
     npm run build
 
-# ---- Runtime: Node + ffmpeg, and one stage for each plugin with the programs it needs ----
+# ---- Runtime: Node + ffmpeg, and one stage for each plugin that needs programs of its own ----
 # Docker only builds the stage that is asked for. Do not copy from an empty stage instead: its build cache takes that for
 # the copy with the programs, and then they are in an image that should not have them.
 FROM node:24-slim AS runtime-none
@@ -54,8 +63,7 @@ COPY --from=yt-dlp /usr/local/bin/yt-dlp /usr/local/bin/yt-dlp
 # Deno: the JavaScript runtime yt-dlp uses to solve YouTube challenges
 COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
 
-# An error on the next line means that PLUGINS (in .env) names a plugin that does not exist. There is: download.
-FROM runtime-${PLUGINS:-none}
+FROM runtime-${PROGRAMS}
 WORKDIR /app
 COPY package.json ./
 COPY lib ./lib

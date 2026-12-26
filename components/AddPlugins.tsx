@@ -43,7 +43,8 @@ const AddPlugins: React.FC<{ installed: string[] }> = ({ installed }) => {
           <ol className="mt-3 list-decimal space-y-3 pl-5 rtl:pl-0 rtl:pr-5 text-xs text-slate-300">
             <li>
               Put this line in the file <code>.env</code> next to <code>compose.yaml</code>:
-              <Line text={`PLUGINS=${id}`} done="Line copied" />
+              {/* With those already installed: the line replaces the one in the file. */}
+              <Line text={`PLUGINS=${[...installed, id].join(',')}`} done="Line copied" />
             </li>
             <li>
               Build and start again, in that folder:

@@ -9,7 +9,7 @@ interface Props {
   /** Settings or Help. */
   title: string;
   app: MenuPage;
-  plugins: (Pick<ShownPlugin, 'id' | 'name'> & Pick<ShownPlugin['tab'], 'Icon'> & MenuPage)[];
+  plugins: (Pick<ShownPlugin, 'id' | 'name' | 'Icon'> & MenuPage)[];
   /** The page to show: 'app', the id of a plugin, or nothing for the list. */
   open: string | null;
   onOpen: (page: string | null) => void;

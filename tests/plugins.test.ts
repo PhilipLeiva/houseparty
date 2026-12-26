@@ -24,15 +24,17 @@ describe('the plugins of a copy of the app', () => {
 describe('the image', () => {
   const dockerfile = read('Dockerfile');
 
-  it('has a stage with the programs of each plugin, and is without any by default', () => {
+  it('has a stage with the programs of the download plugin, and is without any by default', () => {
     expect(dockerfile).toMatch(/^ARG PLUGINS=$/m);
     expect(read('compose.yaml')).toContain('PLUGINS: ${PLUGINS:-}');
-    for (const name of folders) expect(dockerfile).toContain(`FROM runtime-none AS runtime-${name}\n`);
+    expect(dockerfile).toContain('FROM runtime-none AS runtime-download\n');
+    // The stage is asked for by name, wherever in the list it is (scripts/check-containers.mjs looks at the result).
+    expect(dockerfile).toContain('ARG FOUND=${LISTED/*,download,*/download}');
   });
 
   it('gets yt-dlp and deno from the stage of the plugin only, and the plugins from the build that left some out', () => {
     const stage = (from: string) => dockerfile.slice(dockerfile.indexOf(`\n${from}`) + 1).split(/\nFROM /)[0];
-    const runtime = stage('FROM runtime-${PLUGINS:-none}');
+    const runtime = stage('FROM runtime-${PROGRAMS}');
     for (const text of [runtime, stage('FROM node:24-slim AS runtime-none')]) expect(text).not.toMatch(/COPY.*(yt-dlp|deno)/);
     expect(runtime).toContain('COPY --from=build /app/plugins ./plugins');
   });

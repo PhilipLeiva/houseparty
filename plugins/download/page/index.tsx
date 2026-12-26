@@ -93,9 +93,9 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
   };
 
   return {
+    Icon: HiArrowDownTray,
     tab: {
       label: 'Download',
-      Icon: HiArrowDownTray,
       hover: 'hover:text-sky-300',
       on: 'bg-blue-600',
       colors: { main: [37, 99, 235], second: [147, 51, 234] }, // blue-600, purple-600

@@ -114,7 +114,10 @@ describe('the colors of the cover on air', () => {
     const contrast = (text: string, on: string) => (light(text) + 0.05) / (light(on) + 0.05);
     const tabs: [string, TabColors][] = Object.entries(TAB_COLORS);
     renderHook(() => {
-      for (const plugin of pagePlugins) tabs.push([plugin.id, plugin.usePage(HOST).tab.colors]);
+      for (const plugin of pagePlugins) {
+        const { tab } = plugin.usePage(HOST);
+        if (tab) tabs.push([plugin.id, tab.colors]);
+      }
     });
     expect(tabs.length).toBeGreaterThan(5);
     for (const [tab, colors] of tabs) {

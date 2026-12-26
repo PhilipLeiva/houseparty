@@ -5,7 +5,7 @@ import type { Player } from '../hooks/usePlayer';
 import type { Health } from './runner';
 import type { TabColors } from './tabColors';
 
-/** The screen on view: one of the app's, or the main tab of a plugin. */
+/** The screen on view: one of the app's, or the main tab of a plugin that has one. */
 export type PluginView = `plugin:${string}`;
 export type MainView = 'library' | 'party' | PluginView;
 export type View = MainView | 'settings' | 'history' | 'help';
@@ -68,8 +68,13 @@ export interface MenuPage {
 
 /** What a plugin shows. */
 export interface PluginPage {
-  /** Its main tab. Class names are written out in full, so that Tailwind finds them. */
-  tab: { label: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; hover: string; on: string; colors: TabColors; content: ReactNode };
+  /** Stands for the plugin in the lists of Settings and Help, and on its tab. */
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /**
+   * A main tab of its own, for a plugin that has one; it always has it or never does.
+   * Class names are written out in full, so that Tailwind finds them.
+   */
+  tab?: { label: string; hover: string; on: string; colors: TabColors; content: ReactNode };
   settings: MenuPage;
   help: MenuPage;
   /** A hook, run while the History tab is open. */

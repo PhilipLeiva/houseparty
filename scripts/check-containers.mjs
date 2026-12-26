@@ -38,7 +38,8 @@ await check('server', async () => {
 const plugins = inside('sh', '-c', 'cd plugins && for d in */; do [ -d "$d" ] && echo "${d%/}"; done; true').split('\n').filter(Boolean);
 await check('plugins', () => {
   const wanted = process.env.PLUGINS;
-  need(wanted === undefined || wanted === plugins.join(), `"${plugins}" instead of "${wanted}"`);
+  // The folders come sorted; PLUGINS may name them in any order.
+  need(wanted === undefined || wanted.split(',').filter(Boolean).sort().join() === plugins.join(), `"${plugins}" instead of "${wanted}"`);
   return plugins.join(', ') || 'none';
 });
 for (const tool of ['yt-dlp', 'deno'])

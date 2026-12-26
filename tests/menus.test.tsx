@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppAlone from '../App';
 import type { PagePlugin } from '../lib/pagePlugin';
+import { pagePlugins } from '../plugins/page';
 import App from './fixtures/page';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
@@ -155,9 +156,9 @@ it('shows a plugin by its contract alone, and gives it its own part of the setti
     id: 'notes',
     name: 'Notes',
     usePage: ({ settings, saveSettings }) => ({
+      Icon: () => null,
       tab: {
         label: 'Notes',
-        Icon: () => null,
         hover: '',
         on: '',
         colors: { main: [37, 99, 235], second: [147, 51, 234] },
@@ -178,4 +179,41 @@ it('shows a plugin by its contract alone, and gives it its own part of the setti
   await userEvent.click(button('Help'));
   await userEvent.click(menu('Help').getByRole('button', { name: /^Notes/ }));
   expect(screen.getByText('Notes help')).toBeTruthy();
+});
+
+const tabless: PagePlugin = {
+  id: 'quiet',
+  name: 'Quiet',
+  usePage: () => ({
+    Icon: () => null,
+    settings: { summary: 'Three', content: 'Quiet settings' },
+    help: { summary: 'Four', content: 'Quiet help' },
+  }),
+};
+const mainTabs = () =>
+  within(screen.getByRole('navigation', { name: 'Main' }))
+    .getAllByRole('button')
+    .map((b) => b.textContent);
+
+it('gives a plugin without a tab its menus alone, and opens on the Library', async () => {
+  render(<AppAlone plugins={[tabless]} />);
+  expect(mainTabs()).toEqual(['Library', 'Party']);
+  expect(button('Library').getAttribute('aria-current')).toBe('page');
+  await userEvent.click(button('Settings'));
+  await userEvent.click(menu('Settings').getByRole('button', { name: /^Quiet/ }));
+  expect(screen.getByText('Quiet settings')).toBeTruthy();
+  await userEvent.click(button('Settings'));
+  expect(button('Library').getAttribute('aria-current')).toBe('page');
+});
+
+it('opens on the first plugin that has a tab, and keeps what the others need when adding one', async () => {
+  const [download] = pagePlugins;
+  render(<AppAlone plugins={[tabless, download]} />);
+  expect(mainTabs()).toEqual(['Library', 'Party', 'Download']);
+  expect(button('Download').getAttribute('aria-current')).toBe('page');
+  cleanup();
+  render(<AppAlone plugins={[tabless]} />);
+  await userEvent.click(button('Settings'));
+  await userEvent.click(menu('Settings').getByRole('button', { name: /^Housecast/ }));
+  expect(screen.getByText('PLUGINS=quiet,download')).toBeTruthy();
 });
