@@ -515,6 +515,19 @@ Planned 2026-12-25 after a test on ten library tracks: words and times for songs
 | 204 | ✅ Hide .lrc files in the library | S | sonnet | Done 2026-12-25: a switch in Settings, Library (container only), off by default, saved as `hideLrc` with the app's settings. The list, its count and its search leave the files out; the files are not touched and lyrics still load from them. |
 | 205 | ✅ Change cover: find artwork online | M | — | Done 2026-12-25: asked for by the owner. **Change cover** offers a picture from the device or a search of Apple, Deezer and the Cover Art Archive; the pick is saved only after **Use this cover**. **Remove cover** takes the artwork out, after asking. Pictures go through the server ([ARCHITECTURE.md](ARCHITECTURE.md)). Apple's and Deezer's artwork is licensed, which #118 has to cover. |
 
+## P2: smart playlists
+
+Planned 2026-12-25: playlists that fill themselves from rules, as a plugin. The design, the traps and what "done" means for each item are in [SMART_PLAYLISTS.md](SMART_PLAYLISTS.md). #207, #208 and #209 can be built in any order; then #210, then #211.
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 207 | ✅ More than one plugin, and plugins without a tab | M | sonnet | Done 2026-12-25: `PLUGINS` takes several names with commas, and a plugin's main tab is optional. All combinations with a stand-in second plugin built, started and passed `check-containers.mjs`. |
+| 208 | What the app offers plugins: library records, tags, playlists | M | sonnet | A call when the records change, tags and length of a file, and a checked way to fill a playlist. A place for a plugin in the Playlists section comes with #211. |
+| 209 | Smart playlists: the rules | M | sonnet | Checking, matching, ordering and the one-line summary. Pure code with tests. |
+| 210 | Smart playlists: the server part | L | opus | Needs #208 and #209. Tag index, refill, addresses. It overwrites playlists by itself: a show on air must follow, and `playlists.json` must never become unreadable. |
+| 211 | Smart playlists: the page part | L | sonnet | Needs #207 to #210. Form with a live count, rows in the Playlists section on Party, settings and help pages. |
+| 212 | Smart playlists: likes, play counts and last played | M | sonnet | Later. Likes exist but are not offered to plugins; plays need #188. |
+
 ## P2: subscriptions
 
 | # | Item | Size | Model | Notes |
