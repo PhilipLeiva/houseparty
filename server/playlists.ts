@@ -1,8 +1,17 @@
 // Saved playlists: a list kept in DATA_DIR/playlists.json, saved with a revision like the notepad.
 import { type IncomingMessage, type ServerResponse } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePlaylists, PLAYLISTS_MAX_CHARS, type Playlist, type Playlists } from '../lib/playlists.ts';
+import {
+  createPlaylist,
+  parsePlaylists,
+  PLAYLIST_ITEMS_MAX,
+  PLAYLISTS_MAX_CHARS,
+  type Change,
+  type Playlist,
+  type Playlists,
+} from '../lib/playlists.ts';
 import { readJson, saveJson } from './json.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
@@ -47,12 +56,56 @@ export const createPlaylists = (cfg: ServerConfig) => {
     return send(res, 200, writePlaylists(playlists, current.rev + 1));
   };
 
+  /**
+   * A change made by the server itself, checked as a save from the page is. Why it cannot be made, or nothing; a list
+   * that does not fit leaves the file as it is. No await, so no other save can come in between.
+   */
+  const change = (next: Change): string | undefined => {
+    if (!playlistsFile) return 'No data folder to keep playlists in';
+    const current = readPlaylists();
+    const wanted = next(current.playlists);
+    if (typeof wanted === 'string') return wanted;
+    if (wanted === current.playlists) return undefined;
+    const playlists = parsePlaylists(wanted);
+    if (!playlists) {
+      if (wanted.some((p) => p.items.length > PLAYLIST_ITEMS_MAX)) return `At most ${PLAYLIST_ITEMS_MAX} files in a playlist`;
+      return JSON.stringify(wanted).length > PLAYLISTS_MAX_CHARS
+        ? 'The playlists would be too large to save'
+        : 'Those files cannot be put in a playlist';
+    }
+    writePlaylists(playlists, current.rev + 1);
+    return undefined;
+  };
+
+  /** What a plugin may do with playlists. All of it throws if the file cannot be read or written. */
+  const forPlugins = {
+    /** Throws also without a data folder, so that no playlist is ever mistaken for deleted. */
+    read: (): Playlist[] => {
+      if (!playlistsFile) throw new Error('No data folder to keep playlists in');
+      return readPlaylists().playlists;
+    },
+    create: (name: string, items: readonly string[]): { id: string } | { error: string } => {
+      const id = randomUUID();
+      const error = change(createPlaylist(id, name, [...new Set(items)]));
+      return error === undefined ? { id } : { error };
+    },
+    /** The files of one playlist, each listed once. Nothing is written if they are the ones it has. */
+    replace: (id: string, items: readonly string[]): string | undefined =>
+      change((all) => {
+        const target = all.find((p) => p.id === id);
+        if (!target) return 'That playlist no longer exists';
+        const wanted = [...new Set(items)];
+        if (wanted.length === target.items.length && wanted.every((item, i) => item === target.items[i])) return all;
+        return all.map((p) => (p === target ? { ...p, items: wanted } : p));
+      }),
+  };
+
   /** Called with the new lists after every save, whoever made it. */
   const onSaved = (tell: typeof saved) => {
     saved = tell;
   };
 
-  return { file: playlistsFile, read: readPlaylists, write: writePlaylists, handle: handlePlaylists, onSaved };
+  return { file: playlistsFile, read: readPlaylists, write: writePlaylists, handle: handlePlaylists, onSaved, forPlugins };
 };
 
 export type PlaylistStore = ReturnType<typeof createPlaylists>;

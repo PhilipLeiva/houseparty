@@ -4,6 +4,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ServerConfig } from './config.ts';
 import type { Library } from './library.ts';
+import type { PlaylistStore } from './playlists.ts';
+import type { Tags } from '../lib/tags.ts';
 
 export { send } from './http.ts';
 export { readJson, saveJson } from './json.ts';
@@ -13,8 +15,15 @@ export { yieldToStream } from './priority.ts';
 export interface PluginHost {
   /** Where the library is, and where data files are kept (empty: nothing is kept). */
   folders: Pick<ServerConfig, 'downloadDir' | 'dataDir'>;
-  /** The records of the files: what is here already, and telling them about new files. */
-  library: Pick<Library, 'have' | 'downloaded' | 'sync'>;
+  /** The records of the files: reading them, hearing of changes, and telling them about new files. */
+  library: Pick<Library, 'records' | 'onChanged' | 'have' | 'downloaded' | 'sync'>;
+  /** The user's saved playlists. */
+  playlists: PlaylistStore['forPlugins'];
+  /**
+   * Tags and length (seconds) of a file, by its path in the library, read at a low priority. Undefined if there is no
+   * such media file; rejects if it cannot be read.
+   */
+  readTags: (path: string) => Promise<{ tags: Tags; duration?: number } | undefined>;
   /** Re-draws a JPEG, PNG or WebP as a small JPEG; rejects anything else. */
   drawThumb: (image: Buffer) => Promise<Buffer>;
 }

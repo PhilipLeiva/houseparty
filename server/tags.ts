@@ -6,6 +6,7 @@ import { dirname, extname, join } from 'node:path';
 import { canKeep, MAX_BPM, maxLength, TAG_FIELDS, tagNames, type MediaInfo, type TagKey, type Tags } from '../lib/tags.ts';
 import { COVER_PIXELS } from '../lib/coverLookup.ts';
 import { id3Version, promoteFrames, readUnreadFrames } from './id3.ts';
+import { yieldToStream } from './priority.ts';
 import { readTempo } from './mp4.ts';
 
 export interface Tools {
@@ -31,16 +32,21 @@ interface Probe {
   format?: { tags?: Record<string, string>; duration?: string };
 }
 
-const run = (bin: string, args: string[], timeout: number): Promise<Buffer> =>
+/** `low` lets the live stream go first, for work nobody is waiting for. */
+const run = (bin: string, args: string[], timeout: number, low = false): Promise<Buffer> =>
   new Promise((ok, fail) => {
-    execFile(bin, args, { timeout, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' }, (err, out) => (err ? fail(err) : ok(out)));
+    const child = execFile(bin, args, { timeout, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' }, (err, out) =>
+      err ? fail(err) : ok(out),
+    );
+    if (low) yieldToStream(child);
   });
 
-const probe = async (tools: Tools, file: string, more: string[] = []): Promise<Probe> => {
+const probe = async (tools: Tools, file: string, more: string[] = [], low = false): Promise<Probe> => {
   const out = await run(
     tools.ffprobe,
     ['-v', 'error', ...LOCAL_ONLY, ...more, '-print_format', 'json', '-show_format', '-show_streams', file],
     30_000,
+    low,
   );
   const data = JSON.parse(out.toString('utf8')) as Partial<Probe>;
   return { streams: data.streams ?? [], format: data.format };
@@ -133,8 +139,7 @@ const unseenTags = async (file: string): Promise<Record<string, string>> => {
 const withTotal = (value: string | undefined, total: string | undefined) =>
   value && total && !value.includes('/') ? `${value}/${total}` : value;
 
-export const readInfo = async (tools: Tools, file: string): Promise<MediaInfo> => {
-  const p = await probe(tools, file);
+const infoFrom = async (p: Probe, file: string): Promise<MediaInfo> => {
   const unseen = Object.entries(await unseenTags(file)).map(([k, v]) => [k.toLowerCase(), v] as const);
   const all: Record<string, string> = { ...allTags(p), ...Object.fromEntries(unseen) };
   const names = tagNames(file);
@@ -156,10 +161,20 @@ export const readInfo = async (tools: Tools, file: string): Promise<MediaInfo> =
   return { tags, hasArtwork: Boolean(pictureStream(p) || all.metadata_block_picture) };
 };
 
-/** Length in seconds, if the file says. */
-export const readDuration = async (tools: Tools, file: string): Promise<number | undefined> => {
-  const seconds = Number((await probe(tools, file)).format?.duration);
+export const readInfo = async (tools: Tools, file: string): Promise<MediaInfo> => infoFrom(await probe(tools, file), file);
+
+const durationFrom = (p: Probe): number | undefined => {
+  const seconds = Number(p.format?.duration);
   return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+};
+
+/** Length in seconds, if the file says. */
+export const readDuration = async (tools: Tools, file: string): Promise<number | undefined> => durationFrom(await probe(tools, file));
+
+/** Tags and length together, at the lower priority: for going through the whole library. */
+export const readForIndex = async (tools: Tools, file: string): Promise<{ tags: Tags; duration?: number }> => {
+  const p = await probe(tools, file, [], true);
+  return { tags: (await infoFrom(p, file)).tags, duration: durationFrom(p) };
 };
 
 export const readArtwork = async (tools: Tools, file: string): Promise<{ type: string; data: Buffer } | undefined> => {

@@ -522,7 +522,7 @@ Planned 2026-12-25: playlists that fill themselves from rules, as a plugin. The 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 207 | ✅ More than one plugin, and plugins without a tab | M | sonnet | Done 2026-12-25: `PLUGINS` takes several names with commas, and a plugin's main tab is optional. All combinations with a stand-in second plugin built, started and passed `check-containers.mjs`. |
-| 208 | What the app offers plugins: library records, tags, playlists | M | sonnet | A call when the records change, tags and length of a file, and a checked way to fill a playlist. A place for a plugin in the Playlists section comes with #211. |
+| 208 | ✅ What the app offers plugins: library records, tags, playlists | M | - | Done 2026-12-25: a plugin gets the records and hears of changes, reads tags and length at a low priority, and reads, creates and fills playlists with the checks of a save from the page. Tests: `tests/plugin-host.test.ts`. A place for a plugin in the Playlists section comes with #211. |
 | 209 | Smart playlists: the rules | M | sonnet | Checking, matching, ordering and the one-line summary. Pure code with tests. |
 | 210 | Smart playlists: the server part | L | opus | Needs #208 and #209. Tag index, refill, addresses. It overwrites playlists by itself: a show on air must follow, and `playlists.json` must never become unreadable. |
 | 211 | Smart playlists: the page part | L | sonnet | Needs #207 to #210. Form with a live count, rows in the Playlists section on Party, settings and help pages. |

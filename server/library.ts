@@ -67,9 +67,17 @@ export const createLibrary = (
     }
   }
 
+  const listeners = new Set<() => void>();
   const save = () => {
     if (!records || closed) return;
     saveJson(file, { version: VERSION, filled: !first, files: Object.fromEntries(records) });
+    for (const tell of listeners) {
+      try {
+        tell();
+      } catch (e) {
+        console.error('Library records:', (e as Error).message);
+      }
+    }
   };
   /** Runs `change` and saves; whatever goes wrong is logged. */
   const record = (change: (all: Map<string, FileRecord>) => void) => {
@@ -270,7 +278,21 @@ export const createLibrary = (
     return send(res, 200, { files: Object.fromEntries(records) });
   };
 
+  /**
+   * Every record by path, also of files that are in the trash or missing. Undefined while they are not known: they cannot
+   * be read, nothing is kept, or the folder has not been looked through yet.
+   */
+  const all = (): ReadonlyMap<string, Readonly<FileRecord>> | undefined => (records && !first ? new Map(records) : undefined);
+
+  /** Called after every change to the records, often several times in a row. Answers with a way to stop. */
+  const onChanged = (tell: () => void): (() => void) => {
+    listeners.add(tell);
+    return () => void listeners.delete(tell);
+  };
+
   return {
+    records: all,
+    onChanged,
     have,
     downloaded,
     uploaded,

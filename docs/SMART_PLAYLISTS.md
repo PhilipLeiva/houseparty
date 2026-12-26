@@ -1,6 +1,6 @@
 # Smart playlists: plan
 
-Status: #207 built, the rest planned. Written 2026-12-25. Backlog items #207 to #212 track the work.
+Status: #207 and #208 built, the rest planned. Written 2026-12-25. Backlog items #207 to #212 track the work.
 
 A smart playlist is a playlist that fills itself from rules, such as "genre is Jazz, added in the last 30 days, newest first, at most 50". It is a plugin, `smart-playlists`, left out unless asked for, like the download plugin ([ARCHITECTURE.md](ARCHITECTURE.md#plugins)).
 
@@ -58,7 +58,7 @@ plugins/smart-playlists/
 
 **Tag index.** The server keeps no tags today: each question runs `ffprobe`. The plugin reads each file once, one at a time, at the low priority downloads use, and again only when its size or time changes. Until it has finished, the form says "Read 1,200 of 4,000 files" and smart playlists fill up as it goes. An unreadable file is noted and not tried again until it changes.
 
-**Refill** happens two seconds after the last change to the library records, after a rule is saved, and every hour (dates move on, and files may be copied in by hand). It writes only when the list differs. It waits while a plugin is writing files.
+**Refill** happens two seconds after the last change to the library records, after a rule is saved, and every hour (dates move on, and files may be copied in by hand). It writes only when the list differs.
 
 **Addresses:** `GET /api/smart-playlists` (rules, progress), `POST` with `save`, `preview`, `shuffle`, `release` (into an ordinary one) or `reread`. The server checks every rule. The page and the listener port get no other new way in.
 
@@ -70,9 +70,9 @@ plugins/smart-playlists/
 | `components/AddPlugins.tsx` | Lists the new plugin (#211). ✅ Its line to copy already keeps the plugins installed |
 | `lib/pagePlugin.ts`, `App.tsx`, `Header.tsx` | ✅ `tab` is optional, with `Icon` beside it. The app opens on the first plugin **with a tab**, else on Library |
 | `lib/pagePlugin.ts`, `PartyView`, `PlaylistSection` | A place for a plugin in the Playlists section: a button, and per playlist id a mark, a summary and an editor. It also gets a way to reload the list |
-| `server/plugin.ts`: `library` | The records, and a call when they change (one place: `save` in `server/library.ts`) |
-| `server/plugin.ts`: `readTags` | Tags and length of a file, by its path in the library |
-| `server/plugin.ts`: `playlists` | Read, create, and replace the files of one playlist, with the same checks as a save from the page |
+| `server/plugin.ts`: `library` | ✅ The records, and a call when they change (#208) |
+| `server/plugin.ts`: `readTags` | ✅ Tags and length of a file, by its path in the library (#208) |
+| `server/plugin.ts`: `playlists` | ✅ Read, create, and replace the files of one playlist, with the same checks as a save from the page (#208) |
 
 All of it is general: the app never names smart playlists outside `AddPlugins`.
 
@@ -81,7 +81,7 @@ All of it is general: the app never names smart playlists outside `AddPlugins`.
 ## Traps
 
 1. **A show on air follows a refill.** A file that no longer matches leaves the list, also if a listener's request had queued it next. (Until #213 an approved request added a file to the playlist, which a refill would have had to keep. It now only queues a listed track, so a refill is a plain replacement.)
-2. **`playlists.json` is refused as a whole** when it is over its limits (100 playlists, 1000 files each, a million characters in all). `write` in `server/playlists.ts` does not check, only the page's address does. The new function must check first and leave the file alone when it does not fit; the row then says why.
+2. **`playlists.json` is refused as a whole** when it is over its limits (100 playlists, 1000 files each, a million characters in all). `playlists.create` and `replace` check first, leave the file alone and say why (#208); the row shows that.
 3. **A playlist that cannot be read is not a deleted one.** Rules are dropped only when `playlists.json` was read and the id is not in it.
 4. **Order of writing:** when creating, read and write both files without waiting in between, or the refill sees rules without a playlist and drops them.
 5. **Nothing matches:** the playlist is emptied. A show on air goes on (as with a playlist emptied by hand), but a planned start then does not happen. The row says "Nothing matches".
@@ -92,7 +92,7 @@ All of it is general: the app never names smart playlists outside `AddPlugins`.
 | # | Item | Size | Model | Done when |
 |---|---|---|---|---|
 | 207 ✅ | More than one plugin, and plugins without a tab | M | sonnet | All four combinations build, start and pass `check-containers.mjs`; today's app looks the same |
-| 208 | What the app offers plugins: records, tags, playlists | M | sonnet | Contract tests, among them a list that does not fit and one that cannot be read |
+| 208 ✅ | What the app offers plugins: records, tags, playlists | M | sonnet | Contract tests, among them a list that does not fit and one that cannot be read |
 | 209 | The rules: checking, matching, ordering, summary | M | sonnet | Tests for every comparison, unknown values, accents, several genres and a steady shuffle |
 | 210 | The server part: tag index, refill, addresses | L | opus | Every trap above has a test; a show on air follows a refill |
 | 211 | The page part: form, rows, settings, help | L | sonnet | Checked with real files at 320, 390, 768 and 1100 px, right-to-left and with long names |

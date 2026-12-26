@@ -16,7 +16,9 @@ import { createUploads } from './uploads.ts';
 import { createLive } from './live.ts';
 import { configFromEnv, type ServerConfig } from './config.ts';
 import { send } from './http.ts';
-import type { Plugin, PluginParts } from './plugin.ts';
+import type { Plugin, PluginHost, PluginParts } from './plugin.ts';
+import { readForIndex } from './tags.ts';
+import { mediaType } from '../lib/media.ts';
 import { createStatic } from './static.ts';
 import { drawThumb } from './thumb.ts';
 
@@ -95,7 +97,18 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
   const backupApi = createBackupApi(cfg);
   for (const plugin of plugins) {
     const folders = { downloadDir: cfg.downloadDir, dataDir: cfg.dataDir };
-    installed.push({ plugin, parts: plugin.create({ folders, library, drawThumb: (image) => drawThumb(cfg.ffmpegBin, image) }) });
+    const host: PluginHost = {
+      folders,
+      library,
+      playlists: playlists.forPlugins,
+      readTags: async (path) => {
+        if (!mediaType(path)) return undefined;
+        const found = await resolveInside(path);
+        return found && readForIndex(tools, found.real);
+      },
+      drawThumb: (image) => drawThumb(cfg.ffmpegBin, image),
+    };
+    installed.push({ plugin, parts: plugin.create(host) });
   }
   const live = createLive(cfg, { playlists, resolveInside, tools });
   const { station, listener } = live;
