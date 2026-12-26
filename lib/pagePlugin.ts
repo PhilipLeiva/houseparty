@@ -2,6 +2,7 @@
 // may use the app's components, hooks and lib; the app knows a plugin only by what is described here (a lint rule holds it to that).
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 import type { Player } from '../hooks/usePlayer';
+import type { Playlist } from './playlists';
 import type { Health } from './runner';
 import type { TabColors } from './tabColors';
 
@@ -66,6 +67,39 @@ export interface MenuPage {
   content: ReactNode;
 }
 
+/** What a plugin is told where the user's playlists are shown. */
+export interface PlaylistContext {
+  playlists: readonly Playlist[];
+  /** Reads the playlists again, after the server changed them. Always the same function. */
+  reload: () => void;
+  /** False while the screen is kept but not shown. */
+  active: boolean;
+}
+
+/** A playlist whose files a plugin decides: the app offers no adding, removing or reordering. */
+export interface FilledPlaylist {
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /** What the Icon stands for, for screen readers. */
+  kind: string;
+  /** One line under the name, such as the rules that fill it. */
+  line: string;
+  /** Something to look at, said beside the number of files. */
+  notice?: string;
+  /** Said when it holds nothing. */
+  empty: string;
+  /** Said while it is on air. */
+  onAir: string;
+  /** Buttons for the open playlist. What needs a row of its own takes `basis-full`. */
+  tools: ReactNode;
+}
+
+export interface PlaylistAddon {
+  /** undefined: an ordinary playlist. */
+  filled: (id: string) => FilledPlaylist | undefined;
+  /** Shown under Create playlist. */
+  create?: ReactNode;
+}
+
 /** What a plugin shows. */
 export interface PluginPage {
   /** Stands for the plugin in the lists of Settings and Help, and on its tab. */
@@ -79,6 +113,8 @@ export interface PluginPage {
   help: MenuPage;
   /** A hook, run while the History tab is open. */
   useHistory?: () => HistorySource;
+  /** A hook, run where playlists are shown, with the container. */
+  usePlaylistAddon?: (context: PlaylistContext) => PlaylistAddon;
   /** Without a container the header says whether this computer is set up; `ready` is what it then says. Leads to the help page. */
   setup?: { done: boolean; ready: string };
   /** How it fills an empty library, and a value that changes when it may have put files there. */

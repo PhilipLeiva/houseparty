@@ -49,7 +49,10 @@ export const usePlaylists = (storage: PlaylistStorage | null) => {
   const reload = useCallback(() => {
     chain.current = chain.current.then(async () => {
       try {
-        if (storage) keep(await storage.load());
+        if (!storage) return;
+        const next = await storage.load();
+        // The same revision is the same list: nothing to draw again.
+        if (next.rev !== latest.current?.rev) keep(next);
       } catch {
         /* keep what is shown */
       }

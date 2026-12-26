@@ -135,6 +135,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               localFiles={localFiles}
               uploads={uploads}
               batch={batch}
+              plugins={plugins}
               changes={plugins.map((p) => p.library?.changes).join()}
               shown={shownFiles}
               hideLrc={settings.hideLrc}
@@ -150,6 +151,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
                 player={player}
                 onLibrary={() => show('library')}
                 active={view === 'party'}
+                plugins={plugins}
               />
             </div>
           )}

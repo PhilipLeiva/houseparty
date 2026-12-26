@@ -16,6 +16,7 @@ import { IS_DEMO } from '../constants';
 import { useDragReorder } from '../hooks/useDragReorder';
 import { trackFromFile, type Player } from '../hooks/usePlayer';
 import type { PlaylistStore } from '../hooks/usePlaylists';
+import type { PlaylistAddon } from '../lib/pagePlugin';
 import { useTrackSearch } from '../hooks/useTrackSearch';
 import { useTrackTags } from '../hooks/useTrackTags';
 import { loadCovers, saveCovers } from '../lib/coversPref';
@@ -57,6 +58,8 @@ interface Props {
   onGoLive?: (playlistId: string) => void;
   /** The playlist being broadcast, if one is. */
   livePlaylistId?: string;
+  /** What plugins add. */
+  addon?: PlaylistAddon;
 }
 
 const download = (playlist: Playlist) => {
@@ -144,7 +147,9 @@ const Row: React.FC<RowProps> = ({
   livePlaylistId,
   covers,
   onCovers,
+  addon,
 }) => {
+  const filled = addon?.filled(playlist.id);
   const onAir = playlist.id === livePlaylistId;
   const [mode, setMode] = useState<'closed' | 'open' | 'rename' | 'delete'>('closed');
   const [error, setError] = useState<string | null>(null);
@@ -208,11 +213,26 @@ const Row: React.FC<RowProps> = ({
           className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
         >
           <span className="min-w-0">
-            <span className="block truncate text-sm text-slate-200">{name}</span>
+            <span className="flex items-center gap-1.5 text-sm text-slate-200">
+              {filled && (
+                <span role="img" aria-label={filled.kind} title={filled.kind} className="shrink-0 text-emerald-300">
+                  <filled.Icon aria-hidden="true" className="w-3.5 h-3.5" />
+                </span>
+              )}
+              <span dir="auto" className="truncate">
+                {name}
+              </span>
+            </span>
+            {filled && (
+              <span dir="auto" title={filled.line} className="block truncate text-xs text-slate-400">
+                {filled.line}
+              </span>
+            )}
             <span className="flex flex-wrap gap-x-2 text-xs text-slate-500">
               <span>
                 {items.length} {items.length === 1 ? 'file' : 'files'}
               </span>
+              {filled?.notice && <span className="text-amber-300">{filled.notice}</span>}
               {onAir && <span className="text-red-400">On air</span>}
             </span>
           </span>
@@ -280,15 +300,20 @@ const Row: React.FC<RowProps> = ({
       )}
       {mode === 'open' && onAir && (
         <p className="panel-swap px-2 pt-2 pb-1 text-xs text-slate-400">
-          The show follows changes you make here. The song playing now always finishes, and approved requests still play next.
+          {filled?.onAir ??
+            'The show follows changes you make here. The song playing now always finishes, and approved requests still play next.'}
         </p>
       )}
       {mode === 'open' && (
         <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
-          <button ref={addRef} type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={button('quiet')}>
-            <HiPlus aria-hidden="true" className="w-4 h-4" />
-            Add tracks
-          </button>
+          {filled ? (
+            filled.tools
+          ) : (
+            <button ref={addRef} type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={button('quiet')}>
+              <HiPlus aria-hidden="true" className="w-4 h-4" />
+              Add tracks
+            </button>
+          )}
           {items.length > 0 && !local && (
             <button type="button" aria-pressed={covers} onClick={() => onCovers(!covers)} className={button('quiet')}>
               <HiPhoto aria-hidden="true" className="w-4 h-4" />
@@ -297,7 +322,7 @@ const Row: React.FC<RowProps> = ({
           )}
         </div>
       )}
-      {mode === 'open' && adding && (
+      {mode === 'open' && adding && !filled && (
         <AddTracks
           playlist={playlist}
           files={files}
@@ -315,7 +340,7 @@ const Row: React.FC<RowProps> = ({
             onChange={setQuery}
             note={
               filtered
-                ? `${searchNote(listed.length, items.length, 'file', search.reading)}${listed.length ? ' Play plays these; clear the search to reorder.' : ''}`
+                ? `${searchNote(listed.length, items.length, 'file', search.reading)}${listed.length ? ' Play plays these' + (filled ? '.' : '; clear the search to reorder.') : ''}`
                 : ''
             }
           />
@@ -324,7 +349,9 @@ const Row: React.FC<RowProps> = ({
       {mode === 'open' && (
         <ol ref={listRef} aria-label={`Files in ${name}`} className="panel-swap pt-1">
           {items.length === 0 && (
-            <li className="px-2 py-1 text-xs text-slate-500">Empty. Use Add tracks, or the playlist button next to a file.</li>
+            <li className="px-2 py-1 text-xs text-slate-500">
+              {filled?.empty ?? 'Empty. Use Add tracks, or the playlist button next to a file.'}
+            </li>
           )}
           {listed.map(({ path, i }) => (
             <li
@@ -334,7 +361,7 @@ const Row: React.FC<RowProps> = ({
                 drag?.from === i ? 'relative z-10 bg-slate-700 shadow-xl shadow-black/50' : drag ? 'transition-transform duration-200' : ''
               }`}
             >
-              {!filtered && (
+              {!filtered && !filled && (
                 <span
                   aria-hidden="true"
                   title="Drag to reorder"
@@ -353,7 +380,7 @@ const Row: React.FC<RowProps> = ({
                 local={Boolean(local)}
                 onPlay={() => play(path)}
               />
-              {(filtered ? [] : ([-1, 1] as const)).map((step) => (
+              {(filtered || filled ? [] : ([-1, 1] as const)).map((step) => (
                 <button
                   key={step}
                   type="button"
@@ -367,15 +394,17 @@ const Row: React.FC<RowProps> = ({
                   {step < 0 ? <HiChevronUp className="w-4 h-4" /> : <HiChevronDown className="w-4 h-4" />}
                 </button>
               ))}
-              <button
-                type="button"
-                aria-label={`Remove ${trackName(path)} from ${name}`}
-                title="Remove"
-                onClick={() => change(removeFromPlaylist(playlist.id, path))}
-                className={ICON_BUTTON}
-              >
-                <HiXMark className="w-4 h-4" />
-              </button>
+              {!filled && (
+                <button
+                  type="button"
+                  aria-label={`Remove ${trackName(path)} from ${name}`}
+                  title="Remove"
+                  onClick={() => change(removeFromPlaylist(playlist.id, path))}
+                  className={ICON_BUTTON}
+                >
+                  <HiXMark className="w-4 h-4" />
+                </button>
+              )}
             </li>
           ))}
         </ol>
@@ -447,6 +476,7 @@ const PlaylistSection: React.FC<Props> = (props) => {
         submit="Create playlist"
         onSubmit={(name) => props.store.apply(createPlaylist(newId(), name))}
       />
+      {props.addon?.create}
       <ImportButton {...props} />
       {props.store.playlists.length > 0 && (
         <ul className="space-y-1">

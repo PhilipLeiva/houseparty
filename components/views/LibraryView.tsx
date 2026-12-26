@@ -4,6 +4,7 @@ import type { BatchLookup } from '../../hooks/useBatchLookup';
 import type { Files } from '../../hooks/useFiles';
 import type { LocalFiles } from '../../hooks/useLocalFiles';
 import type { Player } from '../../hooks/usePlayer';
+import { usePlaylistAddons, type PlaylistPlugin } from '../../hooks/usePlaylistAddons';
 import { usePlaylists } from '../../hooks/usePlaylists';
 import type { Uploads } from '../../hooks/useUploads';
 import { isVideo, MEDIA_TYPES, mediaType } from '../../lib/media';
@@ -36,6 +37,8 @@ interface Props {
   filler?: { hint: string; label: string; open: () => void };
   /** The setting that leaves .lrc files out of the list. */
   hideLrc?: boolean;
+  /** What may add to the playlists. */
+  plugins?: readonly PlaylistPlugin[];
 }
 
 const TYPES = Object.keys(MEDIA_TYPES).join(',');
@@ -43,7 +46,7 @@ const TYPES = Object.keys(MEDIA_TYPES).join(',');
 const SETTLE_MS = 800;
 
 /** The files in the container: play them, queue them, put them in playlists, save them or move them to the trash. */
-const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | 'changes' | 'shown' | 'filler' | 'hideLrc'>> = ({
+const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | 'changes' | 'shown' | 'filler' | 'hideLrc' | 'plugins'>> = ({
   player,
   files: library,
   uploads,
@@ -52,11 +55,15 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
   shown,
   filler,
   hideLrc,
+  plugins = [],
 }) => {
   const { files: all, total, ok, reload, forget } = library;
   const files = hideLrc ? all.filter((f) => !/\.lrc$/i.test(f.path)) : all;
   const hidden = all.length - files.length;
   const playlists = usePlaylists(serverStorage);
+  const addon = usePlaylistAddons(plugins, { playlists: playlists.playlists, reload: playlists.reload, active: true });
+  // A file cannot be put into a playlist that is filled for you.
+  const ownPlaylists = { ...playlists, playlists: playlists.playlists.filter((p) => !addon.filled(p.id)) };
   useEffect(reload, [reload, changes]);
   const { arrived, add } = uploads;
   const seen = useRef(arrived);
@@ -208,7 +215,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
             />
           </div>
           {showTagging && <BatchLookupPanel batch={batch} paths={songs} onClose={() => setTagging(false)} />}
-          <FileList files={listed} marked={first} player={player} playlists={playlists} onDelete={trash} />
+          <FileList files={listed} marked={first} player={player} playlists={ownPlaylists} onDelete={trash} />
         </>
       )}
     </section>

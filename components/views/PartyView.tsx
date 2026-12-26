@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Player } from '../../hooks/usePlayer';
 import { useParty } from '../../hooks/useParty';
+import { usePlaylistAddons, type PlaylistPlugin } from '../../hooks/usePlaylistAddons';
 import { usePlaylists } from '../../hooks/usePlaylists';
 import { useCoverTint } from '../../hooks/useCoverTint';
 import { useStation } from '../../hooks/useStation';
@@ -20,6 +21,8 @@ interface Props {
   onLibrary: () => void;
   /** False while another tab is shown: the view stays mounted, hidden, and stops polling. */
   active?: boolean;
+  /** What may add to the playlists. */
+  plugins?: readonly PlaylistPlugin[];
 }
 
 /** The longest the view waits to show everything at once; after it, what has arrived is shown. */
@@ -28,7 +31,8 @@ const SETTLE_MS = 1500;
 const NOTE = 'mb-6 px-1 text-left text-sm text-slate-400';
 
 /** Live radio, the link that shares it, and the playlists that feed it. */
-const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ health, player, active }) => {
+type PartyProps = { health: Health; player: Player; active: boolean; plugins: readonly PlaylistPlugin[] };
+const Party: React.FC<PartyProps> = ({ health, player, active, plugins }) => {
   const playlists = usePlaylists(serverStorage);
   const station = useStation(Boolean(health.stream), active);
   const on = station.status?.live ? station.status.item : '';
@@ -43,6 +47,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ 
     readFiles();
     reload();
   }, [active, readFiles, reload]);
+  const addon = usePlaylistAddons(plugins, { playlists: playlists.playlists, reload, active });
   const room = useParty(active);
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -67,6 +72,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ 
           partial={files.total > files.files.length}
           player={player}
           store={playlists}
+          addon={addon}
           livePlaylistId={station.status?.live ? station.status.playlistId : undefined}
           onGoLive={station.status ? (playlistId) => void station.send({ action: 'start', playlistId }) : undefined}
         />
@@ -75,7 +81,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ 
   );
 };
 
-const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, active = true }) => (
+const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, active = true, plugins = [] }) => (
   <div className="view-enter">
     {health === null && (
       <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
@@ -92,7 +98,7 @@ const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, a
       (health.authRequired && !health.loggedIn ? (
         <SignInForm title="Sign in to use playlists and live radio" reload={reloadHealth} />
       ) : (
-        <Party health={health} player={player} active={active} />
+        <Party health={health} player={player} active={active} plugins={plugins} />
       ))}
   </div>
 );
