@@ -3,7 +3,6 @@
 
 export const NAME_MAX = 24;
 export const MESSAGE_MAX = 280;
-export const REQUEST_MAX = 200;
 
 export interface PartyMessage {
   id: number;
@@ -17,14 +16,18 @@ export interface PartyMessage {
   detail?: string;
 }
 
-export type RequestState = 'waiting' | 'downloading' | 'added' | 'declined' | 'failed';
+export type RequestState = 'waiting' | 'added' | 'declined';
 
 export interface SongRequest {
   id: number;
   at: number;
+  /** Who asked: the first, and how many others after them. */
   from: string;
+  /** The title of the track. */
   text: string;
   state: RequestState;
+  /** The track in the playlist, for its cover. Only the host is told. */
+  item: string;
 }
 
 export interface PartySettings {
@@ -45,15 +48,12 @@ export interface PartyStatus {
   messages: PartyMessage[];
   requests: SongRequest[];
   settings: PartySettings;
-  /** Something is installed that can get a song. Without it listeners cannot ask, whatever the switch says. */
-  canRequest: boolean;
 }
 
 export type PartyCommand =
   | { action: 'say'; text: string }
-  | { action: 'delete' | 'decline'; id: number }
-  | { action: 'settings'; settings: PartySettings }
-  | { action: 'approve'; id: number; text: string; playlistId: string; /** False while "Keep history" is off. */ keepSource?: boolean };
+  | { action: 'delete' | 'approve' | 'decline'; id: number }
+  | { action: 'settings'; settings: PartySettings };
 
 /** One line of plain text: no control characters, and none of the marks that reorder or hide the text around them. */
 export const cleanLine = (raw: unknown, max: number): string =>
@@ -71,26 +71,6 @@ export const cleanLine = (raw: unknown, max: number): string =>
         .join('')
         .trim()
     : '';
-
-/** Is this a link rather than a title? */
-export const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text);
-
-/**
- * A link to a public host name. Requests come from strangers, so one that names this machine or the network around it
- * (an address, `localhost`, a container name) is refused instead of being fetched by the server.
- */
-export const isPublicLink = (text: string): boolean => {
-  if (!isLink(text)) return false;
-  try {
-    const { hostname, username, port } = new URL(text);
-    const host = hostname.toLowerCase().replace(/\.$/, '');
-    return (
-      !username && !port && /\.[a-z][a-z0-9-]+$/.test(host) && !/(^|\.)(localhost|local|internal|lan|home|intranet|test|arpa)$/.test(host)
-    );
-  } catch {
-    return false;
-  }
-};
 
 /** Seconds of crossfade a host can choose; 0 is off. */
 export const CROSSFADES = [0, 3, 6, 9];

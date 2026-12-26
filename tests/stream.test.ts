@@ -437,21 +437,38 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     expect((await post('playlists', edited)).status).toBe(200);
     expect((await status()).count).toBe(4);
 
-    // A listener's request, once approved, joins the playlist on air and is played without waiting for the next round.
+    // A listener asks for a track on the list; it plays next once the host says so.
     const k = 'a'.repeat(32);
     const stay = new AbortController();
     await fetch(`${open}${pagePath}.events?k=${k}`, { signal: stay.signal });
-    const asked = { k, type: 'request', text: 'two-tracks' };
     const headers = { 'Content-Type': 'application/json' };
-    expect((await fetch(`${open}${pagePath}.say`, { method: 'POST', headers, body: JSON.stringify(asked) })).status).toBe(200);
-    const { id } = (await (await fetch(`${api}/party`)).json()).requests[0];
-    await post('party', { action: 'approve', id, text: asked.text, playlistId: 'p' });
-    // Counted from when it is in the show: how long the download takes is up to the computer, and the tracks last a second.
-    await until(async () => (await (await fetch(`${api}/party`)).json()).requests[0].state === 'added');
-    const playedBefore = ice.seen.titles.length;
-    await until(() => ice!.seen.titles.includes('1 first'));
-    expect(ice.seen.titles.indexOf('1 first') - playedBefore).toBeLessThanOrEqual(1);
-    expect((await status()).count).toBe(5); // in the show once, though the playlist has it at its end
+    const ask = async () => {
+      const { next } = await (await fetch(`${open}${pagePath}.json`)).json();
+      const body = JSON.stringify({ k, type: 'request', text: 1, id: next.at(-1)?.id });
+      return (await fetch(`${open}${pagePath}.say`, { method: 'POST', headers, body })).status === 200;
+    };
+    await until(ask);
+    const [{ id, from }] = (await (await fetch(`${api}/party`)).json()).requests;
+    expect(from).toBe('Guest 1');
+    await until(async () => (await post('party', { action: 'approve', id })).status === 200);
+    expect((await (await fetch(`${api}/party`)).json()).requests[0].state).toBe('added');
+    expect((await post('party', { action: 'approve', id })).status).toBe(409);
+
+    // Dislike takes the heart off a queued request too; the host's list keeps it.
+    const mine = async () => {
+      const page = await fetch(`${open}${pagePath}.events?k=${k}`, { signal: stay.signal });
+      const reader = page.body!.getReader();
+      let got = '';
+      while (!/event: room\ndata: .*\n\n/.test(got)) got += Buffer.from((await reader.read()).value!).toString();
+      await reader.cancel();
+      return JSON.parse(/event: room\ndata: (.*)\n/.exec(got)![1]).mine;
+    };
+    const [asked] = await mine();
+    expect(asked.state).toBe('added');
+    const back = JSON.stringify({ k, type: 'request', text: 0, id: asked.track });
+    expect((await fetch(`${open}${pagePath}.say`, { method: 'POST', headers, body: back })).status).toBe(200);
+    expect(await mine()).toEqual([]);
+    expect((await (await fetch(`${api}/party`)).json()).requests[0].state).toBe('added');
     stay.abort();
 
     for (const other of ['/api/stream', '/', '/listen/wrong.mp3', '/listen/wrong', '/listen/wrong.json'])

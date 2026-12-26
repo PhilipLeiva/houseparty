@@ -198,6 +198,7 @@ Ideas for friends listening together, in the order to build them. See the marks 
 | 82 | ✅ Party tab: see who is listening | S | — | Done by the Listeners panel (#76, #77): "On the page now: Sam, Ann, 2 guests", including people waiting for the stream. Join times were left out on purpose: they add little for a group of friends, and the server keeps less about people. |
 | 83 | ✅ Verify the live listener changes on real devices | S | haiku | Done 2026-12-21: the owner checked the listener page on a real phone and reports that automatic quality selection works as expected. Not recorded as checked, so still untried unless noted: the exact 10-minute `#opus` Low run with the screen locked (#112), the wifi to mobile data reconnect (#109), and loudness matching on the real library (#71). Reopen as a new item if any of those misbehave. |
 | 84 | ✅ Listener page: artist, album, release date and lyrics | S | — | Done: `.json` carries artist, album, date and whether there are lyrics; a Lyrics button loads them from `<token>.lyrics`. |
+| 213 | ✅ Listener requests from a track: tap Like again | M | sonnet | Done 2026-12-25, asked for by the owner: replaces the typed title or link box of #77. The first tap likes (thumb), the next asks for the track (heart), and Dislike removes both (with likes off, a second tap takes the request back); the host answers with Play next or Decline. Nothing is downloaded, so requests work without the Download plugin. |
 
 ## P1: launch and validation
 

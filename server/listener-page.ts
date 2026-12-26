@@ -100,7 +100,7 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 .keep[hidden]{display:none}
 .keep input{accent-color:#a855f7}
 #countdown{margin:10px 0 0}
-#countdown[hidden],.songs[hidden],.quiet[hidden],#ask-part[hidden],#ask-part [hidden]{display:none}
+#countdown[hidden],.songs[hidden],.quiet[hidden]{display:none}
 #countdown i{font-style:normal}
 #countdown b{display:block;font-size:34px;font-variant-numeric:tabular-nums;color:#fff}
 #countdown span{font-size:13px;color:var(--t2,#a78bfa)}
@@ -147,7 +147,6 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 #no-songs b{font-size:20px;font-weight:700;letter-spacing:-.015em;color:#fff}
 #party{flex:1 1 0;min-height:0;display:flex;flex-direction:column;text-align:left}
 #party>*{flex:none}
-#ask-part{flex:none;padding-top:4px;text-align:left}
 #party[hidden],#party [hidden],#party #chat-part[hidden]{display:none}
 #party #chat-part{flex:1 1 0;min-height:0;display:flex;flex-direction:column;position:relative}
 #chat-part>*{flex:none}
@@ -158,18 +157,17 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 #names{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #here[aria-expanded=true] #names{max-height:7em;overflow:auto;white-space:normal;overflow-wrap:anywhere}
 #here:focus-visible,#rename:focus-visible,#newer:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
-#party form button,#ask-form button,#rename{border:1px solid #ffffff33;border-radius:99px;padding:8px 16px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:14px;cursor:pointer}
-#party form button:hover,#ask-form button:hover{background:#ffffff24}
-#party form button:focus-visible,#ask-form button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#party form button,#rename{border:1px solid #ffffff33;border-radius:99px;padding:8px 16px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:14px;cursor:pointer}
+#party form button:hover{background:#ffffff24}
+#party form button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #rename{flex:none;display:flex;align-items:center;gap:6px;max-width:50%;min-height:36px;padding:0 14px}
 #rename:hover{background:#ffffff24}
 #rename:focus-visible{border-radius:99px}
 #you{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rename svg{flex:none;width:14px;height:14px;fill:currentColor;opacity:.7}
 #party #name-form{margin-top:12px}
-#party form,#ask-form{display:flex;gap:8px;margin:8px 0 0}
-#ask-form{margin:0}
-#party form input,#ask-form input{flex:1;min-width:0;padding:8px 14px;border:1px solid #ffffff33;border-radius:99px;background:#00000040;color:#fff;font:inherit}
+#party form{display:flex;gap:8px;margin:8px 0 0}
+#party form input{flex:1;min-width:0;padding:8px 14px;border:1px solid #ffffff33;border-radius:99px;background:#00000040;color:#fff;font:inherit}
 ::placeholder{color:#e9e5ffa6}
 #chat-part #chat{flex:1 1 0;min-height:0}
 /* A conversation: it grows from the bottom, fades out at the top, and yours stand at the right. */
@@ -207,10 +205,6 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 .blank[hidden]{display:none}
 .blank svg{width:44px;height:44px;margin-bottom:10px;fill:#ffffff66}
 .blank b{font-size:20px;font-weight:700;letter-spacing:-.015em;color:#fff}
-#mine{max-height:60px;overflow:auto;margin:8px 0 0;padding:0 14px;list-style:none;font-size:13px;color:#fff}
-#mine li{display:flex;justify-content:space-between;gap:12px;margin:4px 0}
-#mine span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#mine span:last-child{flex:none;color:var(--t1,#c4b5fd)}
 .problem:empty{display:none}
 .problem{margin:4px 0 0;font-size:13px;color:#fecaca}
 .react{flex:none;align-self:center;display:flex;justify-content:center;gap:4px;max-width:100%;margin:10px 0 0;padding:3px 8px;border-radius:99px;background:#ffffff12}
@@ -245,7 +239,8 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 #track .hint{margin-top:10px;font-size:12px}
 #track .problem{color:#fecaca}
 #rate{display:flex;gap:12px;margin-top:18px}
-#rate[hidden],#rate-hint[hidden]{display:none}
+#rate[hidden],#rate-hint[hidden],#rate button[hidden]{display:none}
+#ask-state:empty{display:none}
 #rate button{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .2s,transform .12s}
 #rate svg{width:22px;height:22px;fill:currentColor}
 #rate button:active:not(:disabled){transform:scale(.96)}
@@ -307,7 +302,6 @@ h1{font-size:20px}
 .vol{margin-top:2px}
 #s-list{flex-direction:row;gap:24px}
 .lists{margin-right:0;padding-right:4px}
-#ask-part{flex:0 1 42%;min-width:0;padding:0;overflow:auto}
 #s-chat{display:grid;grid-template:auto auto auto auto minmax(0,1fr)/2fr 3fr;column-gap:24px}
 #party{display:contents}
 #who,#name-form,#name-problem,#s-chat .react{grid-column:1;min-width:0}
@@ -669,6 +663,8 @@ document.addEventListener('keydown', (e) => {
 });
 // The listener's choices and the totals of just those tracks, as the server last told them.
 let rated = {}, ratingsOn = true, connected = false, opened = null, rating = false;
+// What you asked for, by track: 'waiting', 'added' or 'declined', and whether the host takes requests.
+let asks = {}, requestsOn = false;
 const coverInto = (box, src) => {
   // The note lies under the picture, so it shows where there is none or it does not load.
   const note = $('i-note').cloneNode(true);
@@ -693,17 +689,33 @@ const svg = (cls, path) => {
   return icon;
 };
 const THUMB = 'M2 10h4v11H2zM8 10.500 12.500 3a2 2 0 0 1 2.400 2.500L14 9h5.500a2 2 0 0 1 2 2.400l-1.400 8a2 2 0 0 1-2 1.600H8z';
+// A heart for a track you asked for, else the thumb for one you chose on.
+const HEART = 'M12 21s-8.500-5.200-8.500-11.200A4.800 4.800 0 0 1 12 6.700a4.800 4.800 0 0 1 8.500 3.100C20.500 15.800 12 21 12 21z';
+const hearted = (id) => asks[id] === 'waiting' || asks[id] === 'added';
+const shape = (icon, path) => { if (icon.firstChild.getAttribute('d') !== path) icon.firstChild.setAttribute('d', path); };
 // Only your own choice stands in a row, never the totals.
 const paintRow = (li) => {
-  const mine = rated[li.data.id] && rated[li.data.id].mine;
-  const mark = li.querySelector('.mine'), say = mine ? (mine > 0 ? 'You liked this' : 'You disliked this') : '';
-  mark.hidden = !mine;
-  mark.classList.toggle('down', mine < 0);
+  const mine = rated[li.data.id] && rated[li.data.id].mine, heart = hearted(li.data.id);
+  const mark = li.querySelector('.mine');
+  const say = heart ? 'You asked for this' : mine ? (mine > 0 ? 'You liked this' : 'You disliked this') : '';
+  mark.hidden = !say;
+  mark.classList.toggle('down', !heart && mine < 0);
+  shape(mark.firstChild, heart ? HEART : THUMB);
   if (mark.lastChild.textContent !== say) mark.lastChild.textContent = say;
-  li.querySelector('.side').hidden = !mine && !li.querySelector('.ago').textContent && !li.querySelector('.dots');
+  li.querySelector('.side').hidden = !say && !li.querySelector('.ago').textContent && !li.querySelector('.dots');
 };
 const count = (n) => (n > 999 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n));
 const WHERE = { now: () => 'Playing now', 'up-next': () => 'Up next', played: (song) => 'Played ' + agoText(song.ago) };
+// The line under the buttons: what the next tap does, in the order tapLike takes it.
+const nextTap = (mine, heart, usable) => {
+  const next = !usable ? ''
+    : !ratingsOn ? (heart ? 'Tap again to take your request back.' : 'Tap Request to ask for this track.')
+    : mine !== 1 ? (mine ? 'Tap Like to like it instead.' : 'Tap Like to like it.')
+    : !requestsOn ? 'Tap Dislike to remove your like.'
+    : !heart ? 'Tap Like again to request it.'
+    : 'Tap Dislike to remove your like and request.';
+  return [next, ratingsOn && 'The host sees who chose what.'].filter(Boolean).join(' ');
+};
 const paintSheet = () => {
   if (!opened) return;
   const rows = [...document.querySelectorAll('.songs:not([hidden]) li')];
@@ -717,15 +729,20 @@ const paintSheet = () => {
   text('track-when', row ? WHERE[opened.where](opened) : '');
   text('track-by', opened.by ? 'Requested by ' + opened.by : '');
   if ($('track-cover').dataset.src !== (opened.src || '')) coverInto($('track-cover'), opened.src);
-  const show = ratingsOn && Boolean(opened.id), mine = rated[opened.id];
+  const show = (ratingsOn || requestsOn) && Boolean(opened.id), mine = rated[opened.id], heart = hearted(opened.id);
   $('rate').hidden = $('rate-hint').hidden = !show;
-  for (const [id, value, word, total] of [['like', 1, 'Like', mine && mine.up], ['dislike', -1, 'Dislike', mine && mine.down]]) {
-    const b = $(id);
+  $('dislike').hidden = !ratingsOn;
+  text('rate-hint', show ? nextTap(mine && mine.mine, heart, connected && Boolean(row)) : '');
+  text('ask-state', !show ? '' : { waiting: 'Requested. Waiting for the host.', added: 'Requested. It is coming up.', declined: 'Not this time.' }[asks[opened.id]] || '');
+  for (const [id, value, word, total] of [['like', 1, ratingsOn ? 'Like' : 'Request', mine && mine.up], ['dislike', -1, 'Dislike', mine && mine.down]]) {
+    const b = $(id), asked = id === 'like' && heart;
     b.disabled = !connected || !row;
-    b.setAttribute('aria-pressed', String(Boolean(mine) && mine.mine === value));
-    b.setAttribute('aria-label', mine ? word + ', ' + total + ' ' + word.toLowerCase() + (total === 1 ? '' : 's') : word);
-    b.lastElementChild.textContent = mine ? count(total) : word;
+    b.setAttribute('aria-pressed', String(asked || (Boolean(mine) && mine.mine === value)));
+    const label = mine ? word + ', ' + total + ' ' + word.toLowerCase() + (total === 1 ? '' : 's') : word;
+    b.setAttribute('aria-label', asked ? label + ', requested' : label);
+    b.lastElementChild.textContent = mine ? count(total) : asked && !ratingsOn ? 'Requested' : word;
   }
+  shape($('like').firstChild, heart ? HEART : THUMB);
 };
 const paintRatings = () => {
   for (const li of document.querySelectorAll('.songs li')) paintRow(li);
@@ -738,17 +755,39 @@ const openTrack = (song, from) => {
   paintSheet();
   openDialog($('track'), $('track-close'), from);
 };
-const rate = async (value) => {
-  if (rating || !opened) return;
+const rate = async (id, value) => {
+  if (rating) return false;
   rating = true;
-  const mine = rated[opened.id] && rated[opened.id].mine;
-  const why = await say('rate', mine === value ? 0 : value, { id: opened.id });
+  const why = await say('rate', value, { id });
   rating = false;
   text('rate-problem', why);
+  return !why;
 };
-for (const [id, value] of [['like', 1], ['dislike', -1]]) {
+const request = async (id, value) => text('rate-problem', await say('request', value, { id }));
+// Like steps up: the first tap likes (thumb), the next asks for the track (heart). Dislike takes both away.
+// The like just sent counts before the server has answered, so that a quick second tap asks.
+let liking = '';
+const tapLike = async () => {
+  if (!opened) return;
+  const id = opened.id;
+  // With likes off there is no Dislike button, so this one also takes the request back.
+  if (hearted(id) && !ratingsOn) return request(id, 0);
+  if (ratingsOn && liking !== id && !(rated[id] && rated[id].mine === 1)) {
+    liking = id;
+    if (!(await rate(id, 1))) liking = '';
+  } else if (requestsOn && !hearted(id)) request(id, 1);
+};
+const tapDislike = () => {
+  if (!opened) return;
+  const id = opened.id;
+  liking = '';
+  const disliked = Boolean(rated[id]) && rated[id].mine === -1;
+  if (!disliked && hearted(id)) request(id, 0);
+  rate(id, disliked ? 0 : -1);
+};
+for (const [id, value, tap] of [['like', 1, tapLike], ['dislike', -1, tapDislike]]) {
   $(id).prepend(svg(value < 0 ? 'down' : '', THUMB));
-  $(id).addEventListener('click', () => rate(value));
+  $(id).addEventListener('click', tap);
 }
 $('track-close').addEventListener('click', closeDialog);
 $('track').addEventListener('click', (e) => { if (e.target === $('track')) closeDialog(); });
@@ -1023,7 +1062,6 @@ if (!/^[0-9a-f]{32}$/.test(me)) {
   me = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   store.set('listenerKey', me);
 }
-const ANSWERS = { waiting: 'Waiting for the host', downloading: 'On its way', added: 'Added', declined: 'Not this time', failed: 'Did not work' };
 const el = (tag, value, cls) => { const n = document.createElement(tag); n.textContent = value; if (cls) n.className = cls; return n; };
 const say = async (type, value, more) => {
   try {
@@ -1056,7 +1094,6 @@ $('rename').addEventListener('click', () => showNaming(!naming));
 $('here').addEventListener('click', () => $('here').setAttribute('aria-expanded', String($('here').getAttribute('aria-expanded') !== 'true')));
 sendForm('name-form', 'nick', 'name-problem', 'name', (value) => { store.set('nickname', value); showNaming(false); $('rename').focus(); });
 sendForm('chat-form', 'line', 'chat-problem', 'chat', () => { $('line').value = ''; });
-sendForm('ask-form', 'song', 'ask-problem', 'request', () => { $('song').value = ''; });
 
 const showRoom = (s) => {
   $('party').hidden = false;
@@ -1064,7 +1101,10 @@ const showRoom = (s) => {
   buttons.forEach((b) => { b.disabled = false; });
   connected = true;
   ratingsOn = s.ratings !== false;
-  paintSheet();
+  requestsOn = Boolean(s.requests);
+  // In order, so the latest answer for a track is the one kept.
+  asks = Object.fromEntries((s.mine || []).map((m) => [m.track, m.state]));
+  paintRatings();
   const total = s.people.length + s.guests, guests = Math.max(0, s.guests - (s.you.named ? 0 : 1));
   const names = s.people.filter((name) => name !== s.you.name).concat(guests ? guests + (guests === 1 ? ' guest' : ' guests') : []);
   text('count', total > 1 ? total + ' here now' : 'Here now');
@@ -1075,13 +1115,6 @@ const showRoom = (s) => {
   $('line').placeholder = 'Message as ' + s.you.name;
   $('chat-part').hidden = !s.chat;
   $('chat-off').hidden = s.chat;
-  $('ask-part').hidden = !s.requests && !s.mine.length;
-  $('ask-form').hidden = !s.requests;
-  $('mine').replaceChildren(...s.mine.slice(-5).reverse().map((m) => {
-    const li = document.createElement('li');
-    li.append(el('span', m.text), el('span', ANSWERS[m.state] || ''));
-    return li;
-  }));
   // A nickname from an earlier visit is used again, once per connection.
   const before = store.get('nickname');
   if (!s.you.named && before && !restored) { restored = true; say('name', before); }
@@ -1163,11 +1196,11 @@ const join = () => {
   source.addEventListener('open', () => { restored = false; });
   source.addEventListener('room', (e) => showRoom(JSON.parse(e.data)));
   source.addEventListener('station', refresh); // on or off air, or another song
-  source.addEventListener('ratings', (e) => { rated = JSON.parse(e.data); paintRatings(); });
+  source.addEventListener('ratings', (e) => { rated = JSON.parse(e.data); if (rated[liking]) liking = ''; paintRatings(); });
   source.addEventListener('chat', (e) => showChat(JSON.parse(e.data)));
   // The browser reconnects by itself after a dropped line, but gives up after a refusal (full, or a replaced link).
   source.addEventListener('reaction', (e) => { const r = JSON.parse(e.data); rise(r.e, r.n); });
-  source.addEventListener('error', () => { connected = false; paintSheet(); buttons.forEach((b) => { b.disabled = true; }); if (source.readyState === 2) { $('party').hidden = $('ask-part').hidden = true; $('no-party').hidden = false; setTimeout(join, 15000); } });
+  source.addEventListener('error', () => { connected = false; paintSheet(); buttons.forEach((b) => { b.disabled = true; }); if (source.readyState === 2) { $('party').hidden = true; $('no-party').hidden = false; setTimeout(join, 15000); } });
 };
 if (window.EventSource) join();
 else text('no-party', 'Chat and reactions do not work in this browser.');
@@ -1300,11 +1333,6 @@ export const LISTENER_PAGE = `<!doctype html>
         <section id="played" class="songs" aria-label="Recently played" hidden><h2>Recently played</h2><ol role="list"></ol></section>
         <p id="no-songs" class="quiet"><svg id="i-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v12.5a3.5 3.5 0 1 1-2-3.16V7.4L10 9v9.5a3.5 3.5 0 1 1-2-3.16V5.4z"/></svg><b>No songs yet</b>Songs appear here once the music starts.</p>
       </div>
-      <div id="ask-part" role="group" aria-label="Request a song" hidden>
-        <form id="ask-form"><input id="song" aria-label="Song title or link" placeholder="Song title or link" maxlength="200" autocomplete="off"><button>Request</button></form>
-        <p id="ask-problem" class="problem" role="alert"></p>
-        <ul id="mine" aria-label="Your requests"></ul>
-      </div>
     </section>
     <section id="s-chat" class="screen" aria-label="Chat">
       <p id="no-party" class="blank">Connecting to the chat...</p>
@@ -1353,7 +1381,8 @@ export const LISTENER_PAGE = `<!doctype html>
     <p id="track-when"></p>
     <p id="track-by" dir="auto"></p>
     <div id="rate" role="group" aria-label="Rate this track" hidden><button id="like" type="button" aria-pressed="false" disabled><span>Like</span></button><button id="dislike" type="button" aria-pressed="false" disabled><span>Dislike</span></button></div>
-    <p id="rate-hint" class="hint" hidden>The host sees who chose what.</p>
+    <p id="ask-state" class="hint" role="status"></p>
+    <p id="rate-hint" class="hint" hidden></p>
     <p id="rate-problem" class="problem" role="alert"></p>
   </section>
 </div>

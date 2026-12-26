@@ -184,7 +184,7 @@ describe('listener page script', () => {
 });
 
 describe('listener page, together', () => {
-  it('shows who is here and the chat as plain text, restores the nickname, and sends requests', async () => {
+  it('shows who is here and the chat as plain text, restores the nickname, and sends reactions', async () => {
     const on: Record<string, (e: { data: string }) => void> = {};
     vi.stubGlobal(
       'EventSource',
@@ -222,19 +222,10 @@ describe('listener page, together', () => {
     tell('chat', [{ id: 2, from: 'Host', text: 'hi', kind: 'host' }]);
     expect(document.querySelectorAll('#chat li')).toHaveLength(1);
 
-    const song = document.getElementById('song') as HTMLInputElement;
-    song.value = 'A song';
-    document.getElementById('ask-form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(song.value).toBe(''));
-    expect(sent()[1]).toMatchObject({ type: 'request', text: 'A song' });
-    tell('room', { ...room, requests: false, mine: [{ id: 3, text: 'A song', state: 'declined' }] });
-    expect(text('mine')).toContain('Not this time');
-    expect(document.getElementById('ask-form')!.hidden).toBe(true);
-
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('#react button')];
     expect([buttons.length, buttons.some((b) => b.disabled)]).toEqual([6, false]);
     buttons[1].click();
-    expect(sent()[2]).toMatchObject({ type: 'react', text: 1 });
+    expect(sent()[1]).toMatchObject({ type: 'react', text: 1 });
     tell('reaction', { e: 2, n: '<b>Ann</b>' });
     tell('reaction', { e: 99, n: '' }); // a number the page does not know is ignored
     const floaters = document.querySelectorAll('#floaters .fl');
@@ -1001,10 +992,55 @@ describe('listener page, a track and its sheet', () => {
     expect(row('now').querySelector('.side')!.textContent).toBe('You liked this');
     expect(row('played').querySelector('.side')!.textContent).toBe('2 min ago');
     await new Promise((r) => setTimeout(r, 0));
-    like.click(); // again: taken back
-    await vi.waitFor(() => expect(sent()).toMatchObject({ text: 0 }));
+    el('dislike').click(); // takes the like away
+    await vi.waitFor(() => expect(sent()).toMatchObject({ type: 'rate', text: -1 }));
     tell('ratings', {});
     expect([like.textContent, like.getAttribute('aria-pressed')]).toEqual(['Like', 'false']);
+  });
+
+  it('steps Like up from thumb to heart, and Dislike takes both away', async () => {
+    await show();
+    row('now').click();
+    const like = el<HTMLButtonElement>('like');
+    const sent = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([url]) => String(url).endsWith('.say'))
+        .map(([, init]) => JSON.parse(String(init!.body)));
+    const icon = () => like.querySelector('path')!.getAttribute('d');
+    const thumb = icon();
+    const next = () => text('rate-hint')!.replace(' The host sees who chose what.', '');
+    expect(next()).toBe('Tap Like to like it.');
+    like.click();
+    await new Promise((r) => setTimeout(r, 0));
+    like.click();
+    await vi.waitFor(() =>
+      expect(sent().map(({ type, text }) => [type, text])).toEqual([
+        ['rate', 1],
+        ['request', 1],
+      ]),
+    );
+    tell('ratings', { aaa: { mine: 1, up: 1, down: 0 } });
+    expect(icon()).toBe(thumb);
+    expect(next()).toBe('Tap Like again to request it.');
+    tell('room', { ...room, mine: [{ track: 'aaa', state: 'waiting' }] });
+    expect(icon()).not.toBe(thumb);
+    expect([like.getAttribute('aria-label'), text('ask-state')]).toEqual(['Like, 1 like, requested', 'Requested. Waiting for the host.']);
+    expect(row('now').querySelector('.side')!.textContent).toBe('You asked for this');
+    expect(next()).toBe('Tap Dislike to remove your like and request.');
+
+    // Another tap on the heart changes nothing.
+    like.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sent()).toHaveLength(2);
+
+    el('dislike').click();
+    await vi.waitFor(() =>
+      expect(sent().slice(2)).toMatchObject([
+        { type: 'request', text: 0 },
+        { type: 'rate', text: -1 },
+      ]),
+    );
   });
 
   it('stays on its track when the list moves on, and has no buttons when the host turns likes off', async () => {
@@ -1015,6 +1051,8 @@ describe('listener page, a track and its sheet', () => {
     await vi.waitFor(() => expect(text('name')).toBe('Next'));
     expect([text('track-title'), text('track-when'), el<HTMLButtonElement>('like').disabled]).toEqual(['Song', '', true]);
     tell('room', { ...room, ratings: false });
+    expect([el('rate').hidden, el('dislike').hidden]).toEqual([false, true]); // Like stays, to ask with
+    tell('room', { ...room, ratings: false, requests: false });
     expect([el('rate').hidden, el('rate-hint').hidden]).toEqual([true, true]);
   });
 });

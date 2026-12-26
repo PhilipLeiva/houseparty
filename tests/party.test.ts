@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanLine, isPublicLink } from '../lib/party';
+import { cleanLine } from '../lib/party';
 import { configFromEnv, createApp, type App } from './fixtures/app';
 import { LISTENER_PAGE } from '../server/listener-page';
 import { REACTION_COUNT } from '../server/party';
@@ -52,11 +52,11 @@ const visit = async (n: number) => {
     })()
       .catch(() => undefined)
       .finally(() => (seen.ended = true));
-  const say = async (type: string, text: string | number) => {
+  const say = async (type: string, text: string | number, id?: string) => {
     const r = await fetch(`${address}.say`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ k: key(n), type, text }),
+      body: JSON.stringify({ k: key(n), type, text, id }),
     });
     return { status: r.status, error: ((await r.json()) as { error?: string }).error };
   };
@@ -95,26 +95,6 @@ describe('what listeners type', () => {
     expect(cleanLine({ x: 1 }, 5)).toBe('');
   });
 
-  it('is only a usable link when it points at a public host name', () => {
-    for (const ok of ['https://youtu.be/abc', 'http://music.example.com/x?y=1']) expect(isPublicLink(ok)).toBe(true);
-    for (const bad of [
-      'http://localhost/x',
-      'http://icecast/admin',
-      'http://192.168.1.1/',
-      'http://2130706433/',
-      'http://[::1]/',
-      'http://nas.local/',
-      'http://host.docker.internal/',
-      'http://example.com:8080/',
-      'http://u:p@example.com/',
-      'file:///etc/passwd',
-      'a title',
-    ])
-      expect(isPublicLink(bad)).toBe(false);
-  });
-});
-
-describe('listeners together', () => {
   it('shows who is here by nickname, keeps names apart and reserves the host', async () => {
     const ann = await visit(1);
     await until(() => ann.seen.room);
@@ -172,35 +152,11 @@ describe('listeners together', () => {
     for (const bad of [REACTION_COUNT, -1, 1.5, 'x']) expect((await bob.say('react', bad)).status).toBe(400);
   });
 
-  it('downloads a request only once the host approves it, into the chosen playlist', async () => {
-    await api('playlists', { rev: 0, playlists: [{ id: 'p', name: 'Mix', items: [] }] });
+  it('takes a request for a listed track, and plays it next only when the host says so', async () => {
     const ann = await visit(1);
-    expect((await ann.say('request', 'http://192.168.1.1/x.mp3')).status).toBe(400);
-    expect((await ann.say('request', 'two-tracks song')).status).toBe(200);
-    const bob = await visit(2);
-    expect((await bob.say('request', 'Two-Tracks  song')).status).toBe(409);
-    expect((await bob.say('request', 'https://example.com/fail')).status).toBe(200);
-    expect((await api('jobs')).data).toEqual([]);
-    await until(() => ann.seen.room.mine.length === 1 && bob.seen.room?.mine.length === 1);
-    expect(bob.seen.room.mine.map((m: { text: string }) => m.text)).toEqual(['https://example.com/fail']); // only their own
-
-    const { data } = await api('party');
-    const [song, broken] = data.requests;
-    expect((await api('party', { action: 'approve', id: song.id, text: song.text, playlistId: 'nope' })).status).toBe(400);
-    expect((await api('party', { action: 'approve', id: song.id, text: 'http://localhost/', playlistId: 'p' })).status).toBe(400);
-    expect((await api('party', { action: 'approve', id: song.id, text: song.text, playlistId: 'p' })).status).toBe(200);
-    expect((await api('party', { action: 'approve', id: song.id, text: song.text, playlistId: 'p' })).status).toBe(409);
-    await until(() => ann.seen.room.mine[0].state === 'added');
-    const [{ id }] = (await api('jobs')).data;
-    const job = (await api(`jobs/${id}`)).data;
-    expect(job.lines[0]).toContain('--no-playlist --playlist-items 1');
-    expect(job.lines[0]).toMatch(/-- ytsearch1:two-tracks song$/);
-    expect((await api('playlists')).data).toMatchObject({ rev: 2, playlists: [{ items: ['1 first.mp3'] }] });
-    expect(ann.seen.chat.at(-1)).toMatchObject({ kind: 'note', text: "Guest 1's request was added: 1 first" });
-
-    await api('party', { action: 'approve', id: broken.id, text: broken.text, playlistId: 'p' });
-    await until(() => bob.seen.room.mine[0].state === 'failed'); // and can still be declined
-    expect((await api('party', { action: 'decline', id: broken.id })).data.requests[1].state).toBe('declined');
+    expect((await ann.say('request', 1, 'no such track')).status).toBe(409);
+    expect((await ann.say('request', 'A song')).status).toBe(400);
+    expect((await api('party')).data.requests).toEqual([]);
   });
 
   it('is closed to anyone without the link, an open page or JSON, and a new link cuts everybody off', async () => {

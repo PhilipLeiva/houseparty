@@ -1,4 +1,4 @@
-// Downloading with yt-dlp, as a plugin: jobs, link check, history of links, cookies and listeners' requests.
+// Downloading with yt-dlp, as a plugin: jobs, link check, history of links and cookies.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import type { Plugin, PluginParts } from '../../../server/plugin.ts';
@@ -7,7 +7,6 @@ import { createCookieRefresh } from './cookie-refresh.ts';
 import { createCookieView } from './cookie-view.ts';
 import { createHistory } from './history.ts';
 import { createJobs } from './jobs.ts';
-import { createRequests } from './requests.ts';
 
 export const downloadPlugin = (settings: DownloadSettings): Plugin => ({
   id: 'download',
@@ -57,7 +56,6 @@ export const downloadPlugin = (settings: DownloadSettings): Plugin => ({
       },
       writing: runner.running,
       keepsLinks: history.keepsLinks,
-      requests: createRequests(runner),
       close: runner.stopAll,
     };
   },

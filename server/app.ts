@@ -97,8 +97,7 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
     const folders = { downloadDir: cfg.downloadDir, dataDir: cfg.dataDir };
     installed.push({ plugin, parts: plugin.create({ folders, library, drawThumb: (image) => drawThumb(cfg.ffmpegBin, image) }) });
   }
-  const fetcher = installed.find(({ parts }) => parts.requests)?.parts.requests;
-  const live = createLive(cfg, { playlists, resolveInside, tools, fetcher });
+  const live = createLive(cfg, { playlists, resolveInside, tools });
   const { station, listener } = live;
 
   // ---- routes ----

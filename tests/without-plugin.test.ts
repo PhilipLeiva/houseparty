@@ -62,33 +62,6 @@ describe('the app without the download plugin', () => {
     for (const [name, text] of Object.entries(kept)) expect(readFileSync(join(dir, 'data', name), 'utf8')).toBe(text);
     expect(readdirSync(join(dir, 'data'))).not.toContain('history-upgraded');
   });
-
-  it('does not offer requests, and keeps the switch of the host for later', async () => {
-    await start();
-    const open = await listen(app.listener!);
-    const { pagePath } = (await call('stream')).data as { pagePath: string };
-    const page = open + pagePath.replace(/\/$/, '');
-    const k = 'a'.repeat(32);
-    const stop = new AbortController();
-    const events = await fetch(`${page}.events?k=${k}`, { signal: stop.signal });
-    const reader = events.body!.getReader();
-    let text = '';
-    while (!text.includes('event: room\n') || !text.split('event: room\n')[1].includes('\n\n'))
-      text += new TextDecoder().decode((await reader.read()).value);
-    expect(JSON.parse(text.split('event: room\ndata: ')[1].split('\n')[0])).toMatchObject({ requests: false, chat: true });
-    const asked = await fetch(`${page}.say`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ k, type: 'request', text: 'A song' }),
-    });
-    expect(asked.status).toBe(403);
-    stop.abort();
-
-    const { data } = await call('party');
-    expect(data).toMatchObject({ canRequest: false, settings: { requests: true } });
-    await call('party', { action: 'settings', settings: { ...data.settings, chat: false } });
-    expect(JSON.parse(readFileSync(join(dir, 'data/party.json'), 'utf8'))).toMatchObject({ chat: false, requests: true });
-  });
 });
 
 describe('a plugin', () => {

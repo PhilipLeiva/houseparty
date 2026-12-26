@@ -1,98 +1,79 @@
 import React, { useState } from 'react';
-import { HiArrowDownTray, HiArrowUp } from 'react-icons/hi2';
+import { HiArrowUp, HiCheck, HiForward } from 'react-icons/hi2';
 import type { PartyRoom } from '../hooks/useParty';
-import { isLink, MESSAGE_MAX, REQUEST_MAX, type PartyCommand, type RequestState, type SongRequest } from '../lib/party';
-import type { Playlist } from '../lib/playlists';
+import { MESSAGE_MAX, type PartyCommand, type SongRequest } from '../lib/party';
+import { artworkUrl } from '../lib/runner';
 import Chat from './Chat';
+import Thumb from './Thumb';
 import Toggle from './Toggle';
 import FoldIcon from './FoldIcon';
-import { button, CARD, CARD_TITLE, FIELD, FOLD_SUMMARY, PART_TITLE } from './ui';
+import { button, CARD, CARD_TITLE, FOLD_SUMMARY, PART_TITLE, TILE } from './ui';
 
-const STATE: Record<RequestState, string> = {
-  waiting: '',
-  downloading: 'Downloading…',
-  added: 'Added',
-  declined: 'Declined',
-  failed: 'The download failed. Try another title or link.',
-};
-
-const RequestRow: React.FC<{
+interface RowProps {
   request: SongRequest;
-  playlistId: string;
+  /** The show is on, so there is something to play it after. */
+  live: boolean;
+  /** The track is the one on air. */
+  playing: boolean;
   send: (command: PartyCommand) => Promise<boolean>;
-  keepSource?: boolean;
-  /** Something can get the song. Without it a request from before can only be declined. */
-  canRequest: boolean;
-}> = ({ request, playlistId, send, keepSource, canRequest }) => {
-  const [text, setText] = useState(request.text);
-  const open = request.state === 'waiting' || request.state === 'failed';
-  return (
-    <li className="space-y-2 py-3">
-      <p className="text-sm text-slate-400 break-words">
-        <span className="text-slate-200">{request.from}</span> asked for {open && canRequest ? '' : `"${request.text}" `}
-        {STATE[request.state] && (
-          <span className={request.state === 'failed' ? 'text-red-400' : 'text-slate-500'}>· {STATE[request.state]}</span>
-        )}
+}
+
+// The actions take a line of their own on a phone, where there is no room beside the title.
+const RequestRow: React.FC<RowProps> = ({ request: { id, from, text, state, item }, live, playing, send }) => (
+  <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+    <span className={`${TILE} w-10 h-10 ${state === 'waiting' ? '' : 'opacity-50'}`}>
+      <Thumb src={artworkUrl(item)} />
+    </span>
+    <div className="min-w-0 flex-1">
+      <p dir="auto" title={text} className={`truncate text-sm ${state === 'waiting' ? 'text-slate-200' : 'text-slate-400'}`}>
+        {text}
       </p>
-      {open && !canRequest && (
-        <button type="button" onClick={() => send({ action: 'decline', id: request.id })} className={button('quiet')}>
+      <p className="text-xs text-slate-400 break-words">
+        <bdi>{from}</bdi>
+        {state === 'waiting' && playing && ' · On air now'}
+      </p>
+    </div>
+    {state === 'waiting' ? (
+      <div className="flex basis-full items-center justify-end gap-1 sm:basis-auto">
+        <button type="button" disabled={!live || playing} onClick={() => send({ action: 'approve', id })} className={button()}>
+          <HiForward aria-hidden="true" className="w-4 h-4" /> Play next
+        </button>
+        <button type="button" onClick={() => send({ action: 'decline', id })} className={button('quiet')}>
           Decline
         </button>
-      )}
-      {open && canRequest && (
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send({ action: 'approve', id: request.id, text, playlistId, keepSource });
-          }}
-        >
-          <input
-            aria-label={`Song ${request.from} asked for`}
-            value={text}
-            maxLength={REQUEST_MAX}
-            onChange={(e) => setText(e.target.value)}
-            className={`${FIELD} min-w-0 basis-full px-3 py-2 text-sm sm:basis-0 sm:grow`}
-          />
-          <button type="submit" disabled={!playlistId || text.trim().length < 2} className={button('primary')}>
-            <HiArrowDownTray className="w-3.5 h-3.5" /> {isLink(text.trim()) ? 'Download link' : 'Download first match'}
-          </button>
-          <button type="button" onClick={() => send({ action: 'decline', id: request.id })} className={button('quiet')}>
-            Decline
-          </button>
-        </form>
-      )}
-    </li>
-  );
-};
+      </div>
+    ) : (
+      <span className="flex shrink-0 items-center gap-1 text-xs text-slate-400">
+        {state === 'added' && <HiCheck aria-hidden="true" className="w-4 h-4" />}
+        {state === 'added' ? 'Queued' : 'Declined'}
+      </span>
+    )}
+  </li>
+);
 
 interface Props {
-  playlists: Playlist[];
-  /** The playlist on air, where requests go unless another one is chosen. */
-  livePlaylistId?: string;
   /** The chat, requests and people, kept by the Party view so they load with the rest of it. */
   room: PartyRoom;
-  /** "Keep history": whether an approved request's file may keep its link. */
-  keepSource?: boolean;
+  live: boolean;
+  /** The playlist item on air, or ''. */
+  onAir: string;
 }
 
 /** The host's side of the listener page: who is there, the chat, and song requests to approve. */
 const SECTION = 'border-t border-white/10 px-5 sm:px-8 py-5 space-y-3';
 
-const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSource }) => {
+const ListenerRoom: React.FC<Props> = ({ room, live, onAir }) => {
   const { status, error, send } = room;
   const [line, setLine] = useState('');
-  const [chosen, setChosen] = useState('');
   if (!status) return null;
-  const { settings, people, guests, canRequest } = status;
-  const requests = settings.requests && canRequest;
-  const wanted = chosen || livePlaylistId;
-  const playlistId = playlists.some((p) => p.id === wanted) ? wanted! : (playlists[0]?.id ?? '');
+  const { settings, people, guests } = status;
   const here = [...people, ...(guests ? [`${guests} ${guests === 1 ? 'guest' : 'guests'}`] : [])];
-  const open = status.requests.filter((r) => r.state !== 'added' && r.state !== 'declined');
-  const answered = status.requests.filter((r) => r.state === 'added' || r.state === 'declined').slice(-5);
+  const open = status.requests.filter((r) => r.state === 'waiting');
+  const answered = status.requests.filter((r) => r.state !== 'waiting').slice(-5);
   const set = (change: Partial<typeof settings>) => send({ action: 'settings', settings: { ...settings, ...change } });
-  const on = [settings.chat && 'Chat', requests && 'Requests', settings.upNext && 'Up next', settings.ratings && 'Likes'].filter(Boolean);
+  const on = [settings.chat && 'Chat', settings.requests && 'Requests', settings.upNext && 'Up next', settings.ratings && 'Likes'].filter(
+    Boolean,
+  );
   // Likes are lines in the chat, and still arrive when the chat is off.
   const lines = settings.chat ? status.messages : status.messages.filter((m) => m.kind === 'rating');
 
@@ -112,14 +93,12 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
         </summary>
         <div className="px-5 sm:px-8 pb-3 divide-y divide-white/10">
           <Toggle label="Chat" description="Listeners write one-line messages" checked={settings.chat} onChange={(chat) => set({ chat })} />
-          {canRequest && (
-            <Toggle
-              label="Take song requests"
-              description="Nothing is downloaded until you approve it"
-              checked={settings.requests}
-              onChange={(requests) => set({ requests })}
-            />
-          )}
+          <Toggle
+            label="Take song requests"
+            description="Listeners tap Like a second time to ask for a track"
+            checked={settings.requests}
+            onChange={(requests) => set({ requests })}
+          />
           <Toggle
             label="Show what plays next"
             description="The next three songs on the page"
@@ -135,32 +114,22 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
         </div>
       </details>
 
-      {(requests || open.length > 0) && (
+      {(settings.requests || open.length > 0) && (
         <div className={SECTION}>
           <h4 className={PART_TITLE}>
             Requests <span className="font-normal text-slate-400">{open.length}</span>
           </h4>
-          {open.length === 0 && <p className="text-sm text-slate-400">No requests yet. Nothing is downloaded until you approve it here.</p>}
-          {canRequest && open.length > 0 && playlists.length === 0 && (
-            <p className="text-sm text-slate-400">Create a playlist first; requests are added to it.</p>
-          )}
-          {canRequest && open.length > 0 && playlists.length > 0 && (
-            <label className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
-              Add to
-              <select value={playlistId} onChange={(e) => setChosen(e.target.value)} className={`${FIELD} min-w-0 px-3 py-2 text-sm`}>
-                {playlists.map((p) => (
-                  <option key={p.id} value={p.id} className="bg-slate-900">
-                    {p.name}
-                    {p.id === livePlaylistId ? ' (on air, plays next)' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          <p className="text-sm text-slate-400">
+            {open.length === 0
+              ? 'No requests yet. Listeners ask by tapping Like twice on a track.'
+              : live
+                ? 'Play next puts the track after the one on air. The listener sees your answer.'
+                : 'Go live to play a request. You can decline one at any time.'}
+          </p>
           {open.length + answered.length > 0 && (
             <ul aria-label="Song requests" className="divide-y divide-white/10">
               {[...open, ...answered.reverse()].map((r) => (
-                <RequestRow key={r.id} request={r} playlistId={playlistId} send={send} keepSource={keepSource} canRequest={canRequest} />
+                <RequestRow key={r.id} request={r} live={live} playing={r.item === onAir} send={send} />
               ))}
             </ul>
           )}

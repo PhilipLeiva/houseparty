@@ -78,8 +78,6 @@ export interface PluginPage {
   setup?: { done: boolean; ready: string };
   /** How it fills an empty library, and a value that changes when it may have put files there. */
   library?: { hint: string; label: string; changes: string | null };
-  /** Whether where a file came from may be remembered. */
-  keepSource?: boolean;
 }
 
 export interface PagePlugin {

@@ -120,17 +120,6 @@ const DownloadHelp: React.FC<Props> = ({ container, os, onConfirmInstall }) => {
 
       <InstallExtension />
 
-      {container && (
-        <Group title="Songs your listeners ask for">
-          <Topic title="Requests">
-            <p>
-              With <B>Take song requests</B> on, under Listeners on the <B>Party</B> tab, guests can ask for a song on the listener page.
-              Nothing is downloaded until you approve it there. It then plays next, and the playlist goes on where it was.
-            </p>
-          </Topic>
-        </Group>
-      )}
-
       <Group title="When something goes wrong">
         <Answer q="A site asks me to sign in">
           <p>yt-dlp can reuse your browser login for things your account may already watch.</p>

@@ -148,7 +148,6 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
     useHistory: useLinks,
     setup: { done: config.hasConfirmedInstall, ready: 'yt-dlp ready' },
     library: { hint: 'or download some', label: 'Go to Download', changes: job.status },
-    keepSource: config.keepHistory,
   };
 };
 

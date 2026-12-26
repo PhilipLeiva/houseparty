@@ -31,7 +31,7 @@ Housecast writes a `yt-dlp` command for you to review and run in your own termin
 **Housecast** started as a way to write `yt-dlp` commands without memorising its options, and has grown into a small home for your own audio: a library you can play, tag and put in playlists, and a private radio for friends.
 
 * **Library:** play and search your files in the browser, edit tags and cover art, find lyrics, keep playlists and export them as M3U8.
-* **Radio:** go live from a playlist and share a secret listen link. Listeners need no account and get chat, reactions, song requests (which you approve) and a choice of sound quality. It runs from your own machine and is for people you invite.
+* **Radio:** go live from a playlist and share a secret listen link. Listeners need no account and get chat, reactions, requests for a track (tap Like again after liking; you choose whether it plays next) and a choice of sound quality. It runs from your own machine and is for people you invite.
 * **Downloads (a plugin you can add):** configure a download and get a safely quoted `yt-dlp` command to review and run, or run it in the Docker container. It is left out unless you [ask for it](#-run-with-docker).
 
 Built with React and Vite, with a small Node server in the container. No accounts and no telemetry; the optional lookups (lyrics, tags) only run when you press their button.
@@ -97,7 +97,7 @@ Use any of the three on their own.
 
 1. On the **Party** tab, make a playlist and add files to it.
 2. Press the broadcast button, or plan a start time. Copy the **listen link** and send it to the people you want to listen; they need no account.
-3. Watch who is listening and which tracks they like, chat as host and approve or decline song requests. Stop the stream when you are done. **New link** (under Link options) makes a fresh listen link and cuts off the old one, if it has gone further than you meant.
+3. Watch who is listening and which tracks they like, chat as host and play a requested track next or decline it. Stop the stream when you are done. **New link** (under Link options) makes a fresh listen link and cuts off the old one, if it has gone further than you meant.
 
 > **Music licences are up to you.** When you go live, you are the broadcaster. Playing music to other people can need licences, even through a private link, and Housecast does not include any. In the US, for example, a station playing commercial music usually needs one for the songwriters' rights (from organisations such as ASCAP or BMI) and one for the recordings (through SoundExchange); a show that is only your own talk needs neither. Other countries have their own rules. Send the listen link only to people you invite, and do not post it publicly or list it in a radio directory. This is general information, not legal advice.
 

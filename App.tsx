@@ -145,7 +145,6 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
                 player={player}
                 onLibrary={() => show('library')}
                 active={view === 'party'}
-                keepSource={plugins.some((p) => p.keepSource)}
               />
             </div>
           )}

@@ -1,16 +1,13 @@
 // The people listening to the live stream: nicknames, emoji reactions, likes, a short chat and song requests. Reached from two sides: the
 // listener port (anyone with the secret link, through `events` and `say`) and the signed-in host (`/api/party`).
 // Everything lives in memory, except the switches and the totals of likes (ratings.ts). Whatever a listener sends is limited in size and rate, kept as
-// plain text, and shown with textContent; a request does nothing until the host approves it.
+// plain text, and shown with textContent; a request (for a listed track) does nothing until the host approves it.
 import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   cleanLine,
-  isLink,
-  isPublicLink,
   MESSAGE_MAX,
   NAME_MAX,
-  REQUEST_MAX,
   type PartyMessage,
   type PartySettings,
   type PartyStatus,
@@ -77,10 +74,17 @@ interface Person {
   reactedAt: number;
 }
 
-interface Asked extends SongRequest {
-  /** Who asked; never sent to anyone. */
-  key: string;
+interface Asked extends Omit<SongRequest, 'from'> {
+  /** Who asked, by key, with their name then. Keys are never sent to anyone. */
+  who: Map<string, string>;
+  /** Who has since taken an answered request back. */
+  gone: Set<string>;
 }
+
+const askedBy = ({ who }: Pick<Asked, 'who'>) => {
+  const [first, ...others] = who.values();
+  return others.length ? `${first} and ${others.length} ${others.length === 1 ? 'other' : 'others'}` : first;
+};
 
 interface Written extends PartyMessage {
   /** Who wrote it, empty for the host and notes; never sent to anyone. */
@@ -125,11 +129,8 @@ const ratingText = (line: RatingLine, total: { up: number; down: number }) => {
   return { text, detail: detail.filter(Boolean).join('. ') };
 };
 
-/**
- * An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now. Without
- * `canRequest` nothing can get a song, so requests are not offered; the host's switch keeps its place for when it can.
- */
-export const createParty = (settingsFile: string, ratingsFile = '', listed: () => ListedTrack[] = () => [], canRequest = true) => {
+/** An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now. */
+export const createParty = (settingsFile: string, ratingsFile = '', listed: () => ListedTrack[] = () => []) => {
   const ratings = createRatings(ratingsFile);
   /** By file, the one rated by somebody new last at the end. */
   const ratingLines = new Map<string, RatingLine>();
@@ -161,8 +162,7 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
       people: now.filter((o) => o.name).map((o) => o.name),
       guests: now.filter((o) => !o.name).length,
       ...settings,
-      requests: settings.requests && canRequest,
-      mine: requests.filter((r) => r.key === key).map(({ id, text, state }) => ({ id, text, state })),
+      mine: requests.filter((r) => r.who.has(key) && !r.gone.has(key)).map(({ item, state }) => ({ track: ratings.id(item), state })),
     };
   };
   const tellRoom = () => {
@@ -303,29 +303,43 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
     tellRatings((k) => k === key || ratings.mine(track.item, k) !== undefined);
   };
 
-  const ask = (key: string, p: Person, raw: unknown) => {
-    if (!settings.requests || !canRequest) throw new Refused(403, 'The host is not taking requests');
-    const text = cleanLine(raw, REQUEST_MAX + 1);
-    if (text.length < 2) throw new Refused(400, 'Write a song title or paste a link');
-    if (text.length > REQUEST_MAX) throw new Refused(400, 'That is too long. Try the song title.');
-    if (isLink(text) && !isPublicLink(text)) throw new Refused(400, 'That link cannot be used. Try the song title.');
+  /**
+   * `choice` 1 asks for a listed track to be played, 0 takes that back: a waiting request is withdrawn, and an
+   * answered one stays on the host's list but no longer shows as yours.
+   */
+  const ask = (key: string, p: Person, id: unknown, choice: unknown) => {
+    if (choice === 1 && !settings.requests) throw new Refused(403, 'The host is not taking requests');
+    if (choice !== 1 && choice !== 0) throw new Refused(400, 'Bad request');
+    const track = listed().find((t) => ratings.id(t.item) === id);
+    const item = track?.item ?? requests.find((r) => ratings.id(r.item) === id)?.item;
     const waiting = requests.filter((r) => r.state === 'waiting');
-    if (waiting.some((r) => fold(r.text) === fold(text))) throw new Refused(409, 'Somebody already asked for that one');
-    if (waiting.filter((r) => r.key === key).length >= WAITING_PER_PERSON)
+    const same = waiting.find((r) => r.item === item);
+    if (choice === 0) {
+      for (const r of requests) if (r.item === item && r.state !== 'waiting' && r.who.has(key)) r.gone.add(key);
+      if (same?.who.delete(key) && !same.who.size) requests = requests.filter((r) => r !== same);
+      return tellRoom();
+    }
+    if (!track) throw new Refused(409, 'That track is no longer on the list');
+    if (same?.who.has(key)) return;
+    if (waiting.filter((r) => r.who.has(key)).length >= WAITING_PER_PERSON)
       throw new Refused(429, `You have ${WAITING_PER_PERSON} requests waiting. Let the host catch up.`);
-    if (waiting.length >= WAITING_MAX) throw new Refused(429, 'The request list is full. Try later.');
+    if (!same && waiting.length >= WAITING_MAX) throw new Refused(429, 'The request list is full. Try later.');
     if (!p.mayAsk() || !everyoneAsks()) throw new Refused(429, 'Too many requests. Try again in a few minutes.');
-    requests.push({ id: ++lastId, at: Date.now(), from: nameOf(p), text, state: 'waiting', key });
-    // Only answered ones are dropped to make room; those still waiting are limited above.
-    const spare = requests.filter((r) => r.state !== 'waiting' && r.state !== 'downloading');
-    const drop = new Set(spare.slice(0, Math.max(0, requests.length - REQUESTS_KEPT)));
-    requests = requests.filter((r) => !drop.has(r));
+    if (same) same.who.set(key, nameOf(p));
+    else {
+      const who = new Map([[key, nameOf(p)]]);
+      requests.push({ id: ++lastId, at: Date.now(), text: track.title, state: 'waiting', item: track.item, who, gone: new Set() });
+      // Only answered ones are dropped to make room; those still waiting are limited above.
+      const spare = requests.filter((r) => r.state !== 'waiting');
+      const drop = new Set(spare.slice(0, Math.max(0, requests.length - REQUESTS_KEPT)));
+      requests = requests.filter((r) => !drop.has(r));
+    }
     tellRoom();
   };
 
   /**
    * POST `{ k, type: 'name' | 'chat' | 'request' | 'react' | 'rate', text }`, from a page that has `events` open. For
-   * `react`, `text` is the number of the emoji; for `rate` it is 1, -1 or 0, and `id` names the track.
+   * `react`, `text` is the number of the emoji; for `rate` it is 1, -1 or 0 and for `request` 1 or 0, and `id` names the track.
    */
   const say = async (req: IncomingMessage, res: ServerResponse, headers: Record<string, string>) => {
     const reply = (code: number, body: unknown) =>
@@ -339,7 +353,7 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
       if (!person || person.pages.size === 0) throw new Refused(403, 'Not connected. Try again in a moment.');
       if (body?.type === 'name') rename(person, body.text);
       else if (body?.type === 'chat') talk(body.k as string, person, body.text);
-      else if (body?.type === 'request') ask(body.k as string, person, body.text);
+      else if (body?.type === 'request') ask(body.k as string, person, body.id, body.text);
       else if (body?.type === 'react') react(person, body.text);
       else if (body?.type === 'rate') rate(body.k as string, person, body.id, body.text);
       else throw new Refused(400, 'Bad request');
@@ -365,9 +379,8 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
           ...ratingText(line, ratings.totals(item)),
         })),
       ].sort((a, b) => a.at - b.at || a.id - b.id),
-      requests: requests.map(({ id, at, from, text, state }) => ({ id, at, from, text, state })),
+      requests: requests.map(({ id, at, text, state, item, who }) => ({ id, at, from: askedBy({ who }), text, state, item })),
       settings,
-      canRequest,
     };
   };
 
@@ -395,7 +408,11 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
     note: (text: string) => {
       if (settings.chat) add('', text, 'note');
     },
-    request: (id: unknown): SongRequest | undefined => requests.find((r) => r.id === id),
+    /** For the host's answer: which track it is, and who to name as having asked. */
+    request: (id: unknown) => {
+      const found = requests.find((r) => r.id === id);
+      return found && { id: found.id, state: found.state, item: found.item, title: found.text, by: askedBy(found) };
+    },
     setRequest: (id: number, state: RequestState) => {
       requests = requests.map((r) => (r.id === id ? { ...r, state } : r));
       tellRoom();

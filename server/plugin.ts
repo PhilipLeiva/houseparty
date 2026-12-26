@@ -19,17 +19,6 @@ export interface PluginHost {
   drawThumb: (image: Buffer) => Promise<Buffer>;
 }
 
-/** Gets the song a listener asked for. The live stream uses the first plugin that offers this; without one, nobody can ask. */
-export interface RequestFetcher {
-  /** No room for another one now. */
-  busy: () => boolean;
-  /**
-   * Fetch `text` (a title or a public link) into the library. Throws if it cannot start. `done` is called once, with the
-   * file's path in the library, or nothing if it failed.
-   */
-  fetch: (text: string, options: { keepSource: boolean }, done: (file?: string) => void) => void;
-}
-
 /** What a plugin gives the app. Everything but `handle` may be left out. */
 export interface PluginParts {
   /** Answers a request to `/api/...` from someone signed in, after the app's own routes. False: not one of its addresses. */
@@ -40,7 +29,6 @@ export interface PluginParts {
   writing?: () => boolean;
   /** Links are being remembered, so the library records may note where a file came from. */
   keepsLinks?: () => boolean;
-  requests?: RequestFetcher;
   /** Stop everything it started. */
   close?: () => void;
 }
