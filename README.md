@@ -44,7 +44,7 @@ Built with React and Vite, with a small Node server in the container. No account
 * **Play your files:** a player that keeps going while you move between tabs, with queue, shuffle, repeat, speed, lock-screen controls and a remembered position. Files the browser cannot play (such as `.mkv`) are converted in the container on request.
 * **Tags, cover art and lyrics:** edit title, artist, album, disc, BPM, sort names and more (as far as the file type can keep them), change the cover (from your device, or artwork from Apple, Deezer and the Cover Art Archive), look up tags (Apple, Deezer, MusicBrainz) and lyrics (LRCLIB) and review them before saving, and keep timed lyrics as `.lrc` files that follow the song, including right-to-left languages. Saving never overwrites a file until the copy has been checked.
 * **Playlists:** named playlists you can reorder, export and import as M3U8. Deleting a downloaded file moves it to a `.trash` folder instead of erasing it.
-* **Smart playlists (a plugin you can add):** playlists that fill themselves from rules, such as a genre or what you added this month.
+* **Smart playlists (a plugin you can add):** playlists that fill themselves from rules, such as a genre, what you added this month, or what has not been on air lately.
 
 **Private radio**
 

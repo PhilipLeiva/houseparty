@@ -1,5 +1,6 @@
 // The rules as the form holds them, everything as typed, and back to a definition. The server checks what is made of it.
 import {
+  COUNT_FIELDS,
   DATE_FIELDS,
   DATE_OPS,
   LIMIT_DEFAULT,
@@ -32,6 +33,10 @@ export const kindOf = (field: Field): Kind =>
 
 export const OPS: Record<Kind, readonly string[]> = { text: TEXT_OPS, number: NUMBER_OPS, date: DATE_OPS, playlist: PLAYLIST_OPS };
 
+/** The comparisons a field has: a count is never empty. */
+export const opsOf = (field: Field): readonly string[] =>
+  COUNT_FIELDS.includes(field) ? OPS[kindOf(field)].filter((op) => op !== 'empty') : OPS[kindOf(field)];
+
 /** Whether the comparison has something to type. */
 export const takesValue = (op: string): boolean => op !== 'empty' && op !== 'notEmpty';
 
@@ -39,7 +44,7 @@ export const takesValue = (op: string): boolean => op !== 'empty' && op !== 'not
 export const draftRule = (field: Field, from?: DraftRule): DraftRule => {
   const kind = kindOf(field);
   // "3" days and "3" BPM are not the same thing; text stays text.
-  if (from && kindOf(from.field) === kind) return { ...from, field };
+  if (from && kindOf(from.field) === kind && opsOf(field).includes(from.op)) return { ...from, field };
   return { field, op: kind === 'text' ? 'contains' : OPS[kind][0], value: '', to: '' };
 };
 

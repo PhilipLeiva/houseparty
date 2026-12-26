@@ -1,6 +1,6 @@
 # Smart playlists: plan
 
-Status: the first version (#207 to #211) is built; likes, play counts and last played (#212) are left. Written 2026-12-25. Backlog items #207 to #212 track the work.
+Status: built (#207 to #212). Written 2026-12-25. Backlog items #207 to #212 track the work.
 
 A smart playlist is a playlist that fills itself from rules, such as "genre is Jazz, added in the last 30 days, newest first, at most 50". It is a plugin, `smart-playlists`, left out unless asked for, like the download plugin ([ARCHITECTURE.md](ARCHITECTURE.md#plugins)).
 
@@ -33,10 +33,11 @@ While the lists are on view the page asks the server every 15 seconds (every 2 w
 |---|---|---|
 | Text | title, artist, album, album artist, genre, composer, label, grouping, comment, folder, channel, site, downloaded from playlist | is, is not, contains, does not contain, is empty, is not empty |
 | Number | year, BPM, length | is, at least, at most, between, is empty |
-| Date | added, put online, edited | in the last N days, not in the last N days, before, after, is empty |
+| Count | likes, dislikes, times played | is, at least, at most, between |
+| Date | added, put online, edited, played | in the last N days, not in the last N days, before, after, is empty (played: is never) |
 | Playlist | an ordinary playlist | is in, is not in |
 
-- **Order:** added, title, artist, album (then disc and track), year, length, or shuffled. A shuffle is worked out from a stored number, so it stays the same until **Shuffle again**.
+- **Order:** added, title, artist, album (then disc and track), year, length, times played, likes, last played, or shuffled. A shuffle is worked out from a stored number, so it stays the same until **Shuffle again**.
 - **Text** ignores case and accents. Several genres in one tag ("Jazz; Soul") count one by one.
 - **What is not known** never matches a number or date comparison. It does match "is not" and "does not contain".
 - **Added** is the download date, else the upload date, else the first time seen. Files from before the records (`before: true`) have no added date: `firstSeenAt` would make the whole old library look new.
@@ -51,7 +52,16 @@ While the lists are on view the page asks the server every 15 seconds (every 2 w
 - The summary leaves out order and limit.
 - `select` takes only files **whose tags have been read**: an unread one would match every "is not". The server (#210) must not pass the others.
 
-Left out for now: groups of rules inside rules, and likes, play counts and last played. Likes exist (`ratings.json`) but are not offered to plugins; plays are not recorded at all until #188. Both are #212.
+Left out: groups of rules inside rules.
+
+## Likes and plays (#212)
+
+- **Where from:** likes and dislikes are the listeners' choices (`ratings.json`); plays and last played come from the record of each show (#188, [ANALYTICS.md](ANALYTICS.md)). What you play in your own player is not counted.
+- **A play** is a track heard to its end, or for half of it or 4 minutes; 30 seconds if its length is not known.
+- **Never** is a real answer: a count is 0 for a file nobody rated or heard, and "not in the last N days" matches a file never played. "Last played" order puts those as the longest ago.
+- **The numbers stand still while a show is on** (`server/listening.ts`). A playlist ordered by them would otherwise be reshuffled under the show: with the last played first, the same two songs would take turns. The refill happens when the show ends.
+- A file renamed or moved starts again at none: both sources go by its path, as likes always have.
+- Records are read once at the start. Deleting a show (#190) has to count them again (`load` in `server/shows.ts`).
 
 ## How it works
 
@@ -124,7 +134,7 @@ All of it is general: the app never names smart playlists outside `AddPlugins`.
 | 209 ✅ | The rules: checking, matching, ordering, summary | M | sonnet | Tests for every comparison, unknown values, accents, several genres and a steady shuffle |
 | 210 ✅ | The server part: tag index, refill, addresses | L | opus | Every trap above has a test; a show on air follows a refill |
 | 211 ✅ | The page part: form, rows, settings, help | L | sonnet | Checked with real files at 320, 390, 768 and 1100 px, right-to-left and with long names |
-| 212 | Later: likes, play counts, last played | M | sonnet | Needs #188 for plays |
+| 212 ✅ | Likes, play counts, last played | M | sonnet | A play in a real show reaches the rules when the show ends |
 
 #207, #208 and #209 do not depend on each other. #210 needs #208 and #209; #211 needs all before it. The first version is #207 to #211. #210 is for Opus because it overwrites the user's playlists by itself.
 

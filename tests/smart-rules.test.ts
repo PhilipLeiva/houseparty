@@ -268,10 +268,47 @@ describe('checking a definition', () => {
   });
 
   it('refuses what is wrong around the rules', () => {
-    for (const over of [{ match: 'some' }, { kind: 'text' }, { order: 'plays' }, { desc: 1 }, { limit: 0 }, { limit: 1001 }, { seed: -1 }])
+    for (const over of [{ match: 'some' }, { kind: 'text' }, { order: 'random' }, { desc: 1 }, { limit: 0 }, { limit: 1001 }, { seed: -1 }])
       expect(typeof parseDefinition({ ...definition(), ...over })).toBe('string');
     expect(typeof parseDefinition({ ...definition(), rules: Array(21).fill({ field: 'bpm', op: 'empty' }) })).toBe('string');
     expect(typeof parseDefinition('x')).toBe('string');
+  });
+});
+
+describe('likes and plays', () => {
+  const played = (path: string, counts: Track['counts']): Track => ({ ...track(path), counts });
+  const often = played('often.mp3', { likes: 2, dislikes: 1, plays: 5, playedAt: NOW - 3 * 86_400_000 });
+  const once = played('once.mp3', { likes: 0, dislikes: 0, plays: 1, playedAt: NOW - 40 * 86_400_000 });
+  const never = played('never.mp3', undefined);
+  const all = [often, once, never];
+  const names = (over: Partial<Definition>) => select(definition(over), all, context).paths;
+
+  it('count none for a file nobody rated or heard', () => {
+    expect(is({ field: 'plays', op: 'is', value: 0 }, never)).toBe(true);
+    expect(is({ field: 'likes', op: 'atMost', value: 0 }, never)).toBe(true);
+    expect(is({ field: 'likes', op: 'atLeast', value: 1 }, often)).toBe(true);
+    expect(is({ field: 'dislikes', op: 'is', value: 1 }, often)).toBe(true);
+    expect(is({ field: 'plays', op: 'between', value: [1, 4] }, once)).toBe(true);
+  });
+
+  it('take never played as not played lately, and as nothing else', () => {
+    expect(names({ rules: [{ field: 'played', op: 'notInLast', value: 30 }] })).toEqual(['never.mp3', 'once.mp3']);
+    expect(names({ rules: [{ field: 'played', op: 'inLast', value: 30 }] })).toEqual(['often.mp3']);
+    expect(names({ rules: [{ field: 'played', op: 'empty' }] })).toEqual(['never.mp3']);
+    expect(names({ rules: [{ field: 'played', op: 'before', value: '2026-12-01' }] })).toEqual(['once.mp3']);
+  });
+
+  it('order by them', () => {
+    expect(names({ order: 'plays', desc: true })).toEqual(['often.mp3', 'once.mp3', 'never.mp3']);
+    expect(names({ order: 'likes', desc: true })[0]).toBe('often.mp3');
+    expect(names({ order: 'played', desc: false })).toEqual(['never.mp3', 'once.mp3', 'often.mp3']);
+  });
+
+  it('read in one line', () => {
+    const one = (rules: Rule[]) => summarize(definition({ rules }));
+    expect(one([{ field: 'plays', op: 'atMost', value: 2 }])).toBe('Times played at most 2');
+    expect(one([{ field: 'played', op: 'notInLast', value: 14 }])).toBe('Not played in the last 14 days');
+    expect(one([{ field: 'played', op: 'empty' }])).toBe('Never played');
   });
 });
 

@@ -30,15 +30,24 @@ export const TEXT_FIELDS = {
   source_playlist: 'downloaded from playlist',
 } as const;
 /** `length` is in seconds. */
-export const NUMBER_FIELDS = { year: 'year', bpm: 'BPM', length: 'length' } as const;
-export const DATE_FIELDS = { added: 'added', online: 'put online', edited: 'edited' } as const;
+export const NUMBER_FIELDS = {
+  year: 'year',
+  bpm: 'BPM',
+  length: 'length',
+  likes: 'likes',
+  dislikes: 'dislikes',
+  plays: 'times played',
+} as const;
+export const DATE_FIELDS = { added: 'added', online: 'put online', edited: 'edited', played: 'played' } as const;
+/** Always known: a file nobody rated or played has none. */
+export const COUNT_FIELDS: readonly string[] = ['likes', 'dislikes', 'plays'];
 
 export const TEXT_OPS = ['is', 'isNot', 'contains', 'notContains', 'empty', 'notEmpty'] as const;
 export const NUMBER_OPS = ['is', 'atLeast', 'atMost', 'between', 'empty'] as const;
 export const DATE_OPS = ['inLast', 'notInLast', 'before', 'after', 'empty'] as const;
 export const PLAYLIST_OPS = ['in', 'notIn'] as const;
 
-export const ORDERS = ['added', 'title', 'artist', 'album', 'year', 'length', 'shuffle'] as const;
+export const ORDERS = ['added', 'title', 'artist', 'album', 'year', 'length', 'plays', 'likes', 'played', 'shuffle'] as const;
 export const KINDS = ['audio', 'video', 'both'] as const;
 
 export type TextField = keyof typeof TEXT_FIELDS;
@@ -80,6 +89,8 @@ export interface Track {
   tags?: Tags;
   /** Seconds. */
   duration?: number;
+  /** How often it was on air and liked; missing if neither. */
+  counts?: { likes: number; dislikes: number; plays: number; playedAt?: number };
 }
 
 export interface Context {
@@ -197,13 +208,15 @@ const positive = (n: number | undefined): number | undefined => (n !== undefined
 
 const numberOf = (field: NumberField, track: Track): number | undefined => {
   if (field === 'year') return yearOf(track);
+  if (field === 'likes' || field === 'dislikes' || field === 'plays') return track.counts?.[field] ?? 0;
   if (field === 'bpm') return positive(Number.parseFloat(track.tags?.bpm ?? ''));
   const seconds = positive(track.duration);
   return seconds === undefined ? undefined : Math.round(seconds);
 };
 
 /** As stored: a time, or just a day. */
-const dateOf = (field: DateField, { record }: Track): string | undefined => {
+const dateOf = (field: DateField, { record, counts }: Track): string | undefined => {
+  if (field === 'played') return counts?.playedAt ? new Date(counts.playedAt).toISOString() : undefined;
   if (!record) return undefined;
   if (field === 'online') return record.uploadedAt ?? record.uploaded;
   if (field === 'edited') return record.editedAt;
@@ -233,7 +246,8 @@ const matchesDate = (rule: DateRule, track: Track, now: number): boolean => {
   const date = dateOf(rule.field, track);
   const at = date ? Date.parse(date) : Number.NaN;
   if (rule.op === 'empty') return Number.isNaN(at);
-  if (Number.isNaN(at)) return false;
+  // Never played is certainly not played lately: that is what "not in the last" is mostly asked for.
+  if (Number.isNaN(at)) return rule.field === 'played' && rule.op === 'notInLast';
   if (rule.op === 'inLast' || rule.op === 'notInLast') return at >= now - rule.value * DAY_MS === (rule.op === 'inLast');
   const day = new Date(at).toISOString().slice(0, 10);
   return rule.op === 'before' ? day < rule.value : day > rule.value;
@@ -291,7 +305,9 @@ const keys = (order: Exclude<Definition['order'], 'shuffle'>, track: Track): { m
   // Two artists may have albums of the same name: their album artist or folder keeps them apart. Not the track's artist,
   // which differs from track to track on a compilation.
   if (order === 'album') return { main: [word(tags?.album)], then: [word(tags?.album_artist) ?? folderOf(track.path), ...inAlbum] };
-  return { main: [order === 'year' ? yearOf(track) : numberOf('length', track)], then: [] };
+  // Never played is the longest ago of all.
+  if (order === 'played') return { main: [track.counts?.playedAt ?? 0], then: [] };
+  return { main: [order === 'year' ? yearOf(track) : numberOf(order, track)], then: [] };
 };
 
 /** A number for a file that looks random, and is the same every time for the same seed (FNV-1a, then mixed). */
@@ -366,7 +382,7 @@ const describeNumber = (rule: NumberRule): string => {
 
 const describeDate = (rule: DateRule): string => {
   const name = DATE_FIELDS[rule.field];
-  if (rule.op === 'empty') return `${name} date is empty`;
+  if (rule.op === 'empty') return rule.field === 'played' ? 'never played' : `${name} date is empty`;
   if (rule.op === 'before' || rule.op === 'after') return `${name} ${rule.op} ${rule.value}`;
   const span = `last ${days(rule.value)}`;
   if (rule.op === 'notInLast') return `not ${name} in the ${span}`;

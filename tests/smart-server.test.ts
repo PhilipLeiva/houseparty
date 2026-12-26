@@ -1,6 +1,17 @@
 // The server part of the smart playlists plugin, in the real app. Tags come from a table here, except where ffmpeg is used.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -9,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Playlist } from '../lib/playlists';
 import type { Tags } from '../lib/tags';
 import type { Definition } from '../plugins/smart-playlists/lib/rules';
+import type { ShowRecord } from '../server/shows';
 import { smartPlaylistsPlugin } from '../plugins/smart-playlists/server';
 import { configFromEnv, createApp, type App } from '../server/app';
 import type { Plugin, PluginHost } from '../server/plugin';
@@ -441,6 +453,38 @@ describe.skipIf(!hasFfmpeg)('with real files', () => {
     await post({ op: 'save', id, definition: none });
     await until(async () => /did not happen/.test((await status()).error));
     expect((await status()).live).toBe(false);
+  }, 40_000);
+
+  it('plays are recorded and reach the rules when the show ends, not before', async () => {
+    // A second each, so that both are heard to the end.
+    for (const name of ['a.mp3', 'b.mp3'])
+      spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=duration=1', '-metadata', 'genre=Jazz', join(music(), name)]);
+    ice = fakeIcecast();
+    await listen(ice.server);
+    const more = { icecastUrl: `http://127.0.0.1:${port(ice.server)}`, icecastPassword: 'pw' };
+    await start({ real: true, more });
+    await vi.waitFor(allReadOnce(2), { timeout: 10_000 });
+    const unplayed: Definition = { ...jazz, rules: [{ field: 'plays', op: 'is', value: 0 }] };
+    const fresh = await save('Unplayed', unplayed);
+    const jazzId = await save('Jazz', jazz);
+    await post({ action: 'start', playlistId: jazzId }, 'stream');
+    // Both are over quickly, and the list goes round.
+    const shows = () => (existsSync(data('shows')) ? readdirSync(data('shows')) : []);
+    await new Promise((ok) => setTimeout(ok, 4000));
+    expect(items(fresh)).toEqual(['a.mp3', 'b.mp3']);
+    await post({ action: 'stop' }, 'stream');
+    expect(shows()).toHaveLength(1);
+    const record = JSON.parse(readFileSync(data(`shows/${shows()[0]!}`), 'utf8')) as ShowRecord;
+    expect(record).toMatchObject({ name: 'Jazz', playlistId: jazzId, end: 'stopped' });
+    expect(record.tracks.slice(0, 2)).toMatchObject([
+      { item: 'a.mp3', end: 'finished' },
+      { item: 'b.mp3', end: expect.any(String) },
+    ]);
+    await until(async () => items(fresh)!.length === 0);
+
+    // Counted again from the files by a new start.
+    await start({ real: true, more });
+    await until(async () => (await post({ op: 'preview', definition: unplayed })).body.matched === 0);
   }, 40_000);
 
   it('a file with nothing readable in it is noted, not tried for ever', async () => {

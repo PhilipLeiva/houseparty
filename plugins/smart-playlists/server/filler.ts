@@ -24,7 +24,7 @@ export interface Filled {
   error?: string;
 }
 
-export const createFiller = ({ folders, library, playlists, readTags }: PluginHost, { settleMs, everyMs, stepMs }: Timing) => {
+export const createFiller = ({ folders, library, playlists, readTags, listening }: PluginHost, { settleMs, everyMs, stepMs }: Timing) => {
   const definitions = createDefinitions(join(folders.dataDir, 'smart-playlists.json'));
   const index = createTagIndex(join(folders.dataDir, 'smart-index.json'), readTags);
   const filled = new Map<string, Filled>();
@@ -32,6 +32,12 @@ export const createFiller = ({ folders, library, playlists, readTags }: PluginHo
   const later = new Set<string>();
   let broken = false;
   let closed = false;
+
+  /** The files with their tags, and how often each was on air and liked. */
+  const tracksOf = (records: Records): Track[] => {
+    const counts = listening.counts();
+    return index.tracks(records).map((track) => ({ ...track, counts: counts.get(track.path) }));
+  };
 
   const contextOf = (lists: readonly Playlist[]): Context => ({
     now: Date.now(),
@@ -76,7 +82,7 @@ export const createFiller = ({ folders, library, playlists, readTags }: PluginHo
     const records = library.records();
     // Not looked through yet, or a drive that is not connected: not an empty library.
     if (!records || !index.progress(records).total) return;
-    const tracks = index.tracks(records);
+    const tracks = tracksOf(records);
     const context = contextOf(lists);
     for (const list of lists) {
       const definition = all.get(list.id);
@@ -158,7 +164,7 @@ export const createFiller = ({ folders, library, playlists, readTags }: PluginHo
     void library.sync().then(run);
   }, everyMs);
   hourly.unref();
-  const stops = [library.onChanged(soon), playlists.onChanged(soon)];
+  const stops = [library.onChanged(soon), playlists.onChanged(soon), listening.onChanged(soon)];
   soon(); // the records of a library that has not changed say nothing at the start
 
   return {
@@ -167,7 +173,7 @@ export const createFiller = ({ folders, library, playlists, readTags }: PluginHo
     /** What a definition would take now. */
     preview: (definition: Definition) => {
       const records = library.records();
-      const tracks = records ? index.tracks(records) : [];
+      const tracks = records ? tracksOf(records) : [];
       const { paths, matched } = select(definition, tracks, contextOf(playlists.read()));
       const byPath = new Map(tracks.map((t) => [t.path, t]));
       return { matched, paths, about: (path: string) => byPath.get(path)?.tags };

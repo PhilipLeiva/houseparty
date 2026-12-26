@@ -4,8 +4,8 @@ import { HiPlus, HiXMark } from 'react-icons/hi2';
 import Segmented from '../../../components/Segmented';
 import { button, FIELD, ICON_BUTTON } from '../../../components/ui';
 import { PLAYLIST_ITEMS_MAX, PLAYLIST_NAME_MAX, trackName, type Playlist } from '../../../lib/playlists';
-import { draftRule, kindOf, OPS, takesValue, toDefinition, type Draft, type DraftRule, type Field } from '../lib/draft';
-import { DATE_FIELDS, DAYS_MAX, NUMBER_FIELDS, ORDERS, RULES_MAX, TEXT_FIELDS, VALUE_MAX } from '../lib/rules';
+import { draftRule, kindOf, opsOf, takesValue, toDefinition, type Draft, type DraftRule, type Field } from '../lib/draft';
+import { COUNT_FIELDS, DATE_FIELDS, DAYS_MAX, NUMBER_FIELDS, ORDERS, RULES_MAX, TEXT_FIELDS, VALUE_MAX } from '../lib/rules';
 import { message, preview, type Preview, type Progress } from './api';
 
 const OP_NAMES: Record<string, string> = {
@@ -33,6 +33,9 @@ const ORDER_NAMES: Record<Draft['order'], string> = {
   album: 'Album',
   year: 'Year',
   length: 'Length',
+  plays: 'Times played',
+  likes: 'Likes',
+  played: 'Last played',
   shuffle: 'Shuffled',
 };
 
@@ -44,6 +47,9 @@ const DIRECTIONS: Record<Exclude<Draft['order'], 'shuffle'>, [string, string]> =
   album: ['A to Z', 'Z to A'],
   year: ['Oldest first', 'Newest first'],
   length: ['Shortest first', 'Longest first'],
+  plays: ['Fewest first', 'Most first'],
+  likes: ['Fewest first', 'Most first'],
+  played: ['Longest ago first', 'Latest first'],
 };
 
 const capital = (text: string) => (text === 'BPM' ? text : text.charAt(0).toUpperCase() + text.slice(1));
@@ -85,7 +91,7 @@ const Rule = ({ rule, number, playlists, onChange, onRemove }: RuleProps) => {
       type={kind === 'date' && !days ? 'date' : kind === 'number' && field !== 'length' ? 'number' : days ? 'number' : 'text'}
       min={days ? 1 : kind === 'number' ? 0 : undefined}
       max={days ? DAYS_MAX : undefined}
-      step={field === 'bpm' ? 'any' : undefined}
+      step={field === 'bpm' ? 'any' : COUNT_FIELDS.includes(field) ? 1 : undefined}
       maxLength={VALUE_MAX}
       placeholder={field === 'length' ? 'm:ss' : days ? 'days' : field === 'year' ? 'year' : undefined}
       dir={kind === 'text' ? 'auto' : undefined}
@@ -116,9 +122,9 @@ const Rule = ({ rule, number, playlists, onChange, onRemove }: RuleProps) => {
           <option value="playlist">Playlist</option>
         </select>
         <select aria-label={`${name}: comparison`} value={op} onChange={(e) => set({ op: e.target.value })} className={SELECT}>
-          {OPS[kind].map((one) => (
+          {opsOf(field).map((one) => (
             <option key={one} value={one}>
-              {OP_NAMES[one]}
+              {field === 'played' && one === 'empty' ? 'is never' : OP_NAMES[one]}
             </option>
           ))}
         </select>
@@ -283,8 +289,8 @@ const RuleForm = ({ initial, id, playlists, submit, onSubmit, onCancel }: Props)
             value={draft.order}
             onChange={(e) => {
               const order = e.target.value as Draft['order'];
-              // Newest first for dates; A to Z and shortest first otherwise.
-              set({ order, desc: order === 'added' || order === 'year' });
+              // Newest or most first for dates and counts; A to Z and shortest first otherwise.
+              set({ order, desc: ['added', 'year', 'plays', 'likes', 'played'].includes(order) });
             }}
             className={SELECT}
           >
