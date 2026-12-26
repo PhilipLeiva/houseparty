@@ -1,6 +1,8 @@
 # Listener analytics: plan
 
-Status: planned, nothing built. Written 2026-12-25. Backlog items #188 to #196 track the work.
+Status: the record of shows and tracks (#188) is built, the rest is planned. Written 2026-12-25. Backlog items #188 to #196 track the work.
+
+**Built in #188** (`server/shows.ts`, tests `tests/shows.test.ts`): one file per show with its name, playlist, start, end and why, and each track heard with title, artist, album, label, time, length, seconds on air, why it ended (`finished`, `skipped`, `jumped`, `failed`, `show-ended`) and whether a listener asked for it. No ISRC yet: the tag reader does not give it. Nothing about listeners (#189). A show in which nothing was heard leaves no file. There is no switch to turn it off until #190.
 
 Three people need different answers, and each gets them in a different place:
 

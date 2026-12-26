@@ -18,6 +18,8 @@ export interface SavedShow {
   at: number;
   /** Times it was started again without then running for a while. */
   tries: number;
+  /** The record of this show (shows.ts). */
+  record?: string;
 }
 
 /** Off for longer than this, the show is over: nobody expects music to start by itself hours later. As for a planned start. */
@@ -35,12 +37,16 @@ export const createShowFile = (file: string) => ({
       if (!file || !existsSync(file)) return undefined;
       const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<SavedShow> | null;
       if (!raw || typeof raw.name !== 'string' || typeof raw.playlistId !== 'string') return undefined;
-      const { name, playlistId, items, queued, index, turn, position, at, tries } = raw;
+      const { name, playlistId, items, queued, index, turn, position, at, tries, record } = raw;
       if (!Array.isArray(items) || !items.every((i) => typeof i === 'string')) return undefined;
       if (!whole(index) || index >= items.length || !whole(queued) || !whole(tries) || tries >= TRIES_MAX) return undefined;
       if (typeof position !== 'number' || !(position >= 0) || typeof at !== 'number') return undefined;
       if (Math.abs(now - at) > LATE_MS) return undefined;
-      return { name, playlistId, items, queued, index, position, at, tries, ...(typeof turn === 'string' && { turn }) };
+      return {
+        ...{ name, playlistId, items, queued, index, position, at, tries },
+        ...(typeof turn === 'string' && { turn }),
+        ...(typeof record === 'string' && { record }),
+      };
     } catch {
       return undefined;
     }

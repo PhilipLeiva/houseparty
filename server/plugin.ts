@@ -4,6 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ServerConfig } from './config.ts';
 import type { Library } from './library.ts';
+import type { Listening } from './listening.ts';
 import type { PlaylistStore } from './playlists.ts';
 import type { Tags } from '../lib/tags.ts';
 
@@ -17,6 +18,8 @@ export interface PluginHost {
   folders: Pick<ServerConfig, 'downloadDir' | 'dataDir'>;
   /** The records of the files: reading them, hearing of changes, and telling them about new files. */
   library: Pick<Library, 'records' | 'onChanged' | 'have' | 'downloaded' | 'sync'>;
+  /** How often each file was on air and liked. */
+  listening: Listening['forPlugins'];
   /** The user's saved playlists. */
   playlists: PlaylistStore['forPlugins'];
   /**

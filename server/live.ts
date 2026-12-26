@@ -9,6 +9,9 @@ import { readJson } from './json.ts';
 import { timedLines } from './lyrics.ts';
 import { createParty, type ListedTrack, type Party } from './party.ts';
 import { createSchedule, MAX_AHEAD_MS } from './schedule.ts';
+import { createListening } from './listening.ts';
+import { createRatings } from './ratings.ts';
+import { createShows } from './shows.ts';
 import { createListenServer, createStation } from './stream.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
@@ -31,9 +34,12 @@ export const createLive = (
   const inData = (name: string) => (cfg.dataDir ? join(cfg.dataDir, name) : '');
   /** Who asked for a track that was then queued, for as long as the app runs. */
   const requesters = new Map<string, string>();
+  const ratings = createRatings(inData('ratings.json'));
+  const shows = createShows(inData('shows'));
+  const listening = createListening(ratings, shows, () => Boolean(station?.status().live));
   const party: Party | undefined =
     cfg.icecastUrl && cfg.icecastPassword
-      ? createParty(inData('party.json'), inData('ratings.json'), (): ListedTrack[] => station?.listed() ?? [])
+      ? createParty(inData('party.json'), ratings, (): ListedTrack[] => station?.listed() ?? [])
       : undefined;
   const station =
     cfg.icecastUrl && cfg.icecastPassword
@@ -55,6 +61,8 @@ export const createLive = (
           duration: (file) => readDuration(tools, file),
           lines: (item) => timedLines(resolveInside, item),
           tags: async (file) => (await readInfo(tools, file)).tags,
+          shows,
+          ended: listening.refresh,
         })
       : undefined;
   const listener = station && createListenServer(station);
@@ -180,7 +188,9 @@ export const createLive = (
 
   /** Go on with the show from before a restart, in the order its playlist has now. */
   const resume = () => {
-    station?.resume();
+    if (station) station.resume();
+    else shows.load();
+    listening.refresh();
     if (!station?.status().live || !playlists.file) return;
     try {
       followPlaylists(playlists.read().playlists);
@@ -189,5 +199,5 @@ export const createLive = (
     }
   };
 
-  return { station, listener, handleStream, handleParty, resume, close };
+  return { station, listener, listening, handleStream, handleParty, resume, close };
 };

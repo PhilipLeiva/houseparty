@@ -43,8 +43,10 @@ const read = (file: string): Map<string, Rated> => {
 export const createRatings = (file: string) => {
   const tracks = read(file);
   const numbers = new Map<string, string>();
+  let changed: () => void = () => undefined;
 
   const save = () => {
+    changed();
     if (!file) return;
     try {
       const plain = [...tracks].map(([item, t]) => [item, { id: t.id, votes: Object.fromEntries(t.votes), at: t.at }]);
@@ -65,6 +67,16 @@ export const createRatings = (file: string) => {
 
   return {
     id,
+    /** Told after each choice that changes something. */
+    onChanged: (tell: typeof changed) => void (changed = tell),
+    /** The totals of every rated file, by its path: no voters. */
+    all: (): Map<string, { likes: number; dislikes: number }> =>
+      new Map(
+        [...tracks].map(([item, { votes }]) => {
+          const likes = [...votes.values()].filter((v) => v === 1).length;
+          return [item, { likes, dislikes: votes.size - likes }];
+        }),
+      ),
     mine: (item: string, key: string): Vote | undefined => tracks.get(item)?.votes.get(voter(key)),
     totals: (item: string) => {
       const votes = [...(tracks.get(item)?.votes.values() ?? [])];
@@ -91,3 +103,5 @@ export const createRatings = (file: string) => {
     },
   };
 };
+
+export type Ratings = ReturnType<typeof createRatings>;

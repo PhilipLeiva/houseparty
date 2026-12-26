@@ -95,6 +95,9 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
   const lyrics = createLyrics({ resolveInside });
   const lookups = createLookups(cfg);
   const backupApi = createBackupApi(cfg);
+  // Before the plugins, which read what it counts; its show is resumed last.
+  const live = createLive(cfg, { playlists, resolveInside, tools });
+  const { station, listener } = live;
   for (const plugin of plugins) {
     const folders = { downloadDir: cfg.downloadDir, dataDir: cfg.dataDir };
     const host: PluginHost = {
@@ -107,11 +110,10 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
         return found && readForIndex(tools, found.real);
       },
       drawThumb: (image) => drawThumb(cfg.ffmpegBin, image),
+      listening: live.listening.forPlugins,
     };
     installed.push({ plugin, parts: plugin.create(host) });
   }
-  const live = createLive(cfg, { playlists, resolveInside, tools });
-  const { station, listener } = live;
 
   // ---- routes ----
   const pluginHealth = async () =>

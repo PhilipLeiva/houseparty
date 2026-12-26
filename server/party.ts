@@ -15,7 +15,7 @@ import {
   type SongRequest,
 } from '../lib/party.ts';
 import { readJson, saveJson } from './json.ts';
-import { createRatings, type Vote } from './ratings.ts';
+import { createRatings, type Ratings, type Vote } from './ratings.ts';
 
 /** Pages open at once. A little above the 25 who can listen: a page can be open without playing. */
 export const PAGES_MAX = 100;
@@ -130,8 +130,8 @@ const ratingText = (line: RatingLine, total: { up: number; down: number }) => {
 };
 
 /** An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now. */
-export const createParty = (settingsFile: string, ratingsFile = '', listed: () => ListedTrack[] = () => []) => {
-  const ratings = createRatings(ratingsFile);
+export const createParty = (settingsFile: string, ratingsFile: string | Ratings = '', listed: () => ListedTrack[] = () => []) => {
+  const ratings = typeof ratingsFile === 'string' ? createRatings(ratingsFile) : ratingsFile;
   /** By file, the one rated by somebody new last at the end. */
   const ratingLines = new Map<string, RatingLine>();
   const people = new Map<string, Person>();
