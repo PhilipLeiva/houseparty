@@ -40,7 +40,7 @@ describe('the image', () => {
   });
 
   it('is built both ways in CI', () => {
-    expect(read('.github/workflows/ci.yml')).toContain("plugins: ['', download]");
+    expect(read('.github/workflows/ci.yml')).toContain("plugins: ['', download, 'download,smart-playlists']");
     expect(existsSync('scripts/check-containers.mjs')).toBe(true);
   });
 });

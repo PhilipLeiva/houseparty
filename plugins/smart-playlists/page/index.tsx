@@ -1,13 +1,15 @@
-// The page part of the smart playlists plugin. So far it only says that there is nothing to use yet.
+// The page part of the smart playlists plugin: its part of the Playlists section, its menu in Settings and its Help.
 import { HiSparkles } from 'react-icons/hi2';
-import type { PagePlugin, PluginPage } from '../../../lib/pagePlugin';
+import type { PageHost, PagePlugin, PluginPage } from '../../../lib/pagePlugin';
+import Help from './Help';
+import { useSmartPlaylists } from './Playlists';
+import Settings from './Settings';
 
-const NOT_YET = <p className="px-1 text-sm text-slate-400">Smart playlists are still being built. There is nothing to set up yet.</p>;
-
-const usePage = (): PluginPage => ({
+const usePage = ({ health }: PageHost): PluginPage => ({
   Icon: HiSparkles,
-  settings: { summary: 'Not ready yet', content: NOT_YET },
-  help: { summary: 'Not ready yet', content: NOT_YET },
+  settings: { summary: 'Reading tags', content: <Settings server={Boolean(health?.ok && health.loggedIn)} /> },
+  help: { summary: 'Rules and examples', content: <Help /> },
+  usePlaylistAddon: useSmartPlaylists,
 });
 
 const smartPlaylistsPage: PagePlugin = { id: 'smart-playlists', name: 'Smart playlists', usePage };

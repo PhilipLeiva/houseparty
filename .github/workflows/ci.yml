@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugins: ['', download]
+        plugins: ['', download, 'download,smart-playlists']
     env:
       PLUGINS: ${{ matrix.plugins }}
     steps:

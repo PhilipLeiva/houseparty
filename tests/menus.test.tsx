@@ -125,7 +125,9 @@ describe('the page without a plugin', () => {
     const offer = within(screen.getByRole('region', { name: 'Plugins' }));
     expect(offer.getByRole('heading', { name: /Download.*not installed/ })).toBeTruthy();
     expect(offer.getByText('PLUGINS=download')).toBeTruthy();
-    expect(offer.getByText('docker compose up --build -d')).toBeTruthy();
+    expect(offer.getByRole('heading', { name: /Smart playlists.*not installed/ })).toBeTruthy();
+    expect(offer.getByText('PLUGINS=smart-playlists')).toBeTruthy();
+    expect(offer.getAllByText('docker compose up --build -d')).toHaveLength(2);
     unmount();
     render(<App />);
     await userEvent.click(button('Settings'));

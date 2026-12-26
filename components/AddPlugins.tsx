@@ -10,6 +10,11 @@ const AVAILABLE = [
     name: 'Download',
     about: 'Adds a Download tab. It writes yt-dlp commands for links you have the right to download, and can run them in your container.',
   },
+  {
+    id: 'smart-playlists',
+    name: 'Smart playlists',
+    about: 'Playlists on the Party tab that fill themselves from rules, such as a genre or what you added this month.',
+  },
 ];
 const BUILD = 'docker compose up --build -d';
 
