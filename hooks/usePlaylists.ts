@@ -5,6 +5,7 @@ import type { PlaylistStorage } from '../lib/playlistStore';
 /** The saved playlists. `apply` answers with a message when the change could not be made. */
 export const usePlaylists = (storage: PlaylistStorage | null) => {
   const [data, setData] = useState<Playlists | null>(null);
+  const [loading, setLoading] = useState(storage !== null);
   const latest = useRef<Playlists | null>(null);
   /** Saves run one after another, so quick clicks do not conflict with each other. */
   const chain = useRef<Promise<unknown>>(Promise.resolve());
@@ -15,7 +16,10 @@ export const usePlaylists = (storage: PlaylistStorage | null) => {
   }, []);
 
   useEffect(() => {
-    storage?.load().then(keep, () => keep(null));
+    storage
+      ?.load()
+      .then(keep, () => keep(null))
+      .finally(() => setLoading(false));
   }, [storage, keep]);
 
   const save = async (change: Change): Promise<string | null> => {
@@ -60,7 +64,8 @@ export const usePlaylists = (storage: PlaylistStorage | null) => {
   }, [storage, keep]);
 
   // Signed out: show nothing, though the last copy is still held.
-  return { available: storage !== null && data !== null, playlists: data?.playlists ?? [], apply, reload };
+  // `loading` is only the first read, so that a screen can keep the place of what is coming.
+  return { loading, available: storage !== null && data !== null, playlists: data?.playlists ?? [], apply, reload };
 };
 
 export type PlaylistStore = ReturnType<typeof usePlaylists>;

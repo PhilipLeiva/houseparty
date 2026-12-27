@@ -14,6 +14,8 @@ import { useTrackSearch } from '../../hooks/useTrackSearch';
 import { searchNote } from '../../lib/search';
 import BatchLookupPanel from '../BatchLookupPanel';
 import FileList from '../FileList';
+import LibraryPlaylists from '../LibraryPlaylists';
+import LibraryTabs, { type LibraryPlace } from '../LibraryTabs';
 import LocalLibrary from '../LocalLibrary';
 import SearchField from '../SearchField';
 import SignInForm from '../SignInForm';
@@ -39,6 +41,9 @@ interface Props {
   hideLrc?: boolean;
   /** What may add to the playlists. */
   plugins?: readonly PlaylistPlugin[];
+  /** What of the library is on view. */
+  place: LibraryPlace;
+  onPlace: (place: LibraryPlace) => void;
 }
 
 const TYPES = Object.keys(MEDIA_TYPES).join(',');
@@ -46,7 +51,7 @@ const TYPES = Object.keys(MEDIA_TYPES).join(',');
 const SETTLE_MS = 800;
 
 /** The files in the container: play them, queue them, put them in playlists, save them or move them to the trash. */
-const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | 'changes' | 'shown' | 'filler' | 'hideLrc' | 'plugins'>> = ({
+const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> = ({
   player,
   files: library,
   uploads,
@@ -56,6 +61,8 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
   filler,
   hideLrc,
   plugins = [],
+  place,
+  onPlace,
 }) => {
   const { files: all, total, ok, reload, forget } = library;
   const files = hideLrc ? all.filter((f) => !/\.lrc$/i.test(f.path)) : all;
@@ -117,6 +124,8 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
   // A run that is under way, or waiting to be reviewed, is shown again on coming back to this tab.
   const [tagging, setTagging] = useState(false);
   const songs = listed.map((f) => f.path).filter((path) => mediaType(path) && !isVideo(path));
+  const withPlaylists = playlists.available || playlists.loading;
+  const inPlaylists = withPlaylists && place.part === 'playlists';
   const showTagging = tagging || batch.phase !== 'idle';
 
   return (
@@ -136,7 +145,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
           Library {ok !== null && <span className="font-normal text-slate-400">{(total - hidden).toLocaleString()}</span>}
         </h2>
         <div className="flex gap-2">
-          {songs.length > 0 && (
+          {!inPlaylists && songs.length > 0 && (
             <button
               type="button"
               // A run that has started is ended from its own panel.
@@ -167,6 +176,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
           }}
         />
       </div>
+      {withPlaylists && <LibraryTabs place={place} onPlace={onPlace} />}
       {folders && (
         <p role="alert" className="mb-3 px-1 text-sm text-amber-300">
           Folders cannot be added. Open the folder and choose the files in it.
@@ -181,13 +191,25 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
           </button>
         </p>
       )}
-      {total > all.length && (
+      {!inPlaylists && total > all.length && (
         <p role="status" className="mb-3 px-1 text-sm text-slate-400">
           Showing the newest {files.length.toLocaleString()} of {(total - hidden).toLocaleString()} files.
         </p>
       )}
-      {ok === null && <div role="status" aria-label="Loading" className={`h-72 ${CARD} motion-safe:animate-pulse`} />}
-      {ok && files.length === 0 && (
+      {inPlaylists && playlists.loading && <div role="status" aria-label="Loading" className={`h-72 ${CARD} motion-safe:animate-pulse`} />}
+      {inPlaylists && playlists.available && (
+        <LibraryPlaylists
+          files={all}
+          partial={ok !== true || total > all.length}
+          player={player}
+          store={playlists}
+          addon={addon}
+          opened={place.playlist}
+          onOpen={(playlist) => onPlace({ part: 'playlists', playlist })}
+        />
+      )}
+      {!inPlaylists && ok === null && <div role="status" aria-label="Loading" className={`h-72 ${CARD} motion-safe:animate-pulse`} />}
+      {!inPlaylists && ok && files.length === 0 && (
         <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
           <p className="text-slate-100">Your library is empty</p>
           <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer{filler ? `, ${filler.hint}` : ''}.</p>
@@ -204,7 +226,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
           </div>
         </div>
       )}
-      {files.length > 0 && (
+      {!inPlaylists && files.length > 0 && (
         <>
           <div className="mb-3">
             <SearchField
@@ -224,7 +246,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
 
 const LibraryView: React.FC<Props> = ({ health, reloadHealth, localFiles, ...rest }) => (
   <div className="view-enter">
-    {health === null && <LocalLibrary local={localFiles} player={rest.player} />}
+    {health === null && <LocalLibrary local={localFiles} player={rest.player} place={rest.place} onPlace={rest.onPlace} />}
     {health &&
       (health.authRequired && !health.loggedIn ? (
         <SignInForm title="Sign in to see your library" reload={reloadHealth} />

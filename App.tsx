@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Footer from './components/Footer';
 import Header from './components/Header';
+import type { LibraryPlace } from './components/LibraryTabs';
 import MenuPages from './components/MenuPages';
 import PlayerBar from './components/PlayerBar';
 import AppHelpView from './components/views/AppHelpView';
@@ -34,6 +35,8 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
   const [partyOpened, setPartyOpened] = useState(false);
   // Files another tab asked the Library to show first; until another tab is opened.
   const [shownFiles, setShownFiles] = useState<string[]>([]);
+  // Kept here so the open playlist is still open after a visit to another tab.
+  const [libraryPlace, setLibraryPlace] = useState<LibraryPlace>({ part: 'tracks' });
   const show = useCallback((next: View, page?: string) => {
     if (next !== 'settings' && next !== 'history' && next !== 'help') setHome(next);
     if (next !== 'library') setShownFiles([]);
@@ -45,6 +48,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
     (paths: string[]) => {
       show('library');
       setShownFiles(paths);
+      setLibraryPlace({ part: 'tracks' });
       window.scrollTo({ top: 0 });
     },
     [show],
@@ -139,6 +143,8 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               changes={plugins.map((p) => p.library?.changes).join()}
               shown={shownFiles}
               hideLrc={settings.hideLrc}
+              place={libraryPlace}
+              onPlace={setLibraryPlace}
               filler={filler?.library && { ...filler.library, open: () => show(pluginView(filler.id)) }}
             />
           )}

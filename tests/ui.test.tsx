@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { forgetTrackTags } from '../lib/trackInfo';
@@ -6,6 +7,7 @@ import FileList from '../components/FileList';
 import PlaylistSection from '../components/PlaylistSection';
 import { usePlaylists } from '../hooks/usePlaylists';
 import LocalLibrary from '../components/LocalLibrary';
+import type { LibraryPlace } from '../components/LibraryTabs';
 import { useLocalFiles } from '../hooks/useLocalFiles';
 import { serverStorage } from '../lib/playlistStore';
 import PlayerBar from '../components/PlayerBar';
@@ -1031,7 +1033,11 @@ describe('playlists', () => {
 });
 
 describe('playlists without the container', () => {
-  const Harness = () => <LocalLibrary local={useLocalFiles()} player={usePlayer()} />;
+  const Harness = () => {
+    const [place, setPlace] = useState<LibraryPlace>({ part: 'tracks' });
+    return <LocalLibrary local={useLocalFiles()} player={usePlayer()} place={place} onPlace={setPlace} />;
+  };
+  const toPlaylists = async () => userEvent.click(await screen.findByRole('radio', { name: 'Playlists' }));
 
   it('keeps a playlist in the browser, and plays it once its file is opened again', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -1040,20 +1046,25 @@ describe('playlists without the container', () => {
     await userEvent.upload(screen.getByLabelText('Open files'), song);
     await userEvent.click(screen.getByRole('button', { name: 'Add song.mp3 to a playlist' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'New playlist name' }), 'Mine{Enter}');
+    await toPlaylists();
     await screen.findByRole('button', { name: 'Play playlist Mine' });
     first.unmount();
 
     render(<Harness />);
-    const play = (await screen.findByRole('button', { name: 'Play playlist Mine' })) as HTMLButtonElement;
+    await toPlaylists();
+    await userEvent.click(await screen.findByRole('button', { name: /^Open Mine/ }));
+    const play = screen.getByRole('button', { name: 'Play' }) as HTMLButtonElement;
     expect(play.disabled).toBe(true);
     await userEvent.upload(screen.getByLabelText('Open files'), song);
     expect(play.disabled).toBe(false);
   });
   it('imports an M3U8 file', async () => {
     render(<Harness />);
+    await toPlaylists();
+    await userEvent.click(screen.getByRole('button', { name: 'New playlist' }));
     const file = new File(['#EXTM3U\n#PLAYLIST:From elsewhere\nmusic/a.mp3\n'], 'x.m3u8');
     await userEvent.upload(await screen.findByLabelText('Import M3U8'), file);
-    expect(await screen.findByRole('button', { name: 'Play playlist From elsewhere' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Open From elsewhere/ })).toBeTruthy();
   });
 });
 

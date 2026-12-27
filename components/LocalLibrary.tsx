@@ -5,14 +5,23 @@ import type { Player } from '../hooks/usePlayer';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { browserStorage } from '../lib/playlistStore';
 import { matchesSearch, searchNote } from '../lib/search';
+import LibraryPlaylists from './LibraryPlaylists';
+import LibraryTabs, { type LibraryPlace } from './LibraryTabs';
 import PlaylistPicker from './PlaylistPicker';
-import PlaylistSection from './PlaylistSection';
 import SearchField from './SearchField';
 import { button, CARD, ICON_BUTTON, TILE } from './ui';
 
+interface Props {
+  local: LocalFiles;
+  player: Player;
+  place: LibraryPlace;
+  onPlace: (place: LibraryPlace) => void;
+}
+
 /** Without the container: play files from this computer, with playlists kept in this browser. */
-const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, player }) => {
+const LocalLibrary: React.FC<Props> = ({ local, player, place, onPlace }) => {
   const playlists = usePlaylists(browserStorage);
+  const inPlaylists = playlists.available && place.part === 'playlists';
   const [picking, setPicking] = useState<string | null>(null);
   const [skipped, setSkipped] = useState(0);
   const [over, setOver] = useState(false);
@@ -65,7 +74,12 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
           {skipped} {skipped === 1 ? 'file is' : 'files are'} not a playable type.
         </p>
       )}
-      {files.length > 1 && (
+      {playlists.available && (
+        <div className="mt-4">
+          <LibraryTabs place={place} onPlace={onPlace} />
+        </div>
+      )}
+      {!inPlaylists && files.length > 1 && (
         <div className="mt-3">
           <SearchField
             label="Search your files"
@@ -75,7 +89,7 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
           />
         </div>
       )}
-      {files.length > 0 && (
+      {!inPlaylists && files.length > 0 && (
         <ul aria-label="Opened files" className="panel-scroll mt-3 space-y-1 max-h-96 overflow-y-auto">
           {shown.map((f, i) => (
             <li key={f.path} className="flex flex-wrap items-center gap-1 rounded-xl bg-white/[0.03] p-1.5">
@@ -116,7 +130,16 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
           ))}
         </ul>
       )}
-      {playlists.available && <PlaylistSection files={files} player={player} store={playlists} local={find} />}
+      {inPlaylists && (
+        <LibraryPlaylists
+          files={files}
+          player={player}
+          store={playlists}
+          local={find}
+          opened={place.playlist}
+          onOpen={(playlist) => onPlace({ part: 'playlists', playlist })}
+        />
+      )}
     </section>
   );
 };
