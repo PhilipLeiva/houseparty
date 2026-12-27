@@ -514,6 +514,7 @@ Planned 2026-12-25 after a test on ten library tracks: words and times for songs
 |---|------|------|-------|-------|
 | 204 | ✅ Hide .lrc files in the library | S | sonnet | Done 2026-12-25: a switch in Settings, Library (container only), off by default, saved as `hideLrc` with the app's settings. The list, its count and its search leave the files out; the files are not touched and lyrics still load from them. |
 | 205 | ✅ Change cover: find artwork online | M | — | Done 2026-12-25: asked for by the owner. **Change cover** offers a picture from the device or a search of Apple, Deezer and the Cover Art Archive; the pick is saved only after **Use this cover**. **Remove cover** takes the artwork out, after asking. Pictures go through the server ([ARCHITECTURE.md](ARCHITECTURE.md)). Apple's and Deezer's artwork is licensed, which #118 has to cover. |
+| 215 | ✅ Playlists in the Library | M | - | Done 2026-12-27: asked for by the owner. A Tracks and Playlists switch, a grid of covers, and a page per playlist to play, shuffle, add, reorder, rename, export and delete; new and smart playlists are made there too, also without the container (no covers or smart ones there). The Party tab keeps its list for going live, from the same parts. Checked in a browser with copies of real files at 320, 390, 768 and 1100 px, with long and right-to-left names, and without the container; not on a real phone. |
 
 ## P2: smart playlists
 

@@ -123,6 +123,7 @@ The icon turns by itself, with no `group` class.
 ## Lists
 
 - **Tracks and playlists on the page:** each row `rounded-xl bg-white/[0.03] p-1.5`, `space-y-1` between them. The one in the player has `bg-emerald-400/10` and a semibold `text-emerald-300` title.
+- **Playlists in the Library:** a grid of square covers (`PlaylistCover`, `rounded-2xl`), two across on a phone and four on a wide screen, the name and count under each. A round Play button sits in the corner of the cover: always there on touch, on hover or focus otherwise. The dashed tile with `HiPlus` makes a new one.
 - **Entries in a card** (history, requests, past runs): `divide-y divide-white/10`, no background.
 - **Covers:** `TILE` around `Thumb`, `w-11` in the Library, `w-10` in the queue and playlists, `w-12` on the air. The player shows its own, large: as tall as the controls beside it. Without a cover it shows a note, never an empty square.
 - **Actions** sit at the end of the row, the one that removes last. If a narrow screen has no room they wrap to a line of their own.

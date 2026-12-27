@@ -15,7 +15,7 @@ Rejected: a new kind of playlist that is worked out each time it is read. Every 
 
 ## What the user sees
 
-In the **Playlists** section of the Party tab, next to **Create playlist**:
+In the **Playlists** section of the Party tab, next to **Create playlist**, and since #215 under **New playlist** in the Library:
 
 - **New smart playlist** opens a form: name, music / videos / both (music at first), match all or any, the rules, order, and the most files to take (100 at first, up to 1000). Under it, live: "42 files match" and the first ten.
 - A smart playlist's row has a mark and its rules in one line ("Jazz, last 30 days"). It plays, goes live, exports, renames and deletes as usual.

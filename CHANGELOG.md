@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **Playlists in the Library**: a Tracks and Playlists switch. Playlists show as covers; pressing one opens its page, where you play, shuffle, rename, export, delete, add tracks and reorder. **New playlist** makes one and offers your tracks at once. The Party tab keeps its list, for going live.
 - **Smart playlists**, a plugin: playlists on the Party tab that fill themselves from rules (genre, artist, year, length, when a file was added and more), with the order and the number of files you choose. Add `smart-playlists` to `PLUGINS` in `.env` and rebuild.
 - Smart playlists can filter and order by likes, dislikes, times played and when a track was last played on the radio.
 - Each live show and the tracks heard in it are recorded on your server (`data/shows/`), with nothing about who listened.
