@@ -25,6 +25,8 @@ export const usePlayer = () => {
     repeat,
     current: queue.tracks[queue.index] as Q.Track | undefined,
     play: (tracks: Q.Track[], index: number) => setQueue((q) => Q.startQueue(q, tracks, index)),
+    /** Turns shuffle on and starts anywhere in the list. */
+    playShuffled: (tracks: Q.Track[]) => setQueue((q) => Q.startShuffled(q, tracks)),
     enqueue: (track: Q.Track) => setQueue((q) => Q.enqueue(q, track)),
     remove: (index: number) => setQueue((q) => Q.removeAt(q, index)),
     move: (from: number, to: number) => setQueue((q) => Q.moveTrack(q, from, to)),

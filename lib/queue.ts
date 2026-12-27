@@ -39,6 +39,10 @@ export const startQueue = (q: Queue, tracks: Track[], index: number, random = Ma
   return { tracks: [tracks[index], ...shuffled(rest, random)], index: 0, unshuffled: tracks };
 };
 
+/** Replace the queue with these in a random order, with shuffle on. */
+export const startShuffled = (q: Queue, tracks: Track[], random = Math.random): Queue =>
+  tracks.length ? startQueue({ ...q, unshuffled: tracks }, tracks, Math.floor(random() * tracks.length), random) : q;
+
 export const enqueue = (q: Queue, track: Track): Queue => ({
   ...q,
   tracks: [...q.tracks, track],
