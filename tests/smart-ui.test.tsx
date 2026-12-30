@@ -131,6 +131,38 @@ describe('smart playlists in the Library', () => {
     });
   });
 
+  it('can start from a template, which fills in the rules and a name', async () => {
+    await openPlaylists();
+    await userEvent.click(await screen.findByRole('button', { name: 'New playlist' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'New smart playlist' }, { timeout: 3000 }));
+    const start = screen.getByLabelText('Start from');
+    const name = screen.getByLabelText<HTMLInputElement>('Smart playlist name');
+    await userEvent.selectOptions(start, 'The 80s');
+    expect(name.value).toBe('The 80s');
+    expect(screen.getByLabelText<HTMLInputElement>('Rule 1: upper value').value).toBe('1989');
+    // A suggested name goes with its template; a typed one stays.
+    await userEvent.selectOptions(start, 'One genre');
+    expect(name.value).toBe('');
+    await userEvent.type(name, 'Evening');
+    await userEvent.selectOptions(start, 'Listener favorites');
+    expect(name.value).toBe('Evening');
+    await userEvent.click(button('Create smart playlist'));
+    await waitFor(() => expect(screen.queryByLabelText('Smart playlist name')).toBeNull());
+    expect(posted.find((p) => p.op === 'save')).toMatchObject({
+      name: 'Evening',
+      definition: { rules: [{ field: 'likes', op: 'atLeast', value: 1 }], order: 'likes', desc: true },
+    });
+  });
+
+  it('offers no template when rules are edited', async () => {
+    await openPlaylists();
+    await screen.findByRole('img', { name: 'Smart playlist' }, { timeout: 3000 });
+    await userEvent.click(button(/^Open Jazz mix, Smart playlist/));
+    await userEvent.click(button('Edit rules'));
+    expect(screen.getByLabelText('Rule 1: value')).toBeTruthy();
+    expect(screen.queryByLabelText('Start from')).toBeNull();
+  });
+
   it('can be made ordinary, after asking', async () => {
     await openPlaylists();
     await screen.findByRole('img', { name: 'Smart playlist' }, { timeout: 3000 });

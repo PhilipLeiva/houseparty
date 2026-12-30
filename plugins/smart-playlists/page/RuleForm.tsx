@@ -4,8 +4,9 @@ import { HiPlus, HiXMark } from 'react-icons/hi2';
 import Segmented from '../../../components/Segmented';
 import { button, FIELD, ICON_BUTTON } from '../../../components/ui';
 import { PLAYLIST_ITEMS_MAX, PLAYLIST_NAME_MAX, trackName, type Playlist } from '../../../lib/playlists';
-import { draftRule, kindOf, opsOf, takesValue, toDefinition, type Draft, type DraftRule, type Field } from '../lib/draft';
+import { draftRule, kindOf, newDraft, opsOf, takesValue, toDefinition, type Draft, type DraftRule, type Field } from '../lib/draft';
 import { COUNT_FIELDS, DATE_FIELDS, DAYS_MAX, NUMBER_FIELDS, ORDERS, RULES_MAX, TEXT_FIELDS, VALUE_MAX } from '../lib/rules';
+import { TEMPLATE_GROUPS, TEMPLATES, templateDraft, templateName } from '../lib/templates';
 import { message, preview, type Preview, type Progress } from './api';
 
 const OP_NAMES: Record<string, string> = {
@@ -178,6 +179,7 @@ const READING_EVERY_MS = 2000;
 const RuleForm = ({ initial, id, playlists, submit, onSubmit, onCancel }: Props) => {
   const [draft, setDraft] = useState(initial);
   const [name, setName] = useState('');
+  const [template, setTemplate] = useState('');
   const [found, setFound] = useState<Preview | null>(null);
   const [problem, setProblem] = useState('');
   const [error, setError] = useState('');
@@ -186,6 +188,14 @@ const RuleForm = ({ initial, id, playlists, submit, onSubmit, onCancel }: Props)
   const set = (change: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...change }));
     setError('');
+  };
+  const chosen = TEMPLATES.find((t) => t.id === template);
+  const startFrom = (next: string) => {
+    const to = TEMPLATES.find((t) => t.id === next);
+    // A name the user typed stays; one that a template suggested goes with it.
+    if (!name.trim() || name === templateName(chosen)) setName(templateName(to));
+    setTemplate(next);
+    set(to ? templateDraft(to, draft.seed) : newDraft(draft.seed));
   };
   const sent = JSON.stringify(toDefinition(draft));
 
@@ -228,6 +238,35 @@ const RuleForm = ({ initial, id, playlists, submit, onSubmit, onCancel }: Props)
 
   return (
     <form onSubmit={send} noValidate className="panel-swap w-full space-y-3 rounded-2xl bg-white/[0.03] p-3 text-left">
+      {!id && (
+        <div className="space-y-1">
+          <label className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
+            Start from
+            <select
+              value={template}
+              onChange={(e) => startFrom(e.target.value)}
+              aria-describedby={chosen && 'smart-template-note'}
+              className={SELECT}
+            >
+              <option value="">No template</option>
+              {TEMPLATE_GROUPS.map((group) => (
+                <optgroup key={group.name} label={group.name}>
+                  {group.templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {chosen && (
+            <p id="smart-template-note" className="text-xs text-slate-400">
+              {chosen.note}
+            </p>
+          )}
+        </div>
+      )}
       {!id && (
         <input
           aria-label="Smart playlist name"

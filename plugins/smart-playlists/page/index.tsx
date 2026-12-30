@@ -8,7 +8,7 @@ import Settings from './Settings';
 const usePage = ({ health }: PageHost): PluginPage => ({
   Icon: HiSparkles,
   settings: { summary: 'Reading tags', content: <Settings server={Boolean(health?.ok && health.loggedIn)} /> },
-  help: { summary: 'Rules and examples', content: <Help /> },
+  help: { summary: 'Rules and templates', content: <Help /> },
   usePlaylistAddon: useSmartPlaylists,
 });
 
