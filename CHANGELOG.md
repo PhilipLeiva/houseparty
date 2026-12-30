@@ -17,6 +17,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - A track tagged with several artists is found more often, and is no longer flagged "Different artist" when a match names one of them.
 
 ### Changed
+- The title is lit: translucent colors drift through it, a shimmer passes over, and it catches the light of your pointer. It stands still if your device asks for less movement.
 - The app now shows the name **HouseParty** (it was Housecast). Settings, playlists and sign-ins carry over.
 - **The Party tab is redesigned.** Off air you pick a playlist by its cover and press **Go live**. During a show the track, its time and **Skip** are at the top, with requests, what plays next and the chat right under it; on a phone these are **Music**, **Chat** and **Setup**, with a number when something waits. The link, crossfade and listener page switches come last. **Change playlist** puts on another playlist during a show. Playlists are now made and edited only in the Library; **Edit** takes you there.
 - **Downloading is now part of the Library**, and the Download tab is gone. **Download** beside **Add files** opens a panel: paste a link, pick Video or Audio, press **Start download**. Where it runs (**Run here** or **Copy to my terminal**), cookies.txt and the rest are under **Options**. Close the panel and one line shows how far the download is. The app now always opens on the Library.

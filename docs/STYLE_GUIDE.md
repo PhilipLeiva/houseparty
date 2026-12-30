@@ -147,7 +147,7 @@ The icon turns by itself, with no `group` class.
 
 ## Movement
 
-Transitions take 150 to 300 ms. Things that appear use `panel-swap`, tabs use `view-enter`. Buttons shrink a little when pressed. Move only `transform` and `opacity`, never the layout. `prefers-reduced-motion` stops it all, in one place in `index.css`.
+Transitions take 150 to 300 ms. Things that appear use `panel-swap`, tabs use `view-enter`. Buttons shrink a little when pressed. Move only `transform` and `opacity`, never the layout. `prefers-reduced-motion` stops it all, in one place in `index.css`. What moves by script asks for it itself, as `lib/titleLight.ts` does.
 
 ## Words
 
@@ -176,4 +176,5 @@ How to run these checks is in [ARCHITECTURE.md](ARCHITECTURE.md#testing-and-chec
 
 ## Known exceptions
 
+- The title is the one thing that glows, has colors of its own and never stops moving (`lib/titleLight.ts`). Nothing else gets this.
 - The switch in the player's panel marks its choice in solid white, like the pressed buttons that open it, not like `Segmented`.

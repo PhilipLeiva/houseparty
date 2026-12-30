@@ -218,6 +218,7 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 | 94 | ✅ Cookies: run with a private copy of cookies.txt | S | — | Done: yt-dlp rewrites the cookie file it is given, which crashed on the read-only mount after the real error. Each run now gets a temporary copy, removed when it ends. A rotated login still needs a fresh export. |
 | 107 | ✅ Rename the app to Housecast | M | — | Done 2026-12-15: interface, README, docs, package, images, CI, backup task and extension. Names kept on purpose are listed in [ARCHITECTURE.md](ARCHITECTURE.md) ("Old names kept on purpose"). The GitHub repository is now `PhilipLeiva/housecast`; the old address redirects, so never create a new repository called `download.commander`. |
 | 223 | ✅ Show the name HouseParty in the app | S | - | Done 2026-12-29: asked for by the owner. Only what the app itself shows; what still says Housecast is listed in [ARCHITECTURE.md](ARCHITECTURE.md) ("Old names kept on purpose"). The look of the title is unchanged. |
+| 224 | ✅ WebGL light in the title | S | - | Done 2026-12-30: asked for by the owner. Translucent drifting colors, a shimmer that passes over, a glow, and a light that follows the pointer, over the same lettering. Falls back to the gradient. A first idea, a drawn wordmark, was turned down. |
 | 108 | ✅ Notes: save a link that keeps failing | S | sonnet | Done: after 3 failed tries in a row in Run here, the server adds the link to the notes with the date, once. |
 
 ## P2: live stream controls
