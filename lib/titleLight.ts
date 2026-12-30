@@ -81,7 +81,10 @@ void main() {
 
   // What the letters throw on the page around them, gone before the canvas ends.
   vec2 rim = smoothstep(vec2(0.0), vec2(margin * 0.8), p) * smoothstep(vec2(0.0), vec2(margin * 0.8), area - p);
-  vec3 glow = (color * (0.12 + 0.55 * drift * drift + 0.3 * ripple + 0.45 * near) + shimmer * color * 0.6) * shape.b * rim.x * rim.y * glowing;
+  float spill = shape.b * rim.x * rim.y;
+  vec3 glow = color * (0.12 + 0.55 * drift * drift + 0.3 * ripple + 0.45 * near) * spill * glowing;
+  // The passing band lights the page by its own strength (already in shimmer), whatever the glow is set to.
+  glow += shimmer * color * 0.6 * pow(max(shimmering, 0.001), 0.75) * spill;
   glow = min(glow, 1.0);
   float haze = max(glow.r, max(glow.g, glow.b));
 
