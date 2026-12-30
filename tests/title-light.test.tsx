@@ -32,13 +32,13 @@ it('is changed in Settings, and can be put back', async () => {
   render(<Settings />);
   const back = () => screen.queryByRole('button', { name: 'Back to the original title' });
   expect(back()).toBeNull();
-  expect(screen.getByRole('button', { name: 'Aurora' }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Moonlight' }).getAttribute('aria-pressed')).toBe('true');
 
   await userEvent.click(screen.getByRole('button', { name: 'Ocean' }));
   fireEvent.change(screen.getByRole('slider', { name: 'Glow' }), { target: { value: '80' } });
   fireEvent.change(screen.getByLabelText('Second color'), { target: { value: '#112233' } });
-  const ocean = TITLE_PRESETS.find((p) => p.name === 'Ocean')!.colors;
-  expect(seen).toHaveBeenLastCalledWith({ ...DEFAULT_TITLE_LOOK, glow: 80, colors: [ocean[0], '#112233', ocean[2], ocean[3]] });
+  const { colors: ocean, effects } = TITLE_PRESETS.find((p) => p.name === 'Ocean')!;
+  expect(seen).toHaveBeenLastCalledWith({ ...DEFAULT_TITLE_LOOK, ...effects, glow: 80, colors: [ocean[0], '#112233', ocean[2], ocean[3]] });
   expect(screen.queryByRole('button', { pressed: true })).toBeNull();
 
   await userEvent.click(screen.getByRole('switch', { name: /Light effects/ }));

@@ -37,11 +37,11 @@ const TitleSettings: React.FC<{ look: TitleLook; onChange: (look: TitleLook) => 
       <div className={CELL}>
         <p className="text-sm text-slate-100">Colors</p>
         <div role="group" aria-label="Color presets" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {TITLE_PRESETS.map(({ name, colors }) => (
+          {TITLE_PRESETS.map(({ name, colors, effects }) => (
             <button
               key={name}
               aria-pressed={name === preset}
-              onClick={() => change({ colors })}
+              onClick={() => change({ colors, ...effects })}
               className="min-w-0 cursor-pointer rounded-xl p-1.5 text-xs text-slate-300 transition hover:bg-white/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-emerald-300 aria-pressed:bg-white/15 aria-pressed:text-white"
             >
               <span

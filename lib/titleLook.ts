@@ -1,6 +1,6 @@
 // How the app's title looks: what Settings offers and what lib/titleLight.ts draws. No browser globals, so it can be unit tested.
 
-/** The sliders, from 0 to 100. In the middle the light is as it was designed. */
+/** The sliders, from 0 to 100. In the middle the light is as it was first designed. */
 export const TITLE_SLIDERS = ['speed', 'shimmer', 'glow', 'depth', 'clear'] as const;
 export type TitleSlider = (typeof TITLE_SLIDERS)[number];
 
@@ -15,29 +15,36 @@ export interface TitleLook extends Readonly<Record<TitleSlider, number>> {
   colors: TitleColors;
 }
 
-export const TITLE_PRESETS: readonly { name: string; colors: TitleColors }[] = [
-  { name: 'Aurora', colors: ['#29b8ff', '#9e6bff', '#ff5cdb', '#29f2ad'] },
-  { name: 'Sunset', colors: ['#ffc53d', '#ff7a45', '#ff4d8d', '#b56bff'] },
-  { name: 'Ocean', colors: ['#5eead4', '#22c7f2', '#4d8dff', '#8b7bff'] },
-  { name: 'Candy', colors: ['#ff8ac4', '#ff5fa2', '#c77dff', '#7cc8ff'] },
-  { name: 'Gold', colors: ['#fff0b8', '#ffcf5c', '#ff9f43', '#ffdf94'] },
-  { name: 'Moonlight', colors: ['#f2f6ff', '#b9ccff', '#d9c9ff', '#e6fbff'] },
+type Effects = Readonly<Record<TitleSlider, number>>;
+
+/** The light as it was first designed. */
+const EVEN: Effects = { speed: 50, shimmer: 50, glow: 50, depth: 50, clear: 50 };
+
+/** Whole looks: colors and the light that suits them. */
+export const TITLE_PRESETS: readonly { name: string; colors: TitleColors; effects: Effects }[] = [
+  {
+    name: 'Moonlight',
+    colors: ['#f2f6ff', '#b9ccff', '#d9c9ff', '#e6fbff'],
+    effects: { speed: 57, shimmer: 100, glow: 84, depth: 0, clear: 0 },
+  },
+  { name: 'Aurora', colors: ['#29b8ff', '#9e6bff', '#ff5cdb', '#29f2ad'], effects: EVEN },
+  { name: 'Sunset', colors: ['#ffc53d', '#ff7a45', '#ff4d8d', '#b56bff'], effects: EVEN },
+  { name: 'Ocean', colors: ['#5eead4', '#22c7f2', '#4d8dff', '#8b7bff'], effects: EVEN },
+  { name: 'Candy', colors: ['#ff8ac4', '#ff5fa2', '#c77dff', '#7cc8ff'], effects: EVEN },
+  { name: 'Gold', colors: ['#fff0b8', '#ffcf5c', '#ff9f43', '#ffdf94'], effects: EVEN },
 ];
 
+/** The first preset. */
 export const DEFAULT_TITLE_LOOK: TitleLook = {
   light: true,
   pointer: true,
   colors: TITLE_PRESETS[0].colors,
-  speed: 50,
-  shimmer: 50,
-  glow: 50,
-  depth: 50,
-  clear: 50,
+  ...TITLE_PRESETS[0].effects,
 };
 
 const same = (a: TitleColors, b: TitleColors) => a.every((color, i) => color === b[i]);
 
-/** The preset these colors are, if they are one. */
+/** The preset these colors are from, if any. */
 export const presetOf = (colors: TitleColors) => TITLE_PRESETS.find((preset) => same(preset.colors, colors))?.name;
 
 export const isDefaultLook = (look: TitleLook): boolean =>

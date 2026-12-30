@@ -256,9 +256,9 @@ describe('the look of the title', () => {
       colors: ['#ffffff', '#000000', '#123456', '#abcdef'],
       speed: 100,
       glow: 0,
-      depth: 50,
+      depth: DEFAULT_TITLE_LOOK.depth,
       shimmer: 12,
-      clear: 50,
+      clear: DEFAULT_TITLE_LOOK.clear,
     });
     expect(isDefaultLook(look)).toBe(false);
   });
