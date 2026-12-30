@@ -222,7 +222,9 @@ playlist files -> ffmpeg (one per file, to raw PCM) -> pacer -> ffmpeg (one, MP3
 
 ## Old names kept on purpose
 
-The app was called Download Commander until December 2026 (backlog #90, #107). These still carry the old name, because changing them would lose or orphan something:
+The app was called Download Commander until December 2026 (backlog #90, #107). It was then called Housecast, and has shown the name **HouseParty** since 2026-12-29 (#223). That change covers what the app itself shows: the page title, header, Settings, Help, messages, the home screen name and the name of an exported settings file. The repository, package, Docker images, README, other docs, scheduled tasks, `housecast-settings` (storage key and file format), `housecast-app-*` backups and the Firefox extension still say Housecast. The extension's name is in a signed file, so Help must go on naming it as "Send to Housecast" until a new version is signed.
+
+These still carry the first name, because changing them would lose or orphan something:
 
 | Kept | Why |
 |---|---|
