@@ -109,6 +109,7 @@ The icon is `w-4 h-4` in rows and `w-5 h-5` for a lone close button. Icons are f
 - **Search:** `SearchField`.
 - **Position in a track:** `SeekBar`; in the normal-size player `RingPlayButton`, a ring around play like the listener page's, which the host can drag.
 - **On or off:** `Toggle`, a row with a switch. It acts at once, with no Save.
+- **An amount that is a matter of taste:** a slider with a word at each end instead of a number, as in Title in Settings.
 - **One of a few:** `Segmented`; `badge` counts what waits behind a choice. More than five, or long names: a drop-down.
 - **One playlist:** `PlaylistChoice`, covers with a white ring and a check mark on the chosen one.
 - **Ticking several, then acting on them:** native checkboxes with `accent-emerald-500`, as in Add tracks. Nowhere else.
@@ -176,5 +177,5 @@ How to run these checks is in [ARCHITECTURE.md](ARCHITECTURE.md#testing-and-chec
 
 ## Known exceptions
 
-- The title is the one thing that glows, has colors of its own and never stops moving (`lib/titleLight.ts`). Nothing else gets this.
+- The title is the one thing that glows, has colors of its own and never stops moving (`lib/titleLight.ts`), as set in Settings. Nothing else gets this.
 - The switch in the player's panel marks its choice in solid white, like the pressed buttons that open it, not like `Segmented`.
