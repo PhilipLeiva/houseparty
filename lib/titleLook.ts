@@ -25,7 +25,7 @@ export const TITLE_PRESETS: readonly { name: string; colors: TitleColors; effect
   {
     name: 'Moonlight',
     colors: ['#f2f6ff', '#b9ccff', '#d9c9ff', '#e6fbff'],
-    effects: { speed: 57, shimmer: 100, glow: 84, depth: 0, clear: 0 },
+    effects: { speed: 57, shimmer: 100, glow: 24, depth: 100, clear: 0 },
   },
   { name: 'Aurora', colors: ['#29b8ff', '#9e6bff', '#ff5cdb', '#29f2ad'], effects: EVEN },
   { name: 'Sunset', colors: ['#ffc53d', '#ff7a45', '#ff4d8d', '#b56bff'], effects: EVEN },
