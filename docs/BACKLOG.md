@@ -552,3 +552,14 @@ From the competitor legal research in [MARKET.md](MARKET.md#legal-landscape-and-
 | 136 | ✅ Settings: show what the cookie file says | S | sonnet | Done 2026-12-21: Settings > Sign-in > "Cookie file the container uses" (container with a cookies file only) loads `GET /api/cookies` when opened: when the file was written (amber after 12 hours), count of cookies and sites, and a table of site, name, value cut to 3 characters with its length, and expiry (expired ones flagged). Whole values are never sent. |
 | 170 | ✅ A button to refresh the cookies from the app | M | - | Done 2026-12-23: asked for after a download failed on cookies YouTube had rotated 68 minutes after their export. "Refresh cookies" on Download, History (after a sign-in failure) and Settings; a helper on the PC does the work ("Cookies from Firefox on the host" in [ARCHITECTURE.md](ARCHITECTURE.md)). The helper needs `scripts/schedule-refresh-cookies.ps1` run once. |
 | 138 | ✅ Listener page: follow timed lyrics | S | sonnet | Done 2026-12-21: the host's player followed the `.lrc` beside a track, but the listener page only showed the lyrics tag as plain text. The stream now reads the `.lrc` when a track starts (`timedLines`), says `synced` in `.json`, serves `<token>.synced`, and the page lights the current line from the server's elapsed time and keeps it in view. Not tried: a real listener on a phone with a real `.lrc`. |
+
+## P2: market research follow-ups
+
+Left open when the research round closed on 2026-12-29; context in [RND_HANDOFF.md](RND_HANDOFF.md).
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 217 | Refresh the market review and dashboard | M | sonnet | Added 2026-12-29. Both predate the commercial decision, the add-on split and the later features; the dashboard still shows 0.2.0 as not released. Do it after #218. |
+| 218 | Rework the revenue and pricing model for a commercial product | M | opus | Added 2026-12-29. The scenarios assume a free tool. Research what comparable paid self-hosted products charge, then model what could be sold. Feeds #87 and #89; the yt-dlp question waits on #118. |
+| 219 | Confirm competitor and legal findings from primary sources | M | sonnet | Added 2026-12-29. They come from search summaries. Read the project pages, court opinions and filings before any public claim (#86) and record what changes in [MARKET.md](MARKET.md). |
+| 220 | Search the trademark registers for the name | S | sonnet | Added 2026-12-29. Still open from #90: registries, app stores and the web were checked, no trademark register. Before announcing (#86); the result also goes to #118. |

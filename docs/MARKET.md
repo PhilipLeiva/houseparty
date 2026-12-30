@@ -1,6 +1,6 @@
 # Market review
 
-First written 2026-12-15 as Download Commander; updated 2026-12-18 after the rename to Housecast and the listener and reliability work. Scores and scenarios are judgement and assumptions, not measured data. Not legal or financial advice. A dashboard version with sliders was made from these numbers.
+First written 2026-12-15 as Download Commander; updated 2026-12-18 after the rename to Housecast and the listener and reliability work. Scores and scenarios are judgement and assumptions, not measured data. Not legal or financial advice. A dashboard version with sliders was made from these numbers. What is stale, unchecked and next is in [RND_HANDOFF.md](RND_HANDOFF.md).
 
 ## Where the project stands (2026-12-18)
 - 105 of 113 backlog items done (93%); all security, robustness and quality items closed. Open: #64 (extension signing), #83 (real-device test), #85 to #89 (launch and decisions), #102 (link preview).
