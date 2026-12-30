@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { HiChevronLeft, HiChevronRight, HiHomeModern } from 'react-icons/hi2';
+import { HiChevronLeft, HiChevronRight } from 'react-icons/hi2';
 import type { ShownPlugin } from '../hooks/usePluginPage';
 import type { MenuPage } from '../lib/pagePlugin';
 import Group from './Group';
+import HouseIcon from './HouseIcon';
 import { button, CELL, SECTION_TITLE } from './ui';
 
 interface Props {
@@ -74,7 +75,7 @@ const MenuPages: React.FC<Props> = ({ title, app, plugins, open, onOpen }) => {
         aria-label={`${title} menu`}
         className={`space-y-6 md:sticky md:top-6 md:self-start ${open ? 'hidden md:block' : ''}`}
       >
-        <Group title={title}>{row('app', 'HouseParty', app.summary, HiHomeModern)}</Group>
+        <Group title={title}>{row('app', 'HouseParty', app.summary, HouseIcon)}</Group>
         <Group title="Plugins">{plugins.map((p) => row(p.id, p.name, p.summary, p.Icon))}</Group>
       </nav>
       <div className={open ? '' : 'hidden md:block'}>
