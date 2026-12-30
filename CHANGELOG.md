@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **Settings, Report to the creator**: **Show the report** writes a short text about your version, plugins, the size of your library and how much you were on air, in ranges, plus stream trouble. Read it, then **Copy a report** and paste it into an issue on GitHub if you want to. The app sends nothing.
 - **Settings, Title**: choose the colors of the title and how much it moves, shimmers and glows, how raised and how see-through it is, or turn the light off. With **Shimmer on hover or tap**, on unless you turn it off, the shimmer crosses once when the page opens and then waits until you point at the title, where it follows the mouse, or tap it. A preview shows each change at once.
 - **Playlists in the Library**: a Tracks and Playlists switch. Playlists show as covers; pressing one opens its page, where you play, shuffle, rename, export, delete, add tracks and reorder. **New playlist** makes one and offers your tracks at once.
 - **Smart playlists**, a plugin: playlists that fill themselves from rules (genre, artist, year, length, when a file was added and more), with the order and the number of files you choose. Add `smart-playlists` to `PLUGINS` in `.env` and rebuild.

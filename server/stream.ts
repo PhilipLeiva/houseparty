@@ -20,7 +20,7 @@ import { createShowFile, type SavedShow } from './onair.ts';
 import { advance, follow, jump, queueNext, type Order } from './order.ts';
 import { createPacer, type Pacer } from './pace.ts';
 import type { Party } from './party.ts';
-import type { HeardTrack, Shows, TrackEnd } from './shows.ts';
+import type { HeardTrack, Shows, TrackEnd, TroubleKind } from './shows.ts';
 
 /** A phone that finds no icon in the page asks for one of the root addresses, and shows a letter without it. */
 const PNG_ICONS = ['/listen/icon.png', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png', '/favicon.ico'];
@@ -306,7 +306,8 @@ export const createStation = (opts: StationOptions) => {
   };
   /** What went wrong in this show, newest first, for the host. */
   let problems: { text: string; times: number; at: number }[] = [];
-  const note = (text: string) => {
+  const note = (kind: TroubleKind, text: string) => {
+    opts.shows?.trouble(kind);
     const before = problems.find((p) => p.text === text);
     const times = !before ? 1 : Date.now() - before.at < SAME_PROBLEM ? before.times : before.times + 1;
     problems = [{ text, times, at: Date.now() }, ...problems.filter((p) => p !== before)].slice(0, PROBLEMS_KEPT);
@@ -514,14 +515,14 @@ export const createStation = (opts: StationOptions) => {
     if (current.blocked) {
       if (now - current.blocked < STUCK) return;
       console.error('Stream: the encoder takes no more audio, starting it again');
-      note('The streaming server stopped taking audio');
+      note('encoder-stuck', 'The streaming server stopped taking audio');
       current.blocked = 0;
       current.encoder?.kill('SIGKILL');
       return;
     }
     if (current.hungry && now - current.hungry > STUCK && current.decoder) {
       console.error('Stream: a file gives no sound, going on with the next');
-      note(`Skipped a file that hung: ${basename(current.items[current.index])}`);
+      note('file-hung', `Skipped a file that hung: ${basename(current.items[current.index])}`);
       current.hungry = now;
       const stuck = current.tracks.at(-1);
       if (stuck) stuck.why = 'failed';
@@ -537,7 +538,7 @@ export const createStation = (opts: StationOptions) => {
     current.starved = starved; // this was not the file on now: the next beat goes on with it
     if (bytes <= 0) return;
     current.pacer.add(bytes);
-    if (current.sounded) note('Silence was sent because a file was slow to come');
+    if (current.sounded) note('silence', 'Silence was sent because a file was slow to come');
     current.encoder?.stdin?.write(Buffer.alloc(bytes));
   };
 
@@ -678,7 +679,7 @@ export const createStation = (opts: StationOptions) => {
     current.from = 0;
     if (!played && !current.cut) {
       const item = current.items[current.index];
-      note(`Skipped a file that is gone or cannot be played: ${basename(item)}`);
+      note('file-unplayable', `Skipped a file that is gone or cannot be played: ${basename(item)}`);
       opts.shows?.failed({ item, title: basename(item, extname(item)), request: opts.requestedBy?.(item) !== undefined });
     }
     current.failed = played ? 0 : current.failed + (current.skipped ? 0 : 1);
@@ -715,7 +716,7 @@ export const createStation = (opts: StationOptions) => {
       current.lost = performance.now() - current.since > STEADY ? 1 : current.lost + 1;
       if (current.lost > RESTARTS_MAX) return stop('Lost the connection to the streaming server');
       error = TRYING_AGAIN;
-      note('Lost the connection to the streaming server');
+      note('encoder-lost', 'Lost the connection to the streaming server');
       if (!current.lostAt) {
         current.lostAt = Date.now();
         current.lostAhead = Math.max(0, current.pacer.ahead());
@@ -771,7 +772,7 @@ export const createStation = (opts: StationOptions) => {
       if (!saved) return showFile.clear();
       console.log('Stream: going on with the show that was on before the restart');
       start(saved.name, saved.items, saved.playlistId, saved);
-      note('The app was restarted, and the show went on by itself');
+      note('restarted', 'The app was restarted, and the show went on by itself');
     },
     /** The app is closing: stop, but remember the show for `resume`. */
     suspend: () => {

@@ -8,6 +8,7 @@ import BackupPanel from '../BackupPanel';
 import ConnectionSettings from '../ConnectionSettings';
 import Group from '../Group';
 import Message from '../Message';
+import ReportPanel from '../ReportPanel';
 import ResetButton from '../ResetButton';
 import Segmented from '../Segmented';
 import TitleSettings from '../TitleSettings';
@@ -143,6 +144,8 @@ const AppSettingsView: React.FC<Props> = ({
           {backup && <BackupPanel folder={backup.folder} exportText={exportText} />}
         </Group>
       )}
+
+      {health?.loggedIn && <ReportPanel />}
 
       <ConnectionSettings health={health} onSignedOut={onSignedOut} />
 

@@ -199,5 +199,5 @@ export const createLive = (
     }
   };
 
-  return { station, listener, listening, handleStream, handleParty, resume, close };
+  return { station, listener, listening, shows, handleStream, handleParty, resume, close };
 };

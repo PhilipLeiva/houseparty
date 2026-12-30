@@ -29,6 +29,14 @@ export interface Health {
   hostBackupDir?: string | null;
 }
 
+/** The text the host can paste into an issue (server/report.ts). */
+export const getReport = async (): Promise<string> => {
+  const res = await fetch('/api/report');
+  const data = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+  if (!res.ok || !data?.text) throw new Error(data?.error ?? 'The report could not be made');
+  return data.text;
+};
+
 export interface FileInfo {
   path: string;
   size: number;

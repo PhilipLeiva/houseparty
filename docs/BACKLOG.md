@@ -519,7 +519,7 @@ Planned 2026-12-25: what the host, the listener and the creator each need to kno
 | 192 | Playback quality as listeners have it | M | sonnet | Needs #189. The page sends sums once a minute: time to first sound, stops, drops in quality. |
 | 193 | Listener page: "Your listening" | M | sonnet | Songs heard, own likes and total time, kept on the listener's device only; export and delete. |
 | 194 | Across shows: best times, returning listeners, tracks | M | sonnet | Needs #190 and about 10 recorded shows. |
-| 195 | Creator: weekly GitHub numbers, and "Copy a report" | M | sonnet | GitHub keeps clone numbers for 14 days and the log in [MARKET.md](MARKET.md) has no rows, so record them weekly now. Clones may include CI's own checkouts: say so beside the numbers. The report is text the host reads and pastes into an issue; the app sends nothing. Needs #188 for the report. |
+| 195 | ✅ Creator: weekly GitHub numbers, and "Copy a report" | M | - | Done 2026-12-30: `scripts/github-numbers.mjs` and a report card in Settings. Audience waits for #189. See [ANALYTICS.md](ANALYTICS.md). Was: GitHub keeps clone numbers for 14 days and the log in [MARKET.md](MARKET.md) has no rows, so record them weekly now. Clones may include CI's own checkouts: say so beside the numbers. The report is text the host reads and pastes into an issue; the app sends nothing. Needs #188 for the report. |
 | 196 | Creator: decide on an opt-in weekly ping | S | opus | Needs #86, #89 and #118. The only way to count active installs, and the end of "no telemetry" as it reads now. Recommended: not now. |
 
 ## P3: transcribing lyrics

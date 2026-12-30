@@ -3,6 +3,8 @@
 // Node >= 22.18 runs .ts directly (type stripping): import types with `type`, and use no enums.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { readJson } from './json.ts';
 import { createPlaylists } from './playlists.ts';
 import { createBackupApi } from './backup-api.ts';
@@ -21,6 +23,7 @@ import { readForIndex } from './tags.ts';
 import { mediaType } from '../lib/media.ts';
 import { createStatic } from './static.ts';
 import { drawThumb } from './thumb.ts';
+import { buildReport } from './report.ts';
 
 export { configFromEnv, parseRange, type ServerConfig };
 
@@ -123,6 +126,15 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
       ),
     );
 
+  /** As in package.json, which the image carries too. */
+  const version = (): string => {
+    try {
+      return String((JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { version?: unknown }).version);
+    } catch {
+      return 'unknown';
+    }
+  };
+
   const handleApi = async (req: IncomingMessage, res: ServerResponse, path: string) => {
     const method = req.method ?? 'GET';
     const authed = isAuthed(req);
@@ -182,6 +194,16 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
     if (path === '/api/cover-image' && method === 'GET') return await lookups.coverImage(req, res);
     if (path === '/api/cover-size' && method === 'GET') return await lookups.coverSize(req, res);
     if (path === '/api/library' && method === 'GET') return await library.handle(res);
+    if (path === '/api/report' && method === 'GET') {
+      const facts = {
+        version: version(),
+        plugins: installed.map(({ plugin }) => plugin.id),
+        files: (await files.everyFile()).map((file) => file.path),
+        shows: live.shows.all(),
+        now: Date.now(),
+      };
+      return send(res, 200, { text: buildReport(facts) });
+    }
     if (path === '/api/files' && method === 'GET') {
       const { files: listed, total } = await files.list();
       return send(res, 200, listed, { 'X-Total-Count': String(total) });

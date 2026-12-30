@@ -1,8 +1,10 @@
 # Listener analytics: plan
 
-Status: the record of shows and tracks (#188) is built, the rest is planned. Written 2026-12-25. Backlog items #188 to #196 track the work.
+Status: the record of shows and tracks (#188) and the creator's numbers and report (#195) are built, the rest is planned. Written 2026-12-25. Backlog items #188 to #196 track the work.
 
 **Built in #188** (`server/shows.ts`, tests `tests/shows.test.ts`): one file per show with its name, playlist, start, end and why, and each track heard with title, artist, album, label, time, length, seconds on air, why it ended (`finished`, `skipped`, `jumped`, `failed`, `show-ended`) and whether a listener asked for it. No ISRC yet: the tag reader does not give it. Nothing about listeners (#189). A show in which nothing was heard leaves no file. There is no switch to turn it off until #190.
+
+**Built in #195.** `scripts/github-numbers.mjs` writes stars, clones, cloners, visitors and outside issues per week into the log in [MARKET.md](MARKET.md), run weekly by `scripts/schedule-github-numbers.ps1` (log: `github-numbers.log`). It runs on the owner's PC because the traffic numbers need push access, which the token of a GitHub workflow does not have. A week that GitHub only has part of is marked, and never replaces a fuller row. **Copy a report** is in Settings: `GET /api/report` (`server/report.ts`, signed in only) gives version, plugins, library size in ranges, and for the last 30 days shows, hours and tracks in ranges, shows that ended badly and stream trouble by kind. For that, a show's file now has `trouble`: `[{at, kind}]`, at most 200. The audience is not in the report until #189 records it: add it to `server/report.ts` then. Tests: `tests/report.test.ts`, `tests/github-numbers.test.ts`, `tests/report-ui.test.tsx`.
 
 Three people need different answers, and each gets them in a different place:
 

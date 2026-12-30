@@ -31,6 +31,8 @@ export interface ShowTrack extends HeardTrack {
   end?: TrackEnd;
 }
 
+export type TroubleKind = 'encoder-lost' | 'encoder-stuck' | 'file-hung' | 'file-unplayable' | 'silence' | 'restarted';
+
 export interface ShowRecord {
   v: 1;
   id: string;
@@ -40,6 +42,8 @@ export interface ShowRecord {
   endedAt?: number;
   end?: ShowEnd;
   tracks: ShowTrack[];
+  /** What went wrong with the stream; missing in shows where nothing did. */
+  trouble?: { at: number; kind: TroubleKind }[];
 }
 
 /** How often a file has been on air, and when last. */
@@ -51,6 +55,8 @@ export interface Plays {
 const SAVE_EVERY = 30_000;
 /** A show longer than this is cut into parts, so that a radio that runs for days still gives readable records. */
 const PART_MS = 24 * 3600_000;
+/** A stream that keeps failing must not fill the file. */
+const TROUBLE_KEPT = 200;
 /** Half of a track, or this long, counts as a play; so does its end, however short it is. */
 const PLAYED_SECONDS = 240;
 /** For a track whose length is not known. */
@@ -190,6 +196,18 @@ export const createShows = (dir: string) => {
       const entry: ShowTrack = { ...track, at: Date.now(), length: 0, heard: 0, end: 'failed' };
       // Before the one on now, which stays the last: it may still be heard out of what was sent ahead.
       show.tracks.splice(on ? show.tracks.length - 1 : show.tracks.length, 0, entry);
+    },
+    /** Something went wrong with the stream. Saved with the next save of the show. */
+    trouble: (kind: TroubleKind) => {
+      if (!show || (show.trouble?.length ?? 0) >= TROUBLE_KEPT) return;
+      (show.trouble ??= []).push({ at: Date.now(), kind });
+    },
+    /** Every recorded show, the one on as it is now. */
+    all: (): ShowRecord[] => {
+      const onDisk = ids()
+        .filter((id) => id !== show?.id)
+        .map(read);
+      return [...onDisk.filter((record) => record !== undefined), ...(show ? [show] : [])];
     },
     /** Called often while a show is on: saves now and then. Gives the id of a new part when a long show is cut. */
     beat: (): string | undefined => {
