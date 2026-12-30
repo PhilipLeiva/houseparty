@@ -7,6 +7,9 @@ import { DEFAULT_TITLE_LOOK, type TitleLook } from './titleLook';
 
 const VERTEX = 'attribute vec2 at; void main() { gl_Position = vec4(at, 0.0, 1.0); }';
 
+/** How far the shimmer leans: this much to the left for each em down. */
+const LEAN = 0.45;
+
 // Lengths are in letter heights (em), so that it looks the same at every size.
 const FRAGMENT = `
 precision highp float;
@@ -19,10 +22,13 @@ uniform vec3 pointer;      // place in em, and how much of its light there is
 
 // What Settings offers. 1 is as designed, 0 is none and 2 is twice as much; for clear 0 is solid and 2 very see-through.
 uniform float shimmering;
+uniform vec2 sweep;        // where the shimmer is, in em, and how much of it there is
 uniform float glowing;
 uniform float depth;
 uniform float clear;
 uniform vec3 colors[4];
+
+const float LEAN = ${LEAN};
 
 float relief(vec2 uv) { return texture2D(letters, uv).g; }
 
@@ -61,10 +67,10 @@ void main() {
   color = 1.0 - (1.0 - color) * (1.0 - veil * 0.5 * fold);
   color = max(mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.35), 0.0);
 
-  // A band of light passes over now and then, split into colors like by a prism.
-  float at = p.x + p.y * 0.45 - (mod(time * 1.5, wide + 7.0) - 1.0);
+  // A band of light, split into colors like by a prism.
+  float at = p.x + p.y * LEAN - sweep.x;
   vec3 shimmer = vec3(band(at + 0.09, 0.2), band(at, 0.2), band(at - 0.09, 0.2)) + 0.22 * band(at, 0.75);
-  shimmer *= shimmering;
+  shimmer *= shimmering * sweep.y;
 
   float near = pointer.z * band(distance(p, pointer.xy), 0.95);
 
@@ -90,6 +96,29 @@ void main() {
 
   gl_FragColor = glass + vec4(glow, haze) * (1.0 - glass.a);
 }`;
+
+/** The shimmer when it waits for the pointer: where it is and how much of it there is (0 to 1), and whether it is crossing. */
+export interface Band {
+  at: number;
+  light: number;
+  crossing: boolean;
+}
+
+/**
+ * The next moment of it: it follows `target` while there is one, and once that is gone it goes on across to `end` and is put out.
+ * `seconds` since the last moment, `speed` in em per second.
+ */
+export const moveBand = (band: Band, target: number | null, seconds: number, speed: number, end: number): Band => {
+  if (target !== null) {
+    const step = 1 - Math.exp(-14 * seconds);
+    // Out of sight it starts under the pointer instead of flying in from where it went out.
+    const from = band.light < 0.01 ? target : band.at;
+    return { at: from + (target - from) * step, light: band.light + (1 - band.light) * step, crossing: true };
+  }
+  if (!band.crossing) return band;
+  const at = band.at + speed * seconds;
+  return at > end ? { at, light: 0, crossing: false } : { at, light: Math.min(1, band.light + 4 * seconds), crossing: true };
+};
 
 /** Three passes of a moving average along rows and columns: near enough to a Gaussian blur, and the same in every browser. */
 export const blur = (from: Float32Array, width: number, height: number, radius: number): Float32Array => {
@@ -181,7 +210,7 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const uniform = Object.fromEntries(
-    ['pixels', 'area', 'margin', 'time', 'pointer', 'shimmering', 'glowing', 'depth', 'clear', 'colors'].map((name) => [
+    ['pixels', 'area', 'margin', 'time', 'pointer', 'sweep', 'shimmering', 'glowing', 'depth', 'clear', 'colors'].map((name) => [
       name,
       gl.getUniformLocation(made, name),
     ]),
@@ -195,6 +224,9 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   let frame = 0;
   let seen = true;
   let shape = '';
+  let wide = 0; // the text, in em
+  let over = false; // the mouse is on the title itself
+  let band: Band = { at: 0, light: 0, crossing: false };
   const pointer = { x: 0, y: 0, light: 0, wanted: 0 };
 
   let look = DEFAULT_TITLE_LOOK;
@@ -203,8 +235,15 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   let last = 0;
 
   const draw = (now: number) => {
-    if (!still.matches) time += (Math.min(Math.max(now - last, 0), 100) / 1000) * (look.speed / 50);
+    const seconds = still.matches ? 0 : Math.min(Math.max(now - last, 0), 100) / 1000;
+    const speed = look.speed / 50;
+    time += seconds * speed;
     last = now;
+    if (look.shimmerOnHover) {
+      // Never slower than half, so that it also gets across when the movement is set to still.
+      band = moveBand(band, over ? pointer.x + pointer.y * LEAN : null, seconds, 1.5 * Math.max(speed, 0.5), wide + 3);
+      gl.uniform2f(uniform.sweep, band.at, still.matches ? 0 : band.light);
+    } else gl.uniform2f(uniform.sweep, ((time * 1.5) % (wide + 7)) - 1, 1);
     pointer.light += (pointer.wanted - pointer.light) * 0.08;
     gl.uniform1f(uniform.time, time);
     gl.uniform3f(uniform.pointer, pointer.x, pointer.y, still.matches || !look.pointer ? 0 : pointer.light);
@@ -256,6 +295,7 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
     gl.uniform2f(uniform.pixels, canvas.width, canvas.height);
     gl.uniform2f(uniform.area, width / em, height / em);
     gl.uniform1f(uniform.margin, margin / em);
+    wide = box.width / em;
     draw(performance.now());
     element.append(canvas);
     element.setAttribute('data-lit', '');
@@ -272,6 +312,25 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   addEventListener('resize', measure, { signal }); // also when the window moves to a screen of another density
   document.addEventListener('visibilitychange', run, { signal });
   still.addEventListener('change', run, { signal });
+  // A finger does not hover: a tap on the title sends the shimmer across once.
+  addEventListener(
+    'pointerdown',
+    (event) => {
+      const box = element.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event;
+      if (event.pointerType === 'mouse' || x < box.left || x > box.right || y < box.top || y > box.bottom) return;
+      band = { at: 0.4, light: 0, crossing: true };
+    },
+    { signal, passive: true },
+  );
+  document.documentElement.addEventListener(
+    'pointerleave',
+    () => {
+      over = false;
+      pointer.wanted = 0;
+    },
+    { signal },
+  );
   addEventListener(
     'pointermove',
     (event) => {
@@ -280,6 +339,7 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
       pointer.x = (event.clientX - box.left + margin) / em;
       pointer.y = (event.clientY - box.top + margin) / em;
       const away = Math.max(box.left - event.clientX, event.clientX - box.right, box.top - event.clientY, event.clientY - box.bottom);
+      over = away <= 0;
       pointer.wanted = away < em * 1.5 ? 1 : 0;
     },
     { signal, passive: true },

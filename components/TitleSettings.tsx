@@ -112,6 +112,18 @@ const TitleSettings: React.FC<{ look: TitleLook; onChange: (look: TitleLook) => 
           </div>
           <div className="px-5 sm:px-8 py-1">
             <Toggle
+              checked={look.shimmerOnHover}
+              onChange={(shimmerOnHover) => change({ shimmerOnHover })}
+              label="Shimmer on hover or tap"
+              description={
+                look.shimmerOnHover
+                  ? 'The shimmer follows your mouse over the title, and crosses it once when you tap.'
+                  : 'The shimmer crosses the title by itself.'
+              }
+            />
+          </div>
+          <div className="px-5 sm:px-8 py-1">
+            <Toggle
               checked={look.pointer}
               onChange={(pointer) => change({ pointer })}
               label="Follow the pointer"

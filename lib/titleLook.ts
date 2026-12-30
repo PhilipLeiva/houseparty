@@ -12,6 +12,8 @@ export interface TitleLook extends Readonly<Record<TitleSlider, number>> {
   light: boolean;
   /** Whether a light follows the mouse. */
   pointer: boolean;
+  /** The shimmer waits for the mouse, which it follows, or a tap; otherwise it passes over by itself. */
+  shimmerOnHover: boolean;
   colors: TitleColors;
 }
 
@@ -38,6 +40,7 @@ export const TITLE_PRESETS: readonly { name: string; colors: TitleColors; effect
 export const DEFAULT_TITLE_LOOK: TitleLook = {
   light: true,
   pointer: true,
+  shimmerOnHover: false,
   colors: TITLE_PRESETS[0].colors,
   ...TITLE_PRESETS[0].effects,
 };
@@ -49,7 +52,7 @@ export const presetOf = (colors: TitleColors) => TITLE_PRESETS.find((preset) => 
 
 export const isDefaultLook = (look: TitleLook): boolean =>
   same(look.colors, DEFAULT_TITLE_LOOK.colors) &&
-  (['light', 'pointer', ...TITLE_SLIDERS] as const).every((key) => look[key] === DEFAULT_TITLE_LOOK[key]);
+  (['light', 'pointer', 'shimmerOnHover', ...TITLE_SLIDERS] as const).every((key) => look[key] === DEFAULT_TITLE_LOOK[key]);
 
 const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
@@ -57,7 +60,7 @@ const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f
 export const readTitleLook = (raw: unknown): TitleLook => {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_TITLE_LOOK;
   const from = raw as Record<string, unknown>;
-  const flag = (key: 'light' | 'pointer') => (typeof from[key] === 'boolean' ? from[key] : DEFAULT_TITLE_LOOK[key]);
+  const flag = (key: 'light' | 'pointer' | 'shimmerOnHover') => (typeof from[key] === 'boolean' ? from[key] : DEFAULT_TITLE_LOOK[key]);
   const amount = (key: TitleSlider) => {
     const v = from[key];
     return typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v))) : DEFAULT_TITLE_LOOK[key];
@@ -66,6 +69,7 @@ export const readTitleLook = (raw: unknown): TitleLook => {
   return {
     light: flag('light'),
     pointer: flag('pointer'),
+    shimmerOnHover: flag('shimmerOnHover'),
     colors:
       Array.isArray(colors) && colors.length === 4 && colors.every(isColor)
         ? (colors.map((c) => c.toLowerCase()) as unknown as TitleColors)

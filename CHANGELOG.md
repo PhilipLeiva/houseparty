@@ -5,7 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
-- **Settings, Title**: choose the colors of the title and how much it moves, shimmers and glows, how raised and how see-through it is, or turn the light off. A preview shows each change at once.
+- **Settings, Title**: choose the colors of the title and how much it moves, shimmers and glows, how raised and how see-through it is, or turn the light off. **Shimmer on hover or tap** keeps the shimmer away until you point at the title, where it follows the mouse, or tap it. A preview shows each change at once.
 - **Playlists in the Library**: a Tracks and Playlists switch. Playlists show as covers; pressing one opens its page, where you play, shuffle, rename, export, delete, add tracks and reorder. **New playlist** makes one and offers your tracks at once.
 - **Smart playlists**, a plugin: playlists that fill themselves from rules (genre, artist, year, length, when a file was added and more), with the order and the number of files you choose. Add `smart-playlists` to `PLUGINS` in `.env` and rebuild.
 - Smart playlists can filter and order by likes, dislikes, times played and when a track was last played on the radio.
