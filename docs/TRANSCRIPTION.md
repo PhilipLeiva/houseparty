@@ -34,6 +34,18 @@ What it taught:
 
 Not tested: timing words that are already known, other languages, the processor instead of a GPU, long mixes, the memory it takes on the GPU, and all three steps in one Python environment.
 
+## Picking up the work
+
+Start with #202; its test is under "Done means".
+
+**Which Claude model** (each step's model is also in "Order of work"):
+
+- **opus** for choosing and comparing speech models, how they are scored, and why a song comes out badly (#202, #197).
+- **sonnet** for building the functions, screens and tests once the approach is settled (#198 to #201, #203).
+- **haiku** for small chores, such as reading the logs of test runs.
+
+**Still to compare, in #197:** Whisper `large-v3-turbo` against `large-v3`, to see what accuracy a faster model gives up. Use the same nine songs and measures as above, with songs in other genres added if there are any to compare with. `.lrc` files written by people can be wrong, so treat them as a rough reference.
+
 ## Rules
 
 1. **Nothing is saved until the host has read it.** About one word in eight is wrong, and listeners see the lyrics too.
