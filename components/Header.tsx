@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { HiClock, HiCog6Tooth, HiMusicalNote, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
 import type { ShownPlugin } from '../hooks/usePluginPage';
 import type { MainView, View } from '../lib/pagePlugin';
+import { lightTitle } from '../lib/titleLight';
 
 interface HeaderProps {
   view: View;
@@ -54,6 +55,8 @@ const TAB =
   'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
 const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container }) => {
+  const title = useRef<HTMLSpanElement>(null);
+  useEffect(() => lightTitle(title.current!), []);
   const at = MAIN_TABS.findIndex((t) => t.view === home);
   // Without a container a plugin may need something installed on this computer.
   const setup = container ? undefined : plugins.find((p) => p.setup);
@@ -61,11 +64,16 @@ const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container })
     <>
       <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
         <div>
-          {/* The gradient is only drawn inside the box: the padding makes room for the tail of the y. */}
-          <h1 className="pb-2 text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-fuchsia-400 to-emerald-400">
-            HouseParty
+          <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight">
+            {/* lib/titleLight.ts draws over the gradient. That is only drawn inside the box: the padding makes room for the tail of the y. */}
+            <span
+              ref={title}
+              className="relative block w-fit mx-auto md:mx-0 pb-2 bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-fuchsia-400 to-emerald-400 data-lit:bg-none"
+            >
+              HouseParty
+            </span>
           </h1>
-          <p className="text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
+          <p className="relative text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
         </div>
         <div className="mt-4 lg:mt-0 flex flex-col items-center md:items-start lg:items-end gap-3">
           {container ? (
