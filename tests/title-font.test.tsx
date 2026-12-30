@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // The title font plugin: its list, its server part with Google played by the test, and the font on the title.
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { nearestWeight, readChoice, readFonts } from '../plugins/title-font/lib/fonts';
+import { nearestWeight, readChoice, readFavorites, readFonts, readSize } from '../plugins/title-font/lib/fonts';
 import titleFont from '../plugins/title-font/page';
 import { pluginFromEnv } from '../plugins/title-font/server';
 import type { PluginHost } from '../server/plugin';
@@ -53,6 +53,11 @@ describe('the list of fonts', () => {
     for (const bad of [undefined, null, 3, {}, { font: null }, { font: { name: '', weight: 400 } }, { font: { name: 'A', weight: '400' } }])
       expect(readChoice(bad)).toBeUndefined();
   });
+});
+
+it('takes only a size and favorites that make sense from the settings', () => {
+  expect([undefined, { size: 150 }, { size: 900 }, { size: '80' }].map(readSize)).toEqual([100, 150, 100, 100]);
+  expect([null, { favorites: 'A' }, { favorites: ['A', 3, 'A', '', 'B'] }].map(readFavorites)).toEqual([[], [], ['A', 'B']]);
 });
 
 describe('the server part', () => {
@@ -148,4 +153,22 @@ it('puts the font picked in Settings on the title, and the original back', async
   await userEvent.click(screen.getByRole('button', { name: 'Original font' }));
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByText('The original font')).toBeTruthy();
+
+  // The size is kept with any font, the original too.
+  fireEvent.change(screen.getByRole('slider', { name: 'Size' }), { target: { value: '150' } });
+  expect(title().style.fontSize).toBe('1.5em');
+  await userEvent.click(screen.getByRole('radio', { name: 'First Font' }));
+  await waitFor(() => expect(title().style.fontFamily).toContain('First Font'));
+  expect(title().style.fontSize).toBe('1.5em');
+  await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(title().style.fontSize).not.toBe('1.5em');
+
+  // A star does not pick the font.
+  await userEvent.click(screen.getByRole('button', { name: 'Favorite: Second Font' }));
+  expect(title().style.fontFamily).toContain('First Font');
+  await userEvent.click(screen.getByRole('button', { name: 'Favorites (1)' }));
+  expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Second Font']);
+  await userEvent.click(screen.getByRole('button', { name: 'Favorite: Second Font' }));
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.getByText(/No favorites yet/)).toBeTruthy();
 });

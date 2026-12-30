@@ -26,6 +26,21 @@ export const readChoice = (settings: unknown): Choice | undefined => {
   return { name: font.name, weight: font.weight! };
 };
 
+/** In percent of the title's usual size. */
+export const SIZES = { min: 50, max: 200, step: 5, usual: 100 } as const;
+
+export const readSize = (settings: unknown): number => {
+  const { size } = (settings ?? {}) as { size?: unknown };
+  return typeof size === 'number' && size >= SIZES.min && size <= SIZES.max ? size : SIZES.usual;
+};
+
+/** The names of the fonts with a star, in the order they got it. */
+export const readFavorites = (settings: unknown): string[] => {
+  const { favorites } = (settings ?? {}) as { favorites?: unknown };
+  if (!Array.isArray(favorites)) return [];
+  return [...new Set(favorites.filter((name): name is string => typeof name === 'string' && name !== '' && name.length <= 100))];
+};
+
 /** Families whose Latin letters are drawn as something else. */
 const NOT_LETTERS = /^(Libre Barcode|Flow |Redacted)/;
 

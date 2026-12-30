@@ -1,20 +1,45 @@
 // The plugin's menu in Settings: a list of fonts, each row written in its own.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { HiOutlineStar, HiStar } from 'react-icons/hi2';
 import Group from '../../../components/Group';
 import SearchField from '../../../components/SearchField';
-import { button, CELL, FIELD, TEXT } from '../../../components/ui';
+import { button, CELL, FIELD, ICON_BUTTON, iconButton, TEXT } from '../../../components/ui';
 import { useRowBatches } from '../../../hooks/useRowBatches';
 import type { TitleFont } from '../../../lib/pagePlugin';
 import { TITLE } from '../../../lib/titleLook';
-import { nearestWeight, type Choice, type Font } from '../lib/fonts';
+import { nearestWeight, SIZES, type Choice, type Font } from '../lib/fonts';
 import { getFonts, loadFont, message } from './load';
 
 /** A row has to stay in sight this long before its font is fetched, so that scrolling past does not fetch hundreds. */
 const REST_MS = 150;
 const SELECT = `${FIELD} min-w-0 flex-1 basis-32 px-3 py-2 text-sm`;
 
-const Row = ({ font, checked, onPick }: { font: Font; checked: boolean; onPick: () => void }) => {
-  const row = useRef<HTMLLabelElement>(null);
+const Star = ({ name, on, onPress }: { name: string; on: boolean; onPress: () => void }) => {
+  const Icon = on ? HiStar : HiOutlineStar;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`Favorite: ${name}`}
+      title={on ? 'Remove from favorites' : 'Add to favorites'}
+      onClick={onPress}
+      className={on ? iconButton('text-amber-300') : ICON_BUTTON}
+    >
+      <Icon aria-hidden="true" className="h-5 w-5" />
+    </button>
+  );
+};
+
+interface RowProps {
+  font: Font;
+  checked: boolean;
+  onPick: () => void;
+  favorite: boolean;
+  onFavorite: () => void;
+}
+
+const Row = ({ font, checked, onPick, favorite, onFavorite }: RowProps) => {
+  const row = useRef<HTMLDivElement>(null);
   const [look, setLook] = useState<TitleFont | 'failed'>();
   const weight = nearestWeight(font.weights);
   useEffect(() => {
@@ -34,23 +59,26 @@ const Row = ({ font, checked, onPick }: { font: Font; checked: boolean; onPick: 
     };
   }, [font.name, weight]);
   return (
-    <label
+    <div
       ref={row}
-      className="flex h-16 cursor-pointer items-center gap-4 px-5 sm:px-8 transition-colors hover:bg-white/5 has-checked:bg-sky-500/20 has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-sky-400"
+      className="flex h-16 items-center gap-2 pl-5 pr-3 sm:pl-8 sm:pr-6 transition-colors hover:bg-white/5 has-checked:bg-sky-500/20 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-inset has-[input:focus-visible]:ring-sky-400"
     >
-      <input type="radio" name="title-font" checked={checked} onChange={onPick} aria-label={font.name} className="sr-only" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-slate-100">{font.name}</span>
-        <span className="block truncate text-xs text-slate-400">{font.kind}</span>
-      </span>
-      <span
-        aria-hidden="true"
-        className="max-w-[60%] shrink-0 overflow-hidden whitespace-nowrap py-2 text-2xl text-slate-100"
-        style={typeof look === 'object' ? { fontFamily: look.family, fontWeight: look.weight } : undefined}
-      >
-        {typeof look === 'object' ? TITLE : <span className="text-xs text-slate-500">{look ? 'Not loaded' : '…'}</span>}
-      </span>
-    </label>
+      <label className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-4">
+        <input type="radio" name="title-font" checked={checked} onChange={onPick} aria-label={font.name} className="sr-only" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm text-slate-100">{font.name}</span>
+          <span className="block truncate text-xs text-slate-400">{font.kind}</span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="max-w-[60%] shrink-0 overflow-hidden whitespace-nowrap py-2 text-lg sm:text-2xl text-slate-100"
+          style={typeof look === 'object' ? { fontFamily: look.family, fontWeight: look.weight } : undefined}
+        >
+          {typeof look === 'object' ? TITLE : <span className="text-xs text-slate-500">{look ? 'Not loaded' : '…'}</span>}
+        </span>
+      </label>
+      <Star name={font.name} on={favorite} onPress={onFavorite} />
+    </div>
   );
 };
 
@@ -59,14 +87,22 @@ interface Props {
   /** Why the chosen font is not on the title. */
   error: string;
   onChange: (next: Choice | undefined) => void;
+  /** In percent. */
+  size: number;
+  onSize: (next: number) => void;
+  favorites: string[];
+  /** Gives a font its star or takes it away. */
+  onFavorite: (name: string) => void;
 }
 
-const FontPicker = ({ choice, error, onChange }: Props) => {
+const FontPicker = ({ choice, error, onChange, size, onSize, favorites, onFavorite }: Props) => {
   const [fonts, setFonts] = useState<Font[]>();
   const [failed, setFailed] = useState('');
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
   const [order, setOrder] = useState('used');
+  const [starred, setStarred] = useState(false);
+  const sizeId = useId();
   useEffect(() => {
     let current = true;
     getFonts().then(
@@ -79,7 +115,9 @@ const FontPicker = ({ choice, error, onChange }: Props) => {
   }, []);
 
   const words = search.trim().toLowerCase();
-  const found = (fonts ?? []).filter((f) => (!kind || f.kind === kind) && f.name.toLowerCase().includes(words));
+  const found = (fonts ?? []).filter(
+    (f) => (!starred || favorites.includes(f.name)) && (!kind || f.kind === kind) && f.name.toLowerCase().includes(words),
+  );
   if (order === 'name') found.sort((a, b) => a.name.localeCompare(b.name));
   const { rows, more, moreRef, showMore } = useRowBatches(found.length);
   const kinds = [...new Set(fonts?.map((f) => f.kind))].sort();
@@ -91,6 +129,7 @@ const FontPicker = ({ choice, error, onChange }: Props) => {
         <p className="min-w-0 flex-1 basis-40 text-sm text-slate-100 wrap-anywhere">{choice?.name ?? 'The original font'}</p>
         {choice && (
           <>
+            <Star name={choice.name} on={favorites.includes(choice.name)} onPress={() => onFavorite(choice.name)} />
             <select
               aria-label="Weight"
               value={choice.weight}
@@ -114,14 +153,53 @@ const FontPicker = ({ choice, error, onChange }: Props) => {
           </p>
         )}
       </div>
+      <div className={`${CELL} flex items-center gap-x-4`}>
+        <label htmlFor={sizeId} className="text-sm text-slate-100">
+          Size
+        </label>
+        <input
+          id={sizeId}
+          type="range"
+          min={SIZES.min}
+          max={SIZES.max}
+          step={SIZES.step}
+          value={size}
+          aria-valuetext={`${size}%`}
+          onChange={(e) => onSize(Number(e.target.value))}
+          className="h-6 min-w-0 flex-1 cursor-pointer accent-emerald-400"
+        />
+        <span aria-hidden="true" className="w-10 text-right text-sm tabular-nums text-slate-300">
+          {size}%
+        </span>
+        {/* Always there, so that the slider keeps its length under the finger. */}
+        <button type="button" disabled={size === SIZES.usual} onClick={() => onSize(SIZES.usual)} className={button('quiet')}>
+          Reset
+        </button>
+      </div>
       <div className={`${CELL} space-y-3`}>
         <SearchField
           label="Search fonts"
           value={search}
           onChange={setSearch}
-          note={fonts && (found.length ? `${found.length.toLocaleString()} ${found.length === 1 ? 'font' : 'fonts'}` : 'No font matches')}
+          note={
+            fonts &&
+            (found.length
+              ? `${found.length.toLocaleString()} ${found.length === 1 ? 'font' : 'fonts'}`
+              : starred && !favorites.length
+                ? 'No favorites yet. Press the star beside a font to keep it here.'
+                : 'No font matches')
+          }
         />
         <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            aria-pressed={starred}
+            onClick={() => setStarred(!starred)}
+            className={`${FIELD} flex cursor-pointer items-center justify-center gap-2 px-4 py-2 text-sm aria-pressed:border-amber-300/60 aria-pressed:bg-amber-400/15`}
+          >
+            <HiStar aria-hidden="true" className="h-4 w-4 text-amber-300" />
+            Favorites{favorites.length > 0 && ` (${favorites.length})`}
+          </button>
           <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)} className={SELECT}>
             <option className="bg-slate-900" value="">
               All kinds
@@ -155,6 +233,8 @@ const FontPicker = ({ choice, error, onChange }: Props) => {
               key={f.name}
               font={f}
               checked={f.name === choice?.name}
+              favorite={favorites.includes(f.name)}
+              onFavorite={() => onFavorite(f.name)}
               onPick={() => onChange({ name: f.name, weight: nearestWeight(f.weights) })}
             />
           ))}

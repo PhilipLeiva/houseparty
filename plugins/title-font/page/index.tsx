@@ -1,11 +1,11 @@
 // The page part of the title font plugin: a menu in Settings to try Google Fonts on the title. For choosing a font while the
 // app is being designed, not for everyone.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { HiLanguage } from 'react-icons/hi2';
 import Group from '../../../components/Group';
 import { CELL } from '../../../components/ui';
 import type { PageHost, PagePlugin, PluginPage, TitleFont } from '../../../lib/pagePlugin';
-import { readChoice } from '../lib/fonts';
+import { readChoice, readFavorites, readSize, SIZES } from '../lib/fonts';
 import FontPicker from './FontPicker';
 import { loadFont, message } from './load';
 
@@ -13,6 +13,9 @@ const usePage = ({ health, settings, saveSettings }: PageHost): PluginPage => {
   const server = Boolean(health?.ok && health.loggedIn);
   const choice = readChoice(settings);
   const { name, weight } = choice ?? {};
+  const size = readSize(settings);
+  const favorites = readFavorites(settings);
+  const save = (part: object) => saveSettings((old) => ({ ...(old as object | undefined), ...part }));
   const [font, setFont] = useState<TitleFont>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -35,13 +38,33 @@ const usePage = ({ health, settings, saveSettings }: PageHost): PluginPage => {
     };
   }, [server, name, weight]);
 
+  const shown = name ? font : undefined;
+  const titleFont = useMemo(() => (shown || size !== SIZES.usual ? { ...shown, size: size / 100 } : undefined), [shown, size]);
+
   return {
     Icon: HiLanguage,
-    titleFont: choice && font,
+    titleFont,
     settings: {
       summary: choice?.name ?? 'Try Google Fonts',
       content: server ? (
-        <FontPicker choice={choice} error={choice ? error : ''} onChange={(next) => saveSettings(() => ({ font: next ?? null }))} />
+        <FontPicker
+          choice={choice}
+          error={choice ? error : ''}
+          onChange={(next) => save({ font: next ?? null })}
+          size={size}
+          onSize={(next) => save({ size: next })}
+          favorites={favorites}
+          onFavorite={(font) =>
+            // From what is stored now, so that two quick presses both count.
+            saveSettings((old) => {
+              const stars = readFavorites(old);
+              return {
+                ...(old as object | undefined),
+                favorites: stars.includes(font) ? stars.filter((f) => f !== font) : [...stars, font],
+              };
+            })
+          }
+        />
       ) : (
         <p className="px-1 text-sm text-slate-400">Trying fonts needs the container, signed in.</p>
       ),
@@ -53,6 +76,7 @@ const usePage = ({ health, settings, saveSettings }: PageHost): PluginPage => {
           <div className={`${CELL} space-y-2 text-sm text-slate-300`}>
             <p>Pick a font in Settings, Title font. The title at the top changes at once, and the choice is kept in this browser.</p>
             <p>With a font picked, the up and down arrow keys go through the list.</p>
+            <p>The star keeps a font as a favorite. Press Favorites to list only those, and compare them with the arrow keys.</p>
             <p>Your container fetches the fonts from Google. Google sees the address of your container, not who opens this page.</p>
           </div>
         </Group>
