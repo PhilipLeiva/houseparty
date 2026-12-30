@@ -39,7 +39,7 @@ const LitTitle: React.FC<{ look: TitleLook; font?: TitleFont; className?: string
           '--title-nudge': `${(font?.spacing ?? 0) / 2}em`,
         } as React.CSSProperties
       }
-      className={`relative block w-fit cursor-default pb-2 bg-clip-text text-transparent bg-(image:--title-gradient) data-lit:bg-none ${className}`}
+      className={`relative block w-fit cursor-default font-title pb-2 bg-clip-text text-transparent bg-(image:--title-gradient) data-lit:bg-none ${className}`}
     >
       {TITLE}
     </span>

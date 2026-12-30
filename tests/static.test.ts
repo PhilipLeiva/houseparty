@@ -88,6 +88,7 @@ describe('the page and its files', () => {
 
   it('lets in the players of the link preview, and has nothing inline in the page', () => {
     for (const link of ['https://youtu.be/dQw4w9WgXcQ', 'https://vimeo.com/76979871', 'https://soundcloud.com/someone/a-track']) {
+      expect(PAGE_CSP).toContain("font-src 'self';"); // the title's font, from this server only
       expect(PAGE_CSP).toContain(new URL(embedFor(link)!.src).origin);
     }
     const page = readFileSync('index.html', 'utf8');

@@ -15,6 +15,7 @@ const MIME: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.json': 'application/json',
   '.map': 'application/json',
+  '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
   // Firefox offers to install the extension only with this type.
   '.xpi': 'application/x-xpinstall',
@@ -29,6 +30,7 @@ export const PAGE_CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "connect-src 'self'",
+  "font-src 'self'",
   "manifest-src 'self'",
   'frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://w.soundcloud.com',
   "base-uri 'none'",

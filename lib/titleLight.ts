@@ -275,7 +275,9 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   const measure = () => {
     const box = element.getBoundingClientRect();
     const scale = Math.min(devicePixelRatio || 1, 2);
-    const { fontFamily, fontWeight } = getComputedStyle(element);
+    const { fontFamily, fontWeight, fontSize } = getComputedStyle(element);
+    // Until its font is there the letters would be drawn in another. `loadingdone` comes back to it.
+    if (!document.fonts.check(`${fontWeight} ${fontSize} ${fontFamily}`, text.data)) return;
     const next = `${box.width} ${box.height} ${scale} ${fontWeight} ${fontFamily}`;
     if (!box.width || next === shape) return;
     shape = next;
@@ -311,6 +313,7 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   });
   sight.observe(element);
   addEventListener('resize', measure, { signal }); // also when the window moves to a screen of another density
+  document.fonts.addEventListener('loadingdone', measure, { signal });
   document.addEventListener('visibilitychange', run, { signal });
   still.addEventListener('change', run, { signal });
   // A finger does not hover: a tap on the title sends the shimmer across once.

@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 
+/* For the app's name only (components/LitTitle.tsx). The Latin letters in bold; its license is next to it. */
+@font-face {
+  font-family: 'Sansita Swashed';
+  font-weight: 700;
+  font-display: block;
+  src: url('./fonts/sansita-swashed-700.woff2') format('woff2');
+}
+
+@theme {
+  --font-title: 'Sansita Swashed', var(--font-sans);
+}
+
 /* Room for the scrollbar is kept even on a short page, so switching tabs never shifts everything sideways. */
 html {
   scrollbar-gutter: stable;

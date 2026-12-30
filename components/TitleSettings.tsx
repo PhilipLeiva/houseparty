@@ -32,7 +32,11 @@ const TitleSettings: React.FC<{ look: TitleLook; font?: TitleFont; onChange: (lo
   return (
     <Group title="Title" footer="Changes show at once and are kept in this browser.">
       <div aria-hidden="true" className="grid place-items-center overflow-hidden bg-black/20 px-5 pt-8 pb-6">
-        <LitTitle look={look} font={font} className="left-(--title-nudge) text-4xl sm:text-6xl font-bold tracking-tight select-none" />
+        <LitTitle
+          look={look}
+          font={font}
+          className="left-(--title-nudge) text-[2.8125rem]/[1.1] sm:text-6xl font-bold tracking-tight select-none"
+        />
       </div>
 
       <div className={CELL}>
