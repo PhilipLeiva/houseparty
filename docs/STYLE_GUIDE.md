@@ -109,7 +109,8 @@ The icon is `w-4 h-4` in rows and `w-5 h-5` for a lone close button. Icons are f
 - **Search:** `SearchField`.
 - **Position in a track:** `SeekBar`; in the normal-size player `RingPlayButton`, a ring around play like the listener page's, which the host can drag.
 - **On or off:** `Toggle`, a row with a switch. It acts at once, with no Save.
-- **One of a few:** `Segmented`. More than five, or long names: a drop-down.
+- **One of a few:** `Segmented`; `badge` counts what waits behind a choice. More than five, or long names: a drop-down.
+- **One playlist:** `PlaylistChoice`, covers with a white ring and a check mark on the chosen one.
 - **Ticking several, then acting on them:** native checkboxes with `accent-emerald-500`, as in Add tracks. Nowhere else.
 - **Fields with a button inside** (the link field, the listen link, the chat box) are larger and rounder on purpose; there is one of each.
 

@@ -5,8 +5,8 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
-- **Playlists in the Library**: a Tracks and Playlists switch. Playlists show as covers; pressing one opens its page, where you play, shuffle, rename, export, delete, add tracks and reorder. **New playlist** makes one and offers your tracks at once. The Party tab keeps its list, for going live.
-- **Smart playlists**, a plugin: playlists on the Party tab that fill themselves from rules (genre, artist, year, length, when a file was added and more), with the order and the number of files you choose. Add `smart-playlists` to `PLUGINS` in `.env` and rebuild.
+- **Playlists in the Library**: a Tracks and Playlists switch. Playlists show as covers; pressing one opens its page, where you play, shuffle, rename, export, delete, add tracks and reorder. **New playlist** makes one and offers your tracks at once.
+- **Smart playlists**, a plugin: playlists that fill themselves from rules (genre, artist, year, length, when a file was added and more), with the order and the number of files you choose. Add `smart-playlists` to `PLUGINS` in `.env` and rebuild.
 - Smart playlists can filter and order by likes, dislikes, times played and when a track was last played on the radio.
 - Each live show and the tracks heard in it are recorded on your server (`data/shows/`), with nothing about who listened.
 - **Change cover** can search for artwork online (Apple, Deezer and the Cover Art Archive), as well as take a picture from your device.
@@ -17,6 +17,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - A track tagged with several artists is found more often, and is no longer flagged "Different artist" when a match names one of them.
 
 ### Changed
+- **The Party tab is redesigned.** Off air you pick a playlist by its cover and press **Go live**. During a show the track, its time and **Skip** are at the top, with requests, what plays next and the chat right under it; on a phone these are **Music**, **Chat** and **Setup**, with a number when something waits. The link, crossfade and listener page switches come last. **Change playlist** puts on another playlist during a show. Playlists are now made and edited only in the Library; **Edit** takes you there.
 - **Downloading is now part of the Library**, and the Download tab is gone. **Download** beside **Add files** opens a panel: paste a link, pick Video or Audio, press **Start download**. Where it runs (**Run here** or **Copy to my terminal**), cookies.txt and the rest are under **Options**. Close the panel and one line shows how far the download is. The app now always opens on the Library.
 - Listen page: song requests are now made from a track. Tap **Like** to like it (thumb), tap it again to ask for it (heart), and **Dislike** takes both away, with a line under the buttons saying what the next tap does; you choose **Play next** or **Decline** on the Party tab, where each request shows its cover and says when it cannot be played yet (off air, or already on). The text box for typing a title or link is gone, so requests no longer download anything and work without the Download plugin.
 - The notice about downloading only what you have the right to is reworded and now at the foot of the Download tab. The other pages keep only the no-warranty line.
@@ -48,8 +49,8 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Playlists: **Add tracks** in an open playlist lists the files that are not in it yet, with a search, and adds all you tick at once.
 - Party tab: **Choose track** plays any track of the playlist on air at once, and the show goes on from there. Approved requests still play next. Listeners can't do this.
 - **History** tab: the links you copied or ran, how each run ended and why it failed. "Failed" shows the links still to download, with Run here and Use again; they stay until they download or you remove them.
-- Playlists: **Show covers** gives each file of an open playlist its cover, title and artist, and marks the one in the player. The choice is remembered. The player's queue now shows titles and artists from the tags too. Needs the container.
-- Party tab: drag a file in an open playlist to reorder it, with a mouse or a finger. The arrow buttons stay.
+- Playlists: each file of an open playlist has its cover, title and artist, and the one in the player is marked. The player's queue now shows titles and artists from the tags too. Needs the container.
+- Playlists: drag a file in an open playlist to reorder it, with a mouse or a finger. The arrow buttons stay.
 - Download tab: a link you already have is skipped before anything is downloaded, matched by the video's id, so another form of the same link counts too. The page names the file and can download it again, replacing it. In a playlist only the items you have are skipped. Audio and video count separately, and a deleted or trashed file does not count.
 - The container now keeps a record of each file: when it was uploaded, released, downloaded and edited, and the link, site and channel it came from. Nothing shows it yet; it is there for features to come, such as sorting by date. With "Keep history" off, only the dates are recorded.
 - Live stream: changes to a playlist reach the show that is playing it at once. Reorder, add or remove tracks and the show and "Up next" follow; the track that is playing is never cut, and approved requests still play next. The playlist on air is marked, with a line about this when you open it, and Help has the details.

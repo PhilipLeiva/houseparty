@@ -15,7 +15,7 @@ Rejected: a new kind of playlist that is worked out each time it is read. Every 
 
 ## What the user sees
 
-In the **Playlists** section of the Party tab, next to **Create playlist**, and since #215 under **New playlist** in the Library:
+Under **New playlist** in the Library (until #222 also on the Party tab):
 
 - **New smart playlist** opens a form: name, music / videos / both (music at first), match all or any, the rules, order, and the most files to take (100 at first, up to 1000). Under it, live: "42 files match" and the first ten.
 - A smart playlist's row has a mark and its rules in one line ("Jazz, last 30 days"). It plays, goes live, exports, renames and deletes as usual.
@@ -104,7 +104,7 @@ plugins/smart-playlists/
 | `Dockerfile`, `compose.yaml` | ✅ More than one plugin: `PLUGINS=download,smart-playlists` (#207). CI adds that combination once the plugin exists |
 | `components/AddPlugins.tsx` | ✅ Lists the new plugin (#211). Its line to copy keeps the plugins installed |
 | `lib/pagePlugin.ts`, `App.tsx`, `Header.tsx` | ✅ `tab` is optional, with `Icon` beside it. (Since #216 no plugin has a tab, and the app always opens on Library) |
-| `lib/pagePlugin.ts`, `PartyView`, `LibraryView`, `PlaylistSection` | ✅ A place for a plugin in the Playlists section: a button, and per playlist id a mark, a summary and an editor. It also gets a way to reload the list |
+| `lib/pagePlugin.ts`, `PartyView`, `LibraryView`, `LibraryPlaylists` | ✅ A place for a plugin among the playlists: a button, and per playlist id a mark, a summary and an editor. It also gets a way to reload the list |
 | `server/plugin.ts`: `library` | ✅ The records, and a call when they change (#208) |
 | `server/plugin.ts`: `readTags` | ✅ Tags and length of a file, by its path in the library (#208) |
 | `server/plugin.ts`: `playlists` | ✅ Read, create, and replace the files of one playlist, with the same checks as a save from the page (#208) |
