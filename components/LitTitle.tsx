@@ -30,6 +30,7 @@ const LitTitle: React.FC<{ look: TitleLook; font?: TitleFont; className?: string
           '--title-gradient': `linear-gradient(to right, ${look.colors.join(', ')})`,
           fontFamily: font?.family,
           fontWeight: font?.weight,
+          fontSize: font?.size && `${font.size}em`,
         } as React.CSSProperties
       }
       className={`relative block w-fit cursor-default pb-2 bg-clip-text text-transparent bg-(image:--title-gradient) data-lit:bg-none ${className}`}

@@ -111,11 +111,13 @@ export interface LibrarySource {
   changes: string | null;
 }
 
-/** Another font for the app's name at the top. */
+/** Another font or size for the app's name at the top. What is left out stays as it is. */
 export interface TitleFont {
   /** For CSS, so with its quotes. Loaded already. */
-  family: string;
-  weight: number;
+  family?: string;
+  weight?: number;
+  /** Times the usual size. */
+  size?: number;
 }
 
 /** What a plugin shows. */
@@ -131,7 +133,7 @@ export interface PluginPage {
   /** Without a container the header says whether this computer is set up; `ready` is what it then says. Leads to the help page. */
   setup?: { done: boolean; ready: string };
   library?: LibrarySource;
-  /** Always the same object while the font is the same. The first plugin that gives one decides. */
+  /** Always the same object while nothing in it changes. The first plugin that gives one decides. */
   titleFont?: TitleFont;
 }
 
