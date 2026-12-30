@@ -66,7 +66,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container, t
       <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
         <div>
           <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight">
-            <LitTitle look={title} font={titleFont} className="mx-auto md:mx-0" />
+            <LitTitle look={title} font={titleFont} className="mx-auto max-md:left-(--title-nudge) md:mx-0" />
           </h1>
           <p className="relative text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
         </div>

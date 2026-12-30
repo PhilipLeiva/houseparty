@@ -3,6 +3,9 @@ import { lightTitle } from '../lib/titleLight';
 import type { TitleFont } from '../lib/pagePlugin';
 import { TITLE, type TitleLook } from '../lib/titleLook';
 
+/** Between the letters, in em: the same as `tracking-tight`. */
+const SPACING = -0.025;
+
 /** The app's name in the look chosen in Settings: real text with a gradient, and the light of lib/titleLight.ts over it. */
 const LitTitle: React.FC<{ look: TitleLook; font?: TitleFont; className?: string }> = ({ look, font, className = '' }) => {
   const text = useRef<HTMLSpanElement>(null);
@@ -31,6 +34,9 @@ const LitTitle: React.FC<{ look: TitleLook; font?: TitleFont; className?: string
           fontFamily: font?.family,
           fontWeight: font?.weight,
           fontSize: font?.size && `${font.size}em`,
+          letterSpacing: `${SPACING + (font?.spacing ?? 0)}em`,
+          // The space after the last letter counts as part of it: moved by half of that, a centered title looks centered.
+          '--title-nudge': `${(font?.spacing ?? 0) / 2}em`,
         } as React.CSSProperties
       }
       className={`relative block w-fit cursor-default pb-2 bg-clip-text text-transparent bg-(image:--title-gradient) data-lit:bg-none ${className}`}
