@@ -78,7 +78,7 @@ Titles and names from files are of any length and any script. Give them `dir="au
 |---|---|
 | `sm` | Inside rows, panels and settings; the default |
 | `md` | On the page or alone in a card |
-| `lg` | The main button of a tab: Start download, Go live |
+| `lg` | The main button of a tab or panel: Start download, Go live |
 
 Icons in a button: `w-4 h-4` before the words (`w-5 h-5` in `lg`), `aria-hidden`. A button that opens something has `aria-expanded`. A `label` around a hidden file input takes the same classes and shows the input's focus.
 
@@ -130,6 +130,12 @@ The icon turns by itself, with no `group` class.
 - **Long lists** draw in batches (`useRowBatches`) or only what is visible (the queue).
 - **Empty:** one line saying so and what to do next. An empty tab is a centered card with a primary button.
 - **Loading:** a pulsing `CARD` with `role="status"`; short waits show in the button ("Saving…").
+
+## What a plugin adds
+
+- A plugin has no tab. It adds to the screen its part belongs to, and the app without it looks whole.
+- **In the Library:** one gray `md` button before Add files (`SourceButton`; on a phone only its icon). It opens one `CARD` above the list with a title and a close button. One primary button is in view, the rest is folded.
+- **Work that goes on while the card is closed** is one line in its place, like uploads, with Details or Show files. It goes away once its end has been seen.
 
 ## Messages
 

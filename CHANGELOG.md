@@ -17,6 +17,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - A track tagged with several artists is found more often, and is no longer flagged "Different artist" when a match names one of them.
 
 ### Changed
+- **Downloading is now part of the Library**, and the Download tab is gone. **Download** beside **Add files** opens a panel: paste a link, pick Video or Audio, press **Start download**. Where it runs (**Run here** or **Copy to my terminal**), cookies.txt and the rest are under **Options**. Close the panel and one line shows how far the download is. The app now always opens on the Library.
 - Listen page: song requests are now made from a track. Tap **Like** to like it (thumb), tap it again to ask for it (heart), and **Dislike** takes both away, with a line under the buttons saying what the next tap does; you choose **Play next** or **Decline** on the Party tab, where each request shows its cover and says when it cannot be played yet (off air, or already on). The text box for typing a title or link is gone, so requests no longer download anything and work without the Download plugin.
 - The notice about downloading only what you have the right to is reworded and now at the foot of the Download tab. The other pages keep only the no-warranty line.
 - On a phone, tapping a field no longer zooms the page on an iPhone: field text is 16px on touch screens.
