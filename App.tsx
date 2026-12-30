@@ -91,7 +91,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
     >
       {/* The colors of the open tab, or of the cover on air while the Party tab shows a live show (hooks/useCoverTint.ts). */}
       <div className="relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
-        <Header view={view} home={home} show={show} plugins={plugins} container={container} />
+        <Header view={view} home={home} show={show} plugins={plugins} container={container} title={settings.title} />
         <main className="cover-tint">
           {view === 'help' && (
             <MenuPages

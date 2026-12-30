@@ -1,6 +1,7 @@
 // What is kept in the browser: the app's own settings and one part per plugin. No React and no browser globals, so it can be
 // unit tested. The app never looks inside a plugin's part, and keeps those of plugins that are not installed.
 import { THEMES, type AppSettings, type Theme } from '../types';
+import { DEFAULT_TITLE_LOOK, readTitleLook } from './titleLook';
 
 export const STORAGE_KEY = 'housecast-settings';
 /** Before the parts (#164): the app's settings and those for downloading in one object. Read once, and left for going back a version. */
@@ -22,7 +23,7 @@ export interface Settings {
   plugins: Record<string, unknown>;
 }
 
-export const DEFAULT_APP_SETTINGS: AppSettings = { theme: 'system', keepUploads: true, hideLrc: false };
+export const DEFAULT_APP_SETTINGS: AppSettings = { theme: 'system', keepUploads: true, hideLrc: false, title: DEFAULT_TITLE_LOOK };
 
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -52,6 +53,7 @@ const appSettings = (raw: unknown): AppSettings => {
   else if (typeof raw.theme !== 'string' && typeof raw.darkMode === 'boolean') out.theme = raw.darkMode ? 'dark' : 'vivid';
   if (typeof raw.keepUploads === 'boolean') out.keepUploads = raw.keepUploads;
   if (typeof raw.hideLrc === 'boolean') out.hideLrc = raw.hideLrc;
+  out.title = readTitleLook(raw.title);
   return out;
 };
 

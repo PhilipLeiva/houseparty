@@ -1,3 +1,5 @@
+import { DEFAULT_TITLE_LOOK, type TitleLook } from './titleLook';
+
 /**
  * The light in the app's title: WebGL drawn over the real text, in the shape of its letters. The text stays in the page for
  * screen readers and selecting, and keeps its CSS gradient wherever this cannot run.
@@ -15,12 +17,18 @@ uniform float margin;      // around the text, in em
 uniform float time;
 uniform vec3 pointer;      // place in em, and how much of its light there is
 
+// What Settings offers. 1 is as designed, 0 is none and 2 is twice as much; for clear 0 is solid and 2 very see-through.
+uniform float shimmering;
+uniform float glowing;
+uniform float depth;
+uniform float clear;
+uniform vec3 colors[4];
+
 float relief(vec2 uv) { return texture2D(letters, uv).g; }
 
 vec3 spectrum(float x) {
-  vec3 sky = vec3(0.16, 0.72, 1.0), violet = vec3(0.62, 0.42, 1.0), pink = vec3(1.0, 0.36, 0.86), mint = vec3(0.16, 0.95, 0.68);
   x = clamp(x, 0.0, 1.0) * 3.0;
-  return x < 1.0 ? mix(sky, violet, x) : x < 2.0 ? mix(violet, pink, x - 1.0) : mix(pink, mint, x - 2.0);
+  return x < 1.0 ? mix(colors[0], colors[1], x) : x < 2.0 ? mix(colors[1], colors[2], x - 1.0) : mix(colors[2], colors[3], x - 2.0);
 }
 
 float band(float x, float width) { return exp(-x * x / (width * width)); }
@@ -34,7 +42,7 @@ void main() {
 
   // The slope of the letters' edges, as if they were soft glass.
   vec2 e = 0.018 / area;
-  vec2 slope = vec2(relief(uv + vec2(e.x, 0.0)) - relief(uv - vec2(e.x, 0.0)), relief(uv + vec2(0.0, e.y)) - relief(uv - vec2(0.0, e.y)));
+  vec2 slope = depth * vec2(relief(uv + vec2(e.x, 0.0)) - relief(uv - vec2(e.x, 0.0)), relief(uv + vec2(0.0, e.y)) - relief(uv - vec2(0.0, e.y)));
 
   // Light through moving water; the edges bend it.
   vec2 q = p * 1.1 + slope * 0.4;
@@ -56,6 +64,7 @@ void main() {
   // A band of light passes over now and then, split into colors like by a prism.
   float at = p.x + p.y * 0.45 - (mod(time * 1.5, wide + 7.0) - 1.0);
   vec3 shimmer = vec3(band(at + 0.09, 0.2), band(at, 0.2), band(at - 0.09, 0.2)) + 0.22 * band(at, 0.75);
+  shimmer *= shimmering;
 
   float near = pointer.z * band(distance(p, pointer.xy), 0.95);
 
@@ -67,11 +76,12 @@ void main() {
 
   vec3 lit = mix(color, vec3(1.0), 0.02 + 0.1 * drift) + mix(color, vec3(1.0), 0.5) * ripple * 0.35 + shimmer * 0.7 + vec3(shine * 0.4 + near * 0.28);
   float body = clamp(0.74 + 0.16 * drift + 0.22 * edge + 0.25 * ripple + 0.4 * shimmer.g + 0.3 * near, 0.0, 1.0);
+  body = clear < 1.0 ? mix(1.0, body, clear) : body * mix(1.0, 0.4, clear - 1.0);
   vec4 glass = vec4(min(lit, 1.0), 1.0) * body * shape.r;
 
   // What the letters throw on the page around them, gone before the canvas ends.
   vec2 rim = smoothstep(vec2(0.0), vec2(margin * 0.8), p) * smoothstep(vec2(0.0), vec2(margin * 0.8), area - p);
-  vec3 glow = (color * (0.12 + 0.55 * drift * drift + 0.3 * ripple + 0.45 * near) + shimmer * color * 0.6) * shape.b * rim.x * rim.y;
+  vec3 glow = (color * (0.12 + 0.55 * drift * drift + 0.3 * ripple + 0.45 * near) + shimmer * color * 0.6) * shape.b * rim.x * rim.y * glowing;
   glow = min(glow, 1.0);
   float haze = max(glow.r, max(glow.g, glow.b));
 
@@ -147,14 +157,15 @@ const program = (gl: WebGLRenderingContext) => {
 
 /**
  * Light the text of `element`, which must hold nothing else and be positioned. While it is lit the element has `data-lit`.
- * It stands still for who asks for less movement, and rests while out of sight. Returns how to take it away.
+ * It stands still for who asks for less movement, and rests while out of sight. Null where
+ * there is no WebGL.
  */
-export const lightTitle = (element: HTMLElement): (() => void) => {
+export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => void; stop: () => void } | null => {
   const text = element.firstChild;
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   const made = gl && program(gl);
-  if (!gl || !made || !(text instanceof Text)) return () => {};
+  if (!gl || !made || !(text instanceof Text)) return null;
 
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'position:absolute;pointer-events:none;max-width:none';
@@ -167,7 +178,10 @@ export const lightTitle = (element: HTMLElement): (() => void) => {
   for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const uniform = Object.fromEntries(
-    ['pixels', 'area', 'margin', 'time', 'pointer'].map((name) => [name, gl.getUniformLocation(made, name)]),
+    ['pixels', 'area', 'margin', 'time', 'pointer', 'shimmering', 'glowing', 'depth', 'clear', 'colors'].map((name) => [
+      name,
+      gl.getUniformLocation(made, name),
+    ]),
   );
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -180,11 +194,17 @@ export const lightTitle = (element: HTMLElement): (() => void) => {
   let shape = '';
   const pointer = { x: 0, y: 0, light: 0, wanted: 0 };
 
+  let look = DEFAULT_TITLE_LOOK;
+  // A clock of its own: at another speed it goes on from where it is.
+  let time = 2.6; // a moment that has light in it, for the picture that stands still
+  let last = 0;
+
   const draw = (now: number) => {
+    if (!still.matches) time += (Math.min(Math.max(now - last, 0), 100) / 1000) * (look.speed / 50);
+    last = now;
     pointer.light += (pointer.wanted - pointer.light) * 0.08;
-    // Standing still, it shows a moment that has light in it.
-    gl.uniform1f(uniform.time, still.matches ? 2.6 : now / 1000);
-    gl.uniform3f(uniform.pointer, pointer.x, pointer.y, still.matches ? 0 : pointer.light);
+    gl.uniform1f(uniform.time, time);
+    gl.uniform3f(uniform.pointer, pointer.x, pointer.y, still.matches || !look.pointer ? 0 : pointer.light);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const loop = (now: number) => {
@@ -197,6 +217,18 @@ export const lightTitle = (element: HTMLElement): (() => void) => {
     if (still.matches) draw(0);
     else if (seen && !document.hidden) frame = requestAnimationFrame(loop);
   };
+
+  const set = (next: TitleLook) => {
+    look = next;
+    gl.uniform1f(uniform.shimmering, look.shimmer / 50);
+    gl.uniform1f(uniform.glowing, look.glow / 50);
+    gl.uniform1f(uniform.depth, look.depth / 50);
+    gl.uniform1f(uniform.clear, look.clear / 50);
+    const parts = look.colors.flatMap((color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255));
+    gl.uniform3fv(uniform.colors, parts);
+    if (still.matches) run();
+  };
+  set(look);
 
   const measure = () => {
     const box = element.getBoundingClientRect();
@@ -259,8 +291,11 @@ export const lightTitle = (element: HTMLElement): (() => void) => {
     element.removeAttribute('data-lit');
   };
   canvas.addEventListener('webglcontextlost', end, { signal }); // back to the gradient until the page is opened again
-  return () => {
-    end();
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return {
+    set,
+    stop: () => {
+      end();
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
   };
 };

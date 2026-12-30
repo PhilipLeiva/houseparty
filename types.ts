@@ -1,3 +1,5 @@
+import type { TitleLook } from './lib/titleLook.ts';
+
 export type Theme = 'system' | 'vivid' | 'dark';
 export const THEMES: Theme[] = ['system', 'vivid', 'dark'];
 
@@ -8,4 +10,5 @@ export interface AppSettings {
   keepUploads: boolean;
   /** Leave the .lrc lyric files out of the Library list; lyrics still show while playing. */
   hideLrc: boolean;
+  title: TitleLook;
 }

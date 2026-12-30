@@ -7,6 +7,7 @@ import Group from '../Group';
 import Message from '../Message';
 import ResetButton from '../ResetButton';
 import Segmented from '../Segmented';
+import TitleSettings from '../TitleSettings';
 import Toggle from '../Toggle';
 import { button, CELL } from '../ui';
 
@@ -63,6 +64,8 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update
           </div>
         </div>
       </Group>
+
+      <TitleSettings look={settings.title} onChange={(look) => update('title', look)} />
 
       {container && (
         <Group title="Library">

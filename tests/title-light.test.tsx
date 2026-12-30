@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import Header from '../components/Header';
-import { blur, lightTitle } from '../lib/titleLight';
+import TitleSettings from '../components/TitleSettings';
+import { blur } from '../lib/titleLight';
+import { DEFAULT_TITLE_LOOK, TITLE_PRESETS } from '../lib/titleLook';
 
 afterEach(() => {
   cleanup();
@@ -11,18 +15,37 @@ afterEach(() => {
 
 it('keeps the title as text, with its gradient, where there is no WebGL', () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-  render(<Header view="library" home="library" show={() => {}} plugins={[]} container />);
+  render(<Header view="library" home="library" show={() => {}} plugins={[]} container title={DEFAULT_TITLE_LOOK} />);
   const title = screen.getByRole('heading', { level: 1, name: 'HouseParty' });
   expect(title.querySelector('canvas')).toBeNull();
   expect(title.querySelector('[data-lit]')).toBeNull();
 });
 
-it('can be taken away when it never started', () => {
+it('is changed in Settings, and can be put back', async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-  const element = document.createElement('span');
-  element.textContent = 'HouseParty';
-  expect(lightTitle(element)).not.toThrow();
-  expect(element.innerHTML).toBe('HouseParty');
+  const seen = vi.fn();
+  const Settings = () => {
+    const [look, setLook] = useState(DEFAULT_TITLE_LOOK);
+    seen(look);
+    return <TitleSettings look={look} onChange={setLook} />;
+  };
+  render(<Settings />);
+  const back = () => screen.queryByRole('button', { name: 'Back to the original title' });
+  expect(back()).toBeNull();
+  expect(screen.getByRole('button', { name: 'Aurora' }).getAttribute('aria-pressed')).toBe('true');
+
+  await userEvent.click(screen.getByRole('button', { name: 'Ocean' }));
+  fireEvent.change(screen.getByRole('slider', { name: 'Glow' }), { target: { value: '80' } });
+  fireEvent.change(screen.getByLabelText('Second color'), { target: { value: '#112233' } });
+  const ocean = TITLE_PRESETS.find((p) => p.name === 'Ocean')!.colors;
+  expect(seen).toHaveBeenLastCalledWith({ ...DEFAULT_TITLE_LOOK, glow: 80, colors: [ocean[0], '#112233', ocean[2], ocean[3]] });
+  expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+
+  await userEvent.click(screen.getByRole('switch', { name: /Light effects/ }));
+  expect(screen.queryByRole('slider')).toBeNull();
+  await userEvent.click(back()!);
+  expect(seen).toHaveBeenLastCalledWith(DEFAULT_TITLE_LOOK);
+  expect(screen.getAllByRole('slider')).toHaveLength(5);
 });
 
 it('blurs evenly to all sides and loses no light', () => {

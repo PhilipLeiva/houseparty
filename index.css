@@ -396,3 +396,23 @@ details[open]::details-content {
     transform: translateY(6px);
   }
 }
+
+/* A color field as a round dot, without the frame browsers draw inside it. */
+.color-dot {
+  appearance: none;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+}
+
+.color-dot::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-dot::-webkit-color-swatch {
+  border: 0;
+}
+
+.color-dot::-moz-color-swatch {
+  border: 0;
+}

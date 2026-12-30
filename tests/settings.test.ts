@@ -11,6 +11,7 @@ import {
   type KeyValueStore,
   type Settings,
 } from '../lib/settings';
+import { DEFAULT_TITLE_LOOK, isDefaultLook, presetOf, readTitleLook, TITLE_PRESETS } from '../lib/titleLook';
 import { cleanUrl } from '../plugins/download/lib/args';
 import type { OS } from '../plugins/download/lib/constants';
 import { HISTORY_LIMIT, addEntry, parseHistory, type HistoryEntry } from '../plugins/download/lib/history';
@@ -31,7 +32,7 @@ const store = (init: Record<string, string> = {}): KeyValueStore & { data: Map<s
 const old = (value: unknown, more = {}) => store({ [OLD_STORAGE_KEY]: JSON.stringify(value), ...more });
 /** What the download plugin makes of its part. */
 const download = (s: Settings, os: OS = 'mac') => readSettings(s.plugins.download, os);
-const app = { theme: 'system', keepUploads: true, hideLrc: false };
+const app = { theme: 'system', keepUploads: true, hideLrc: false, title: DEFAULT_TITLE_LOOK };
 
 describe('loading what was stored', () => {
   it('falls back to defaults for empty or corrupt storage', () => {
@@ -74,7 +75,7 @@ describe('settings from before the parts', () => {
     const local = old({ version: 2, os: 'windows', terminal: 'wsl', config, profiles });
     const before = local.data.get(OLD_STORAGE_KEY);
     const s = loadSettings(local);
-    expect(s.app).toEqual({ theme: 'dark', keepUploads: false, hideLrc: false });
+    expect(s.app).toEqual({ theme: 'dark', keepUploads: false, hideLrc: false, title: DEFAULT_TITLE_LOOK });
     const d = download(s);
     expect([d.os, d.terminal, d.config.url, d.config.keepHistory, d.config.videoQuality]).toEqual([
       'windows',
@@ -90,7 +91,7 @@ describe('settings from before the parts', () => {
   });
   it('are not read again once there are new ones', () => {
     const local = old({ version: 2, config: { theme: 'dark' } });
-    saveSettings({ ...loadSettings(local), app: { theme: 'vivid', keepUploads: true, hideLrc: false } }, local);
+    saveSettings({ ...loadSettings(local), app: { theme: 'vivid', keepUploads: true, hideLrc: false, title: DEFAULT_TITLE_LOOK } }, local);
     expect(loadSettings(local).app.theme).toBe('vivid');
   });
   it('can be older still: only the options, with the system beside them', () => {
@@ -182,19 +183,19 @@ describe('export and import', () => {
   const settings = (config: object, more: Partial<Settings> = {}): Settings => {
     const d = readSettings(undefined, 'linux');
     return {
-      app: { theme: 'system', keepUploads: true, hideLrc: false },
+      app: { theme: 'system', keepUploads: true, hideLrc: false, title: DEFAULT_TITLE_LOOK },
       plugins: { download: writeSettings({ ...d, config: { ...d.config, ...config } }) },
       ...more,
     };
   };
   it('round-trips the settings of the app and of every plugin, but never the URL', () => {
     const from = settings({ url: 'https://example.com/v', videoQuality: '720', rateLimit: '1M' });
-    from.app = { theme: 'dark', keepUploads: false, hideLrc: false };
+    from.app = { theme: 'dark', keepUploads: false, hideLrc: false, title: DEFAULT_TITLE_LOOK };
     from.plugins.other = { a: 1, local: { secret: 'here' } };
     const text = exportSettings(from);
     expect(text).not.toMatch(/example\.com|secret/);
     const imported = importSettings(text, settings({ url: 'https://keep.me/' }, {}));
-    expect(imported.app).toEqual({ theme: 'dark', keepUploads: false, hideLrc: false });
+    expect(imported.app).toEqual({ theme: 'dark', keepUploads: false, hideLrc: false, title: DEFAULT_TITLE_LOOK });
     expect(imported.plugins.other).toEqual({ a: 1 });
     const { config } = download(imported);
     expect([config.videoQuality, config.rateLimit, config.url]).toEqual(['720', '1M', 'https://keep.me/']);
@@ -233,5 +234,48 @@ describe('history', () => {
     expect(list).toHaveLength(HISTORY_LIMIT);
     expect(parseHistory('{bad')).toEqual([]);
     expect(parseHistory(JSON.stringify([{ at: 1 }, e('ok')]))).toEqual([e('ok')]);
+  });
+});
+
+describe('the look of the title', () => {
+  it('takes only what it knows and keeps numbers in range', () => {
+    for (const raw of [undefined, null, 5, 'x', [], {}]) expect(isDefaultLook(readTitleLook(raw))).toBe(true);
+    const look = readTitleLook({
+      light: false,
+      pointer: 'no',
+      colors: ['#FFffFF', '#000000', '#123456', '#abcdef'],
+      speed: 900,
+      glow: -3,
+      depth: NaN,
+      shimmer: 12.4,
+      evil: 1,
+    });
+    expect(look).toEqual({
+      light: false,
+      pointer: true,
+      colors: ['#ffffff', '#000000', '#123456', '#abcdef'],
+      speed: 100,
+      glow: 0,
+      depth: 50,
+      shimmer: 12,
+      clear: 50,
+    });
+    expect(isDefaultLook(look)).toBe(false);
+  });
+  it('refuses colors that are not four plain ones', () => {
+    for (const colors of [['#fff', '#fff', '#fff', '#fff'], ['#ffffff'], ['red', 'url(x)', '#000000', '#000000'], 'x'])
+      expect(readTitleLook({ colors }).colors).toEqual(DEFAULT_TITLE_LOOK.colors);
+  });
+  it('knows its presets, and they survive being stored', () => {
+    for (const { name, colors } of TITLE_PRESETS) expect(presetOf(readTitleLook({ colors }).colors)).toBe(name);
+    expect(presetOf(['#ffffff', '#ffffff', '#ffffff', '#ffffff'])).toBeUndefined();
+  });
+  it('is stored, exported and imported with the other settings', () => {
+    const local = store();
+    const title = { ...DEFAULT_TITLE_LOOK, glow: 80, colors: TITLE_PRESETS[2].colors };
+    const settings: Settings = { app: { ...app, theme: 'dark', title }, plugins: {} };
+    saveSettings(settings, local);
+    expect(loadSettings(local).app.title).toEqual(title);
+    expect(importSettings(exportSettings(settings), loadSettings(store())).app.title).toEqual(title);
   });
 });
