@@ -100,9 +100,32 @@ The limits of the sound hold: not after Stop, not after more than 10 minutes, no
 
 ## Outside the code
 
-- **Cloudflare.** Its terms ask for a paid service to send video through its CDN on plans other than Enterprise, and it may limit or redirect who does not. The listen link goes through a tunnel to it, so video there puts the link of the sound at risk as well. #230 decides, before the page is built. Choices: video at home only (recommended to start with), a direct address that bypasses the proxy, or a paid service that then holds the video. Whether a tunnel counts as the CDN has to be read in the current terms.
+- **Cloudflare.** No video through the tunnel: its rules cover tunnels with a public address too. See [Reaching people away from home](#reaching-people-away-from-home); #230 decides before the page is built.
 - **Upload.** 10 viewers at 2.5 Mbit/s need 25 Mbit/s of upload; the sound needs 1.3. Video gets its own limit of viewers.
 - **Licences.** Showing films or music videos to others needs other permissions than playing music. [POSITIONING.md](POSITIONING.md#live-stream-of-your-own-playlists) and the notice on the Party tab speak of audio only and have to be extended (#237); the question goes to the lawyer with #118.
+
+## Reaching people away from home
+
+For #230. Read 2026-12-30; this is a reading of the texts, not legal advice.
+
+What Cloudflare says:
+
+- **Video needs a paid service** (Developer Platform, Images and Stream are the examples) on every plan but Enterprise. It may disable or limit the CDN for who does not use one, or is suspected of it, and makes "reasonable efforts" to give notice. [Terms for application services](https://www.cloudflare.com/service-specific-terms-application-services/), 2026-12-14.
+- **A tunnel with a public address counts.** Its traffic falls under the same rule on Free, Pro and Business. Private network routes do not. [Delivering videos](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/), 2026-08-25. No text says that turning the cache off changes this.
+- **Sound is named as well.** The same rule covers "a disproportionate percentage" of audio files, without a number. A host name that serves a radio is mostly sound, so today's listen link already carries some risk, whatever happens with video.
+- **The whole account can be hit.** The agreement lets Cloudflare suspend or end an account at any time, so other sites on it are exposed too. A new version applies from [2027-01-15](https://www.cloudflare.com/terms-update/); it keeps this.
+
+| Choice | Cost | Good | Bad |
+|---|---|---|---|
+| A. At home only | None | No terms, no upload, nothing to run | Nobody away from home sees the picture |
+| B. Direct address, past the proxy | None | The way out the policy page itself names; pieces stay ours | Shows the home address, needs an open port, a certificate and upload for every viewer |
+| C. Pieces in R2 (Cloudflare's storage) | About nothing: free up to some 270 hours of show a month in one quality, then $4.50 per million writes | One upload for all viewers; our own numbering and restart stay | Videos lie on Cloudflare; needs a domain there (the `r2.dev` address is limited and only for tests); takedowns hit the account |
+| D. Cloudflare Stream | $5 a month per 1,000 minutes kept, $1 per 1,000 minutes watched (10 people for 3 hours: $1.80) | The product meant for this; makes the qualities itself | What viewers see at a restart is no longer ours; recordings have to be deleted; same takedowns |
+| E. Private network (such as Tailscale) | None for a few people | Outside the rule | Every guest installs an app. Tailscale's public Funnel has limits it does not state |
+
+- R2 sum: one piece and one playlist every 2 s are 3,600 writes an hour, and 1 million a month are free ([prices](https://developers.cloudflare.com/r2/pricing/)). [Stream prices](https://developers.cloudflare.com/stream/pricing/).
+- C is allowed by the terms as read: R2 is part of the Developer Platform. The policy page itself recommends only Stream, so ask support before relying on it.
+- **Recommended: A now, C later if people away from home ask for it.** The server writes its own pieces and playlist, so C adds an upload step and changes nothing else. Until then the page away from home gives the sound and says that the picture is for the home network.
 
 ## The Library player
 

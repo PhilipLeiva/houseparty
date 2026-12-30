@@ -263,7 +263,7 @@ Planned 2026-12-30, asked for by the owner: a live show that can be watched, and
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 229 | Live video: prove the design with a prototype | M | opus | First. One hour with real files and a kill, outside the app. Decides between the picture following the sound and the fallback, the kind of pieces, and hls.js or not. |
-| 230 | Live video: decide how it reaches people away from home | S | opus | Owner's decision, before #235. Cloudflare's terms restrict video on its CDN, which could put the sound's link at risk too. Recommended: at home only to start with. |
+| 230 | Live video: decide how it reaches people away from home | S | opus | Owner's decision, before #235. Terms read 2026-12-30: video through the tunnel is not allowed on Free, Pro or Business, and mostly-audio use is named too. Five choices in [VIDEO.md](VIDEO.md#reaching-people-away-from-home). Recommended: at home only now, R2 later. |
 | 231 | Live video: the engine | L | opus | Needs #229. A second ffmpeg for the picture, paced by the sound sent, one video encoder for the show, pieces in `/data/live`. The sound path stays as it is. |
 | 232 | Live video: go on after a restart of the app | M | opus | Needs #231 and #239. Same file, same place, numbering goes on, and viewers do not press play again. Same limits as the sound (#110). |
 | 233 | Live video: survive failures without touching the sound | M | opus | Needs #231 and #239. Hung files, a lost encoder, a slow computer, a full disk. In the end video gives way to sound only. |
