@@ -42,15 +42,14 @@ export const RenamePlaylist: React.FC<{ playlist: Playlist; store: PlaylistStore
 
 interface DeleteProps {
   playlist: Playlist;
-  onAir?: boolean;
   onDelete: (change: Change) => void;
   onKeep: () => void;
 }
 
 /** Asks before a playlist is deleted. */
-export const DeletePlaylist: React.FC<DeleteProps> = ({ playlist, onAir, onDelete, onKeep }) => (
+export const DeletePlaylist: React.FC<DeleteProps> = ({ playlist, onDelete, onKeep }) => (
   <div className="panel-swap flex flex-wrap items-center gap-2 px-1 pt-2 pb-1 text-xs text-slate-300">
-    <span>Delete this playlist? The files stay{onAir && ', and the show goes on until you stop it'}.</span>
+    <span>Delete this playlist? The files stay.</span>
     <button type="button" onClick={() => onDelete(deletePlaylist(playlist.id))} className={button('danger')}>
       Delete
     </button>

@@ -1,123 +1,121 @@
 import React, { useState } from 'react';
-import { HiScale, HiSignal } from 'react-icons/hi2';
+import { HiAdjustmentsHorizontal, HiChatBubbleLeftRight, HiQueueList } from 'react-icons/hi2';
+import type { PartyRoom } from '../hooks/useParty';
 import type { Station } from '../hooks/useStation';
-import { CROSSFADES } from '../lib/party';
+import type { PlaylistAddon } from '../lib/pagePlugin';
 import type { Playlist } from '../lib/playlists';
 import InviteListeners from './InviteListeners';
+import ListenerRoom from './ListenerRoom';
 import OnAir from './OnAir';
-import PlannedStart from './PlannedStart';
 import Segmented from './Segmented';
-import { button, CARD, FIELD } from './ui';
+import ShowQueue from './ShowQueue';
+import ShowSettings from './ShowSettings';
+import SongRequests from './SongRequests';
+import StartShow from './StartShow';
+import { CARD } from './ui';
 
-/** Shown where a show is started or planned. The reasons are in docs/POSITIONING.md. */
-const LicenceNotice: React.FC = () => (
-  <div
-    role="note"
-    aria-label="Music licences"
-    className="flex items-start gap-3 border-t border-white/10 px-5 sm:px-8 py-4 text-xs text-slate-400"
-  >
-    <HiScale aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0 text-amber-300" />
-    <p>
-      <strong className="font-semibold text-slate-200">You are the broadcaster, so music licences are up to you.</strong> Playing music to
-      other people can need a licence, even through a private link, and Housecast does not include one. Only broadcast what you have the
-      right to share, send the link only to people you invite, and do not post or list it publicly.
-    </p>
-  </div>
-);
+type Pane = 'music' | 'listeners' | 'setup';
 
-/** Pick a playlist and go live; the commonest start, so it is the main button when nothing is on. */
-const GoLive: React.FC<{ playlists: Playlist[]; send: Station['send'] }> = ({ playlists, send }) => {
-  const playable = playlists.filter((p) => p.items.length > 0);
-  const [chosen, setChosen] = useState('');
-  const playlistId = playable.some((p) => p.id === chosen) ? chosen : (playable[0]?.id ?? '');
-  if (!playable.length) return <p className="mt-6 text-sm text-slate-400">Make a playlist below and add songs to it, then go live here.</p>;
-  return (
-    <form
-      className="mx-auto mt-6 flex max-w-md flex-col gap-3 sm:flex-row"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send({ action: 'start', playlistId });
-      }}
-    >
-      <select
-        aria-label="Playlist to play"
-        value={playlistId}
-        onChange={(e) => setChosen(e.target.value)}
-        className={`${FIELD} min-w-0 flex-1 px-4 py-3 text-base`}
-      >
-        {playable.map((p) => (
-          <option key={p.id} value={p.id} className="bg-slate-900">
-            {p.name}
-          </option>
-        ))}
-      </select>
-      <button type="submit" className={button('primary', 'lg')}>
-        <HiSignal aria-hidden="true" className="w-5 h-5" /> Go live
-      </button>
-    </form>
-  );
+/** The part of a show in view below 1024 px. `chat` counts what came in while the chat was out of view. */
+const usePane = (room: PartyRoom['status']) => {
+  const [pane, setPane] = useState<Pane>('music');
+  const said = room?.messages.filter((m) => m.kind === 'person') ?? [];
+  const last = Math.max(0, ...said.map((m) => m.id));
+  const [seen, setSeen] = useState<number>();
+  // What was there on opening the page is not new, and neither is what is being looked at. The numbers start again with the server.
+  if (room && seen !== last && (seen === undefined || pane === 'listeners' || last < seen)) setSeen(last);
+  return { pane, setPane, chat: seen === undefined ? 0 : said.filter((m) => m.id > seen).length };
 };
 
-const FADES = CROSSFADES.map((s) => ({ value: String(s), label: s ? `${s} s` : 'Off', name: s ? `${s} s of crossfade` : 'Off' }));
+interface Props {
+  station: Station;
+  room: PartyRoom;
+  playlists: Playlist[];
+  addon?: PlaylistAddon;
+  /** To the playlists in the Library, with one open or none. */
+  onPlaylists: (id?: string) => void;
+}
 
-/** The live stream: what is on, how to start it, and the link to give listeners. */
-const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ station, playlists }) => {
+/** The live radio: the stage (what is on, or how to start), then the music and the listeners, then what is set once. */
+const LiveStation: React.FC<Props> = ({ station, room, playlists, addon, onPlaylists }) => {
   const { status, error, send } = station;
+  const { pane, setPane, chat } = usePane(room.status);
   if (!status) return null;
   const origin = status.publicUrl ?? `${window.location.protocol}//${window.location.hostname}:${status.port}`;
+  const link = `${origin}${status.pagePath}`;
   const problem = error || (status.health?.state === 'down' ? '' : status.error); // the health line says it already
+  const { live } = status;
+  const requests = room.status?.requests ?? [];
+  const waiting = requests.filter((r) => r.state === 'waiting').length;
+  // Off air there may be people waiting for the start, or the chat of the show before.
+  const somebody = room.status && room.status.people.length + room.status.guests + room.status.messages.length > 0;
+  /** On a small screen one part at a time while live; side by side, or off air, all of them. */
+  const only = (part: Pane) => (live && pane !== part ? 'max-lg:hidden' : '');
 
   return (
-    <section aria-label="Live stream" className={`overflow-hidden ${CARD}`}>
-      {status.live ? (
-        <OnAir status={status} playlists={playlists} problem={problem} send={send} />
+    <div className="space-y-6">
+      {live ? (
+        <OnAir status={status} problem={problem} send={send} />
       ) : (
-        <div className="px-5 sm:px-8 py-8 sm:py-10 text-center">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-            <HiSignal aria-hidden="true" className="w-4 h-4" />
-            Off air
-          </p>
-          <h3 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-white">Start a show</h3>
-          <p className="mt-2 text-sm text-slate-400">Everyone with the link hears the playlist, on repeat until you stop it.</p>
-          <GoLive playlists={playlists} send={send} />
-          <div className="mt-4">
-            <PlannedStart planned={status.planned} playlists={playlists} send={send} />
-          </div>
-          {problem && (
-            <p role="alert" className="mx-auto mt-4 max-w-md text-sm text-red-400">
-              {problem}
-            </p>
+        <StartShow status={status} playlists={playlists} problem={problem} send={send} addon={addon} onPlaylists={() => onPlaylists()} />
+      )}
+
+      {live && (
+        <div className="lg:hidden">
+          <Segmented
+            size="lg"
+            label="Part of the show"
+            options={[
+              {
+                value: 'music',
+                label: 'Music',
+                badge: waiting,
+                icon: <HiQueueList aria-hidden="true" className="w-4 h-4 max-sm:hidden" />,
+              },
+              {
+                value: 'listeners',
+                label: 'Chat',
+                badge: chat,
+                icon: <HiChatBubbleLeftRight aria-hidden="true" className="w-4 h-4 max-sm:hidden" />,
+              },
+              { value: 'setup', label: 'Setup', icon: <HiAdjustmentsHorizontal aria-hidden="true" className="w-4 h-4 max-sm:hidden" /> },
+            ]}
+            value={pane}
+            onChange={setPane}
+          />
+        </div>
+      )}
+
+      {(live || requests.length > 0 || somebody) && (
+        <div
+          className={`grid gap-6 ${live || (requests.length > 0 && somebody) ? 'lg:grid-cols-2' : ''} ${only('music') && only('listeners')}`}
+        >
+          {(live || requests.length > 0) && (
+            <div className={`min-w-0 overflow-hidden ${CARD} text-left divide-y divide-white/10 ${only('music')}`}>
+              <SongRequests room={room} live={live} onAir={live ? status.item : ''} />
+              {live && <ShowQueue status={status} playlists={playlists} send={send} addon={addon} onEdit={onPlaylists} />}
+            </div>
+          )}
+          {(live || somebody) && (
+            <div className={`min-w-0 ${only('listeners')}`}>
+              <ListenerRoom room={room} link={link} />
+            </div>
           )}
         </div>
       )}
 
-      <div className="flex flex-col gap-3 border-t border-white/10 px-5 sm:px-8 py-4 sm:flex-row sm:items-center sm:gap-6">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-slate-200">Crossfade</p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            {status.crossfade ? 'Each track blends into the next. Skip fades quickly.' : 'Tracks play one after the other, as they are.'}
-          </p>
-        </div>
-        <div className="sm:w-64 sm:shrink-0">
-          <Segmented
-            label="Crossfade"
-            options={FADES}
-            value={String(status.crossfade)}
-            onChange={(seconds) => void send({ action: 'crossfade', seconds: Number(seconds) })}
-          />
-        </div>
+      <div className={`grid items-start gap-6 lg:grid-cols-2 ${only('setup')}`}>
+        <InviteListeners
+          link={link}
+          audio={`${origin}${status.path}`}
+          isPublic={Boolean(status.publicUrl)}
+          live={live}
+          listeners={status.listeners}
+          onNewLink={() => void send({ action: 'newLink' })}
+        />
+        <ShowSettings status={status} playlists={playlists} send={send} room={room} />
       </div>
-
-      <InviteListeners
-        link={`${origin}${status.pagePath}`}
-        audio={`${origin}${status.path}`}
-        isPublic={Boolean(status.publicUrl)}
-        live={status.live}
-        listeners={status.listeners}
-        onNewLink={() => void send({ action: 'newLink' })}
-      />
-      <LicenceNotice />
-    </section>
+    </div>
   );
 };
 

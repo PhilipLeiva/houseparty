@@ -15,10 +15,7 @@ const Help = () => (
   <div className="space-y-6">
     <Group title="How it works">
       <div className={`${CELL} space-y-2 text-sm text-slate-300`}>
-        <p>
-          A smart playlist fills itself from rules. Make one with New smart playlist: under New playlist in the Library, or under Playlists
-          on the Party tab.
-        </p>
+        <p>A smart playlist fills itself from rules. Make one with New smart playlist, under New playlist in the Library.</p>
         <p>
           It changes when your library or tags change, so you cannot add, remove or reorder by hand. Make ordinary keeps the files and drops
           the rules. Play, Go live and Export work as with any playlist.

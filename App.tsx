@@ -159,8 +159,11 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               <PartyView
                 health={health}
                 reloadHealth={reloadHealth}
-                player={player}
-                onLibrary={() => show('library')}
+                onLibrary={(place) => {
+                  show('library');
+                  if (place) setLibraryPlace(place);
+                  window.scrollTo({ top: 0 });
+                }}
                 active={view === 'party'}
                 plugins={plugins}
               />

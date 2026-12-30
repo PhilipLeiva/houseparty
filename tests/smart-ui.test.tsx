@@ -94,24 +94,30 @@ const open = async (tab: string) => {
   await screen.findByText('Container connected');
   await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: tab }));
 };
+const openPlaylists = async () => {
+  await open('Library');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Playlists' }));
+};
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
-describe('smart playlists on the Party tab', () => {
+describe('smart playlists in the Library', () => {
   it('are marked, say their rules, and offer no changes of their files', async () => {
-    await open('Party');
+    await openPlaylists();
     await screen.findByRole('img', { name: 'Smart playlist' }, { timeout: 3000 });
-    await userEvent.click(button(/^Smart playlist ?Jazz mix/));
+    await userEvent.click(button(/^Open Jazz mix, Smart playlist/));
     expect(button('Edit rules')).toBeTruthy();
     expect(button('Shuffle again')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add tracks' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Remove a from/ })).toBeNull();
     // The ordinary one beside it is as it was.
-    await userEvent.click(button(/^Mine/));
+    await userEvent.click(button('All playlists'));
+    await userEvent.click(button(/^Open Mine/));
     expect(button('Add tracks')).toBeTruthy();
   });
 
   it('are made with a form that says what the rules find', async () => {
-    await open('Party');
+    await openPlaylists();
+    await userEvent.click(await screen.findByRole('button', { name: 'New playlist' }));
     await userEvent.click(await screen.findByRole('button', { name: 'New smart playlist' }, { timeout: 3000 }));
     await userEvent.type(screen.getByLabelText('Rule 1: value'), 'Soul');
     expect(await screen.findByText('2 files match')).toBeTruthy();
@@ -126,9 +132,9 @@ describe('smart playlists on the Party tab', () => {
   });
 
   it('can be made ordinary, after asking', async () => {
-    await open('Party');
+    await openPlaylists();
     await screen.findByRole('img', { name: 'Smart playlist' }, { timeout: 3000 });
-    await userEvent.click(button(/^Smart playlist ?Jazz mix/));
+    await userEvent.click(button(/^Open Jazz mix, Smart playlist/));
     await userEvent.click(button('Make ordinary'));
     expect(posted.some((p) => p.op === 'release')).toBe(false);
     await userEvent.click(within(screen.getByText(/The rules are deleted/).parentElement!).getByRole('button', { name: 'Make ordinary' }));

@@ -6,7 +6,8 @@ import type { FilledPlaylist, PlaylistAddon } from '../lib/pagePlugin';
 import { createPlaylist, type Playlist } from '../lib/playlists';
 import { matchesSearch, searchNote } from '../lib/search';
 import { DeletePlaylist, exportPlaylist, ImportPlaylist, RenamePlaylist } from './PlaylistActions';
-import PlaylistCover from './PlaylistCover';
+import { trackCount } from './PlaylistChoice';
+import PlaylistCover, { FilledMark } from './PlaylistCover';
 import PlaylistNameForm from './PlaylistNameForm';
 import { newId } from './PlaylistPicker';
 import PlaylistTracks from './PlaylistTracks';
@@ -15,14 +16,6 @@ import { button, CARD, CARD_TITLE, ICON_BUTTON } from './ui';
 
 /** With more playlists than this there is a search. */
 const SEARCH_FROM = 8;
-
-const count = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'track' : 'tracks'}`;
-
-const Mark: React.FC<{ filled: FilledPlaylist }> = ({ filled }) => (
-  <span role="img" aria-label={filled.kind} title={filled.kind} className="shrink-0 text-emerald-300">
-    <filled.Icon aria-hidden="true" className="w-4 h-4" />
-  </span>
-);
 
 interface CardProps extends PlaylistFiles {
   playlist: Playlist;
@@ -44,19 +37,19 @@ const PlaylistCard: React.FC<CardProps> = ({ playlist, filled, returned, onOpen,
       <button
         ref={ref}
         type="button"
-        aria-label={`Open ${name}, ${filled ? `${filled.kind}, ` : ''}${count(items.length)}`}
+        aria-label={`Open ${name}, ${filled ? `${filled.kind}, ` : ''}${trackCount(items.length)}`}
         title={name}
         onClick={onOpen}
         className="block w-full rounded-2xl text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
       >
         <PlaylistCover items={given.local ? [] : items} className="w-full transition group-hover:brightness-110" />
         <span className="mt-2 flex items-center gap-1.5 px-1 text-sm font-medium text-slate-100">
-          {filled && <Mark filled={filled} />}
+          {filled && <FilledMark filled={filled} />}
           <span dir="auto" className="min-w-0 truncate">
             {name}
           </span>
         </span>
-        <span className="block truncate px-1 text-xs text-slate-400">{count(items.length)}</span>
+        <span className="block truncate px-1 text-xs text-slate-400">{trackCount(items.length)}</span>
       </button>
       {playing.length > 0 && (
         // The square of the cover, so that the button sits in its corner whatever the text below; only the button takes a press.
@@ -111,8 +104,8 @@ const PlaylistPage: React.FC<PageProps> = ({ playlist, filled, fresh, onBack, ..
             {name}
           </h3>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-400">
-            {filled && <Mark filled={filled} />}
-            <span>{count(items.length)}</span>
+            {filled && <FilledMark filled={filled} />}
+            <span>{trackCount(items.length)}</span>
             {filled?.notice && <span className="text-amber-300">{filled.notice}</span>}
           </p>
           {filled && (

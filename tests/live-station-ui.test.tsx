@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COPY_FEEDBACK_MS } from '../components/CopyButton';
 import LiveStation from '../components/LiveStation';
+import type { PartyRoom } from '../hooks/useParty';
 import type { Station } from '../hooks/useStation';
+import type { PartyStatus } from '../lib/party';
+import type { Playlist } from '../lib/playlists';
 import type { StreamHealth } from '../lib/runner';
 
 const station: Station = {
@@ -18,6 +21,13 @@ const station: Station = {
   error: '',
   send: vi.fn(),
 };
+
+/** Without the room's data: the parts of the listeners are in listener-room.test.tsx. */
+const noRoom: PartyRoom = { status: null, error: '', send: vi.fn() };
+const onPlaylists = vi.fn();
+const Radio = (given: { station: Station; playlists: Playlist[]; room?: PartyRoom }) => (
+  <LiveStation room={noRoom} onPlaylists={onPlaylists} {...given} />
+);
 
 const stubClipboard = (writeText?: (text: string) => Promise<void>) =>
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: writeText && { writeText } });
@@ -43,14 +53,14 @@ const said = () =>
 describe('crossfade', () => {
   it('is off at first, and one press sets it, on air or not', async () => {
     const status = { ...station.status!, crossfade: 0 };
-    const view = render(<LiveStation station={{ ...station, status }} playlists={[]} />);
+    const view = render(<Radio station={{ ...station, status }} playlists={[]} />);
     const off = screen.getByRole('radio', { name: 'Off' }) as HTMLInputElement;
     expect(off.checked).toBe(true);
     await act(async () => {
       fireEvent.click(screen.getByRole('radio', { name: '6 s of crossfade' }));
     });
     expect(station.send).toHaveBeenCalledWith({ action: 'crossfade', seconds: 6 });
-    view.rerender(<LiveStation station={{ ...station, status: { ...status, live: true, crossfade: 6 } }} playlists={[]} />);
+    view.rerender(<Radio station={{ ...station, status: { ...status, live: true, crossfade: 6 } }} playlists={[]} />);
     expect((screen.getByRole('radio', { name: '6 s of crossfade' }) as HTMLInputElement).checked).toBe(true);
   });
 });
@@ -58,7 +68,7 @@ describe('crossfade', () => {
 describe('stream health', () => {
   const show = (health: StreamHealth) => {
     const status = { ...station.status!, live: true, name: 'Mix', title: 'Song', health };
-    render(<LiveStation station={{ ...station, status }} playlists={[]} />);
+    render(<Radio station={{ ...station, status }} playlists={[]} />);
   };
   const levels = [
     { name: 'High', listeners: 2 },
@@ -92,7 +102,7 @@ describe('stream health', () => {
 describe('licence notice', () => {
   it.each([false, true])('tells the host that licences are theirs and the link is for invited people (live: %s)', (live) => {
     const status = { ...station.status!, live, name: 'Mix', title: 'Song' };
-    render(<LiveStation station={{ ...station, status }} playlists={[]} />);
+    render(<Radio station={{ ...station, status }} playlists={[]} />);
     const notice = screen.getByRole('note', { name: /music licences/i }).textContent;
     expect(notice).toMatch(/licences are up to you/);
     expect(notice).toMatch(/only to people you invite/);
@@ -102,7 +112,7 @@ describe('licence notice', () => {
 
 describe('listen link', () => {
   it('opens the listener page in a new tab', () => {
-    render(<LiveStation station={station} playlists={[]} />);
+    render(<Radio station={station} playlists={[]} />);
     const link = screen.getByRole('link', { name: /open listener page/i });
     expect(link.getAttribute('href')).toBe('https://radio.example.com/listen/abc/');
     expect(link.getAttribute('target')).toBe('_blank');
@@ -112,7 +122,7 @@ describe('listen link', () => {
   it('confirms the copy on the button that was pressed, then goes back', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     stubClipboard(writeText);
-    render(<LiveStation station={station} playlists={[]} />);
+    render(<Radio station={station} playlists={[]} />);
     await click(/^copy link$/i);
     expect(writeText).toHaveBeenCalledWith('https://radio.example.com/listen/abc/');
     expect(said()).toBe('Listen link copied');
@@ -125,7 +135,7 @@ describe('listen link', () => {
 
   it('says when nothing was copied, as on a plain http address with no clipboard', async () => {
     stubClipboard();
-    render(<LiveStation station={station} playlists={[]} />);
+    render(<Radio station={station} playlists={[]} />);
     fireEvent.click(screen.getByText('Link options'));
     await click(/copy audio link/i);
     expect(said()).toMatch(/could not copy/i);
@@ -135,7 +145,7 @@ describe('listen link', () => {
   it('asks before it makes a new link, then points at the new one', async () => {
     const send = vi.fn();
     const status = { ...station.status!, live: true, name: 'Mix', title: 'Song', listeners: 3 };
-    const view = render(<LiveStation station={{ ...station, status, send }} playlists={[]} />);
+    const view = render(<Radio station={{ ...station, status, send }} playlists={[]} />);
     fireEvent.click(screen.getByText('Link options'));
     await click(/^new link$/i);
     expect(send).not.toHaveBeenCalled();
@@ -147,7 +157,7 @@ describe('listen link', () => {
     await click(/^make a new link$/i);
     expect(send).toHaveBeenCalledWith({ action: 'newLink' });
     expect(screen.queryByText(/This is the new link/)).toBeNull(); // not before there is one
-    view.rerender(<LiveStation station={{ ...station, status: { ...status, pagePath: '/listen/new/' }, send }} playlists={[]} />);
+    view.rerender(<Radio station={{ ...station, status: { ...status, pagePath: '/listen/new/' }, send }} playlists={[]} />);
     expect(screen.getByText(/This is the new link/)).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Confirm a new link' })).toBeNull();
     const field = screen.getByRole('textbox', { name: 'Listen link' }) as HTMLInputElement;
@@ -155,14 +165,14 @@ describe('listen link', () => {
   });
 
   it('offers the share sheet where the browser has one, and says when the link works on this computer only', async () => {
-    const view = render(<LiveStation station={station} playlists={[]} />);
+    const view = render(<Radio station={station} playlists={[]} />);
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
     expect(screen.queryByText(/this computer only/)).toBeNull();
     view.unmount();
     const share = vi.fn(() => Promise.reject(new Error('closed')));
     Object.defineProperty(navigator, 'share', { configurable: true, value: share });
     try {
-      render(<LiveStation station={{ ...station, status: { ...station.status!, publicUrl: null } }} playlists={[]} />);
+      render(<Radio station={{ ...station, status: { ...station.status!, publicUrl: null } }} playlists={[]} />);
       await click(/^share$/i);
       expect(share).toHaveBeenCalledWith({ url: expect.stringMatching(/:8002\/listen\/abc\/$/) });
       expect(screen.getByText(/this computer only/)).toBeTruthy();
@@ -181,35 +191,55 @@ describe('going live', () => {
 
   it('starts the chosen playlist from one button, offering only playlists with songs', async () => {
     const send = vi.fn();
-    render(<LiveStation station={{ ...station, send }} playlists={playlists} />);
-    const picker = screen.getByRole('combobox', { name: 'Playlist to play' }) as HTMLSelectElement;
-    expect([...picker.options].map((o) => o.textContent)).toEqual(['Evening', 'Road trip']);
-    fireEvent.change(picker, { target: { value: 'b' } });
-    await click(/^go live$/i);
+    render(<Radio station={{ ...station, send }} playlists={playlists} />);
+    const picker = screen.getByRole('radiogroup', { name: 'Playlist to play' });
+    expect(within(picker).getAllByRole('radio')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Go live with Evening' })).toBeTruthy();
+    fireEvent.click(within(picker).getByRole('radio', { name: /Road trip/ }));
+    await click(/^go live with road trip$/i);
     expect(send).toHaveBeenCalledWith({ action: 'start', playlistId: 'b' });
   });
 
-  it('says what to do first when no playlist has songs', () => {
-    render(<LiveStation station={station} playlists={[playlists[0]]} />);
-    expect(screen.queryByRole('button', { name: /^go live$/i })).toBeNull();
-    expect(screen.getByText(/Make a playlist below/)).toBeTruthy();
+  it('plans a start with the playlist that is picked', async () => {
+    const send = vi.fn();
+    render(<Radio station={{ ...station, send }} playlists={playlists} />);
+    fireEvent.click(screen.getByRole('radio', { name: /Road trip/ }));
+    await click(/plan a start time/i);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    await click(/^plan start$/i);
+    expect(send).toHaveBeenCalledWith({ action: 'schedule', playlistId: 'b', at: expect.any(Number) });
+  });
+
+  it('shows the first playlists, and all of them on request', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `${i}`, name: `List ${i}`, items: ['a.mp3'] }));
+    render(<Radio station={station} playlists={many} />);
+    expect(screen.getAllByRole('radio', { name: /^List/ })).toHaveLength(10);
+    await click(/^show all 12$/i);
+    expect(screen.getAllByRole('radio', { name: /^List/ })).toHaveLength(12);
+  });
+
+  it('leads to the playlists of the Library when none has songs', async () => {
+    render(<Radio station={station} playlists={[playlists[0]]} />);
+    expect(screen.queryByRole('button', { name: /^go live/i })).toBeNull();
+    await click(/^go to playlists$/i);
+    expect(onPlaylists).toHaveBeenCalled();
   });
 
   it('shows what is on air with Skip and Stop instead', () => {
     const status = { ...station.status!, live: true, name: 'Radio', title: 'Song', index: 0, count: 3, listeners: 2 };
-    render(<LiveStation station={{ ...station, status }} playlists={playlists} />);
+    render(<Radio station={{ ...station, status }} playlists={playlists} />);
     expect(screen.getByRole('heading', { name: 'Song' })).toBeTruthy();
     expect(screen.getByText('1 of 3')).toBeTruthy(); // without the name "Radio", which says nothing
     expect(screen.getByText('2 listening')).toBeTruthy();
     expect(screen.getByRole('button', { name: /stop stream/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^go live$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^go live/i })).toBeNull();
   });
 });
 
 describe('the track on air', () => {
   const next = [{ title: 'Later', artist: 'Bo', item: 'a/later song.mp3' }];
   const on = { ...station.status!, live: true, name: 'Mix', title: 'Song', artist: 'Ann', item: 'a/song.mp3', next };
-  const show = (part: object) => render(<LiveStation station={{ ...station, status: { ...on, ...part } }} playlists={[]} />);
+  const show = (part: object) => render(<Radio station={{ ...station, status: { ...on, ...part } }} playlists={[]} />);
   const bar = () => screen.getByRole('progressbar', { name: 'Time in the track' });
 
   it('shows its artist and cover, and what is next with a cover each', () => {
@@ -242,7 +272,7 @@ describe('choosing a track', () => {
 
   it('lists the tracks of the playlist on air, marks the one on and plays the one pressed', async () => {
     const send = vi.fn();
-    render(<LiveStation station={{ ...station, status, send }} playlists={playlists} />);
+    render(<Radio station={{ ...station, status, send }} playlists={playlists} />);
     expect(screen.queryByRole('list', { name: 'Tracks to play now' })).toBeNull();
     await click(/choose track/i);
     const first = screen.getByRole('button', { name: /first/ });
@@ -253,7 +283,67 @@ describe('choosing a track', () => {
   });
 
   it('is not offered off air, or when the playlist is gone', () => {
-    render(<LiveStation station={{ ...station, status }} playlists={[]} />);
+    render(<Radio station={{ ...station, status }} playlists={[]} />);
     expect(screen.queryByRole('button', { name: /choose track/i })).toBeNull();
+  });
+});
+
+describe('changing the show', () => {
+  const playlists = [
+    { id: 'p', name: 'Mix', items: ['a.mp3'] },
+    { id: 'q', name: 'Slow', items: ['b.mp3'] },
+  ];
+  const status = { ...station.status!, live: true, name: 'Mix', title: 'a', playlistId: 'p', item: 'a.mp3' };
+
+  it('changes the playlist only once another is picked and confirmed', async () => {
+    const send = vi.fn();
+    render(<Radio station={{ ...station, status, send }} playlists={playlists} />);
+    await click(/^change playlist$/i);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Pick another playlist' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: /Slow/ }));
+    expect(send).not.toHaveBeenCalled();
+    await click(/^change to slow$/i);
+    expect(send).toHaveBeenCalledWith({ action: 'start', playlistId: 'q' });
+    expect(screen.queryByRole('radiogroup', { name: 'Playlist to change to' })).toBeNull();
+  });
+
+  it('opens the playlist on air in the Library', async () => {
+    render(<Radio station={{ ...station, status }} playlists={playlists} />);
+    await click(/^edit the playlist on air$/i);
+    expect(onPlaylists).toHaveBeenLastCalledWith('p');
+  });
+});
+
+describe('the parts of a show on a small screen', () => {
+  const status = { ...station.status!, live: true, name: 'Mix', title: 'a', item: 'a.mp3' };
+  const message = (id: number, kind: 'person' | 'host') => ({ id, at: id, from: 'Ann', text: `m${id}`, kind });
+  const room = (messages: PartyStatus['messages']): PartyRoom => ({
+    status: {
+      people: ['Ann'],
+      guests: 1,
+      messages,
+      requests: [{ id: 9, at: 1, from: 'Ann', text: 'A song', state: 'waiting', item: 'b.mp3' }],
+      settings: { chat: true, requests: true, upNext: true, ratings: true },
+    },
+    error: '',
+    send: vi.fn(),
+  });
+  const show = (messages: PartyStatus['messages']) => <Radio station={{ ...station, status }} playlists={[]} room={room(messages)} />;
+
+  it('counts waiting requests, and the messages of listeners since the chat was last in view', () => {
+    const view = render(show([message(1, 'person')]));
+    expect(screen.getByRole('radio', { name: 'Music, 1 new' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Chat' })).toBeTruthy(); // what was there already is not new
+    view.rerender(show([message(1, 'person'), message(2, 'person'), message(3, 'host'), message(4, 'person')]));
+    fireEvent.click(screen.getByRole('radio', { name: 'Chat, 2 new' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Setup' }));
+    expect(screen.getByRole('radio', { name: 'Chat' })).toBeTruthy();
+  });
+
+  it('are all there off air while somebody waits, without the choice', () => {
+    render(<Radio station={station} playlists={[]} room={room([])} />);
+    expect(screen.queryByRole('radiogroup', { name: 'Part of the show' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'On the page now' }).textContent).toBe('Ann1 guest');
+    expect(screen.getByText(/Go live to play a request/)).toBeTruthy();
   });
 });

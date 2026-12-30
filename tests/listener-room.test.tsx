@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import ListenerRoom from '../components/ListenerRoom';
+import SongRequests from '../components/SongRequests';
 import type { PartyStatus, SongRequest } from '../lib/party';
 
 afterEach(cleanup);
@@ -16,14 +16,13 @@ const show = (requests: SongRequest[] = [], live = true, onAir = '') => {
     settings: { chat: false, requests: true, upNext: true, ratings: true },
   };
   const send = vi.fn(async () => true);
-  render(<ListenerRoom room={{ status, error: '', send }} live={live} onAir={onAir} />);
+  render(<SongRequests room={{ status, error: '', send }} live={live} onAir={onAir} />);
   return send;
 };
 
 it('lets the host play a requested track next, or decline it', () => {
   const send = show([asked]);
   expect(screen.getByRole('heading', { name: 'Requests 1' })).toBeTruthy();
-  expect(screen.getByLabelText(/Take song requests/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Play next' }));
   expect(send).toHaveBeenCalledWith({ action: 'approve', id: 7 });
   fireEvent.click(screen.getByRole('button', { name: 'Decline' }));

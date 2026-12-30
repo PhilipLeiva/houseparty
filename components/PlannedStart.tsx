@@ -7,8 +7,8 @@ interface Props {
   planned: StreamStatus['planned'];
   playlists: Playlist[];
   send: (command: StreamCommand) => Promise<void>;
-  /** Beside other things at the left, instead of in the middle of the card. */
-  start?: boolean;
+  /** The playlist chosen beside it. Left out: the form asks for one. */
+  playlistId?: string;
 }
 
 /** The value of a date and time field, which is in local time. */
@@ -17,15 +17,15 @@ const fieldValue = (ms: number) => {
   return new Date(ms - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 const HOUR = 3600_000;
+const ROW = 'flex flex-wrap items-center gap-2';
 
 /** Pick a playlist and a time; the listener page counts down and the stream starts itself. */
-const PlannedStart: React.FC<Props> = ({ planned, playlists, send, start }) => {
-  const row = `flex flex-wrap items-center gap-2 ${start ? '' : 'justify-center'}`;
+const PlannedStart: React.FC<Props> = ({ planned, playlists, send, playlistId: given }) => {
   const [open, setOpen] = useState(false);
   const [when, setWhen] = useState('');
   const [chosen, setChosen] = useState('');
   const playable = playlists.filter((p) => p.items.length > 0);
-  const playlistId = playable.some((p) => p.id === chosen) ? chosen : (playable[0]?.id ?? '');
+  const playlistId = given ?? (playable.some((p) => p.id === chosen) ? chosen : (playable[0]?.id ?? ''));
 
   if (planned) {
     const name = playlists.find((p) => p.id === planned.playlistId)?.name ?? 'a playlist that is gone';
@@ -37,9 +37,9 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send, start }) => {
       minute: '2-digit',
     });
     return (
-      <p className={`${row} text-sm text-slate-300`}>
+      <p className={`${ROW} text-sm text-slate-300`}>
         <span>
-          Starts by itself on {time} with {name}.
+          Starts by itself on {time} with <bdi>{name}</bdi>.
         </span>
         <button type="button" onClick={() => send({ action: 'unschedule' })} className={button('quiet')}>
           Cancel planned start
@@ -56,7 +56,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send, start }) => {
           setWhen(fieldValue(Math.ceil((Date.now() + HOUR / 2) / (HOUR / 2)) * (HOUR / 2)));
           setOpen(true);
         }}
-        className={`${button('quiet')} ${start ? '-ml-3 sm:ml-0 sm:-mr-3' : ''}`}
+        className={button(given ? 'quiet' : 'secondary', given ? 'md' : 'sm')}
       >
         Plan a start time
       </button>
@@ -64,25 +64,27 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send, start }) => {
   return (
     <form
       aria-label="Plan a start time"
-      className={row}
+      className={ROW}
       onSubmit={(e) => {
         e.preventDefault();
         setOpen(false);
         void send({ action: 'schedule', playlistId, at: new Date(when).getTime() });
       }}
     >
-      <select
-        aria-label="Playlist to start"
-        value={playlistId}
-        onChange={(e) => setChosen(e.target.value)}
-        className={`${FIELD} px-3 py-2 text-sm`}
-      >
-        {playable.map((p) => (
-          <option key={p.id} value={p.id} className="bg-slate-900">
-            {p.name}
-          </option>
-        ))}
-      </select>
+      {given === undefined && (
+        <select
+          aria-label="Playlist to start"
+          value={playlistId}
+          onChange={(e) => setChosen(e.target.value)}
+          className={`${FIELD} px-3 py-2 text-sm`}
+        >
+          {playable.map((p) => (
+            <option key={p.id} value={p.id} className="bg-slate-900">
+              {p.name}
+            </option>
+          ))}
+        </select>
+      )}
       <input
         type="datetime-local"
         aria-label="Start time"

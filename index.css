@@ -175,17 +175,6 @@ html:has(.player-full, .player-panel) {
   transition-duration: 0.12s;
 }
 
-/* Beside the player, the list takes as many rows as fit in the height left for it. */
-@media (width >= 64rem) {
-  .flow-room {
-    container-type: size;
-  }
-
-  .flow-room > .flow-list {
-    max-height: round(down, 100cqh, 4rem);
-  }
-}
-
 /* Drop-down lists are drawn by the browser; keep them dark like the fields. */
 select {
   color-scheme: dark;
@@ -389,34 +378,6 @@ details[open]::details-content {
 
 .ok-dot {
   background-color: #34d399;
-}
-
-/* The big round button of the live card, with the time of the track as a ring around it, like the play button listeners have. */
-.ring-button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  color: #fff;
-  cursor: pointer;
-  background: linear-gradient(135deg, var(--cover-a1), var(--cover-a2));
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--cover-a1) 40%, transparent);
-  transition: transform 0.15s;
-}
-
-.ring-button:hover {
-  transform: scale(1.05);
-}
-
-.ring-button:active {
-  transform: scale(0.96);
-}
-
-.ring-button:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 11px;
 }
 
 /* The chat grows from the bottom and fades out at the top. */

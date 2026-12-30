@@ -3,8 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App, { LinksPanel } from './fixtures/page';
-import OnAir from '../components/OnAir';
-import PlaylistSection from '../components/PlaylistSection';
+import ShowQueue from '../components/ShowQueue';
+import LibraryPlaylists from '../components/LibraryPlaylists';
 import QueueList from '../components/QueueList';
 import type { Player } from '../hooks/usePlayer';
 import type { PlaylistStore } from '../hooks/usePlaylists';
@@ -58,12 +58,13 @@ describe('searching', () => {
       playlists: [{ id: 'p', name: 'Mix', items: ['one.mp3', 'two.mp3', 'three.mp3'] }],
       apply: vi.fn(),
     } as unknown as PlaylistStore;
-    render(<PlaylistSection files={['one.mp3', 'two.mp3', 'three.mp3'].map(file)} player={player} store={store} />);
-    await userEvent.click(screen.getByRole('button', { name: /^Mix/ }));
+    render(
+      <LibraryPlaylists files={['one.mp3', 'two.mp3', 'three.mp3'].map(file)} player={player} store={store} opened="p" onOpen={vi.fn()} />,
+    );
     await userEvent.type(screen.getByLabelText('Search Mix'), 't');
     expect(screen.queryByTitle('one.mp3')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Move two up in Mix' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Play the files found in Mix' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(play.mock.calls[0][0].map((t: { file: string }) => t.file)).toEqual(['two.mp3', 'three.mp3']);
   });
 
@@ -127,11 +128,11 @@ describe('searching history and the show', () => {
     const send = vi.fn(async () => {});
     const status = { live: true, playlistId: 'p', item: 'b2.mp3', title: 'Other', index: 1, count: 2, listeners: 0, next: [] };
     render(
-      <OnAir
+      <ShowQueue
         status={status as unknown as StreamStatus}
         playlists={[{ id: 'p', name: 'Mix', items: ['a1.mp3', 'b2.mp3'] }]}
-        problem=""
         send={send}
+        onEdit={vi.fn()}
       />,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Choose track' }));

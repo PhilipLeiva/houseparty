@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { HiArrowTopRightOnSquare, HiComputerDesktop, HiShare } from 'react-icons/hi2';
 import CopyButton from './CopyButton';
 import FoldIcon from './FoldIcon';
-import { button, FOLD_SUMMARY, PART_TITLE } from './ui';
+import { button, CARD, CARD_TITLE, FOLD_SUMMARY } from './ui';
 
 interface Props {
   /** The listener page, the address to send. */
@@ -40,9 +40,9 @@ const InviteListeners: React.FC<Props> = ({ link, audio, isPublic, live, listene
   const share = () => navigator.share({ url: link }).catch(() => undefined); // closing the share sheet is an error too
 
   return (
-    <section aria-label="Invite listeners" className="border-t border-white/10">
-      <div className="px-5 sm:px-8 pt-5 pb-4">
-        <h4 className={PART_TITLE}>Invite listeners</h4>
+    <section aria-label="Invite listeners" className={`overflow-hidden ${CARD} text-left`}>
+      <div className="px-5 sm:px-8 pt-6 pb-5">
+        <h3 className={CARD_TITLE}>Invite listeners</h3>
         <p className="mt-1 text-sm text-slate-400">Send this link. It opens a player in the browser, with no account or app needed.</p>
 
         <div className="mt-3 flex items-center gap-2 rounded-full border border-white/20 bg-black/25 p-1.5 transition focus-within:ring-2 focus-within:ring-emerald-500/40">
@@ -54,7 +54,7 @@ const InviteListeners: React.FC<Props> = ({ link, audio, isPublic, live, listene
             onFocus={(e) => e.target.select()}
             className="min-w-0 flex-1 truncate bg-transparent pl-3 text-sm text-slate-200 focus:outline-none"
           />
-          <CopyButton key={link} text={link} label="Copy link" done="Listen link copied" tone={live ? 'primary' : 'secondary'} size="md" />
+          <CopyButton key={link} text={link} label="Copy link" done="Listen link copied" size="md" />
         </div>
         <p role="status" className={renewed ? 'mt-2 text-sm text-slate-200' : 'sr-only'}>
           {renewed && 'This is the new link. The old one no longer works, so send this one to your guests.'}

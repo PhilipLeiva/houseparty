@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
 import { HiQueueList } from 'react-icons/hi2';
+import type { FilledPlaylist } from '../lib/pagePlugin';
 import { artworkUrl } from '../lib/runner';
 import Thumb from './Thumb';
 
 /** How many files are tried for a cover before giving up. */
 const TRIED = 12;
+
+/** Before the name of a playlist that a plugin fills. */
+export const FilledMark: React.FC<{ filled: FilledPlaylist }> = ({ filled }) => (
+  <span role="img" aria-label={filled.kind} title={filled.kind} className="shrink-0 text-emerald-300">
+    <filled.Icon aria-hidden="true" className="w-4 h-4" />
+  </span>
+);
 
 /** The picture of a playlist: the covers of its first files that have one, four together or else the first. */
 const PlaylistCover: React.FC<{ items: string[]; className?: string }> = ({ items, className = '' }) => {

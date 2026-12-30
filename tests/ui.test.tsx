@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { forgetTrackTags } from '../lib/trackInfo';
 import FileList from '../components/FileList';
-import PlaylistSection from '../components/PlaylistSection';
+import LibraryPlaylists from '../components/LibraryPlaylists';
+import type { PlaylistFiles } from '../hooks/useOpenPlaylist';
 import { usePlaylists } from '../hooks/usePlaylists';
 import LocalLibrary from '../components/LocalLibrary';
 import type { LibraryPlace } from '../components/LibraryTabs';
@@ -885,6 +886,10 @@ describe('extension install button', () => {
 });
 
 describe('playlists', () => {
+  const Playlists = (given: PlaylistFiles) => {
+    const [opened, setOpened] = useState<string>();
+    return <LibraryPlaylists {...given} opened={opened} onOpen={setOpened} />;
+  };
   const Harness = () => {
     const player = usePlayer();
     const store = usePlaylists(serverStorage);
@@ -892,7 +897,7 @@ describe('playlists', () => {
     return (
       <>
         <FileList files={files} player={player} playlists={store} />
-        {store.available && <PlaylistSection files={files} player={player} store={store} />}
+        {store.available && <Playlists files={files} player={player} store={store} />}
       </>
     );
   };
@@ -907,18 +912,21 @@ describe('playlists', () => {
       }),
     );
     render(<Harness />);
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Playlist name' }), 'Road trip{Enter}');
-    expect(await screen.findByRole('button', { name: 'Play playlist Road trip' })).toBeTruthy();
+    await userEvent.click(await screen.findByRole('button', { name: 'New playlist' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Playlist name' }), 'Road trip{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Road trip' })).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: 'Add a/one.mp3 to a playlist' }));
-    await userEvent.click(within(screen.getByRole('group')).getByRole('button', { name: 'Road trip' }));
-    expect(await screen.findByText('1 file')).toBeTruthy();
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Playlists for this file' })).getByRole('button', { name: 'Road trip' }),
+    );
+    expect(await screen.findByText('1 track')).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: 'Rename Road trip' }));
     const box = screen.getByRole('textbox', { name: 'New name for Road trip' });
     await userEvent.clear(box);
     await userEvent.type(box, 'Commute{Enter}');
-    expect(await screen.findByRole('button', { name: 'Play playlist Commute' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Commute' })).toBeTruthy();
   });
 
   it('adds several ticked files at once, found by a search', async () => {
@@ -934,10 +942,10 @@ describe('playlists', () => {
       const player = usePlayer();
       const store = usePlaylists(serverStorage);
       const files = ['old.mp3', 'jazz/Blue Train.mp3', 'jazz/So What.mp3', 'pop/Halo.mp3', 'cover.jpg'].map((path) => ({ path }));
-      return <>{store.available && <PlaylistSection files={files} player={player} store={store} />}</>;
+      return <>{store.available && <Playlists files={files} player={player} store={store} />}</>;
     };
     render(<Many />);
-    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Open Mix/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Add tracks' }));
     const picker = screen.getByRole('group', { name: 'Add tracks to Mix' });
     // Not what is already listed, nor what cannot be played.
@@ -969,7 +977,7 @@ describe('playlists', () => {
       }),
     );
     render(<Harness />);
-    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Open Mix/ }));
     const handle = screen.getByRole('list', { name: 'Files in Mix' }).querySelector('[title="Drag to reorder"]')!;
     fireEvent.pointerDown(handle, { button: 0, clientY: 10 });
     fireEvent.pointerMove(handle, { clientY: 122 }); // two rows down
@@ -977,7 +985,7 @@ describe('playlists', () => {
     await waitFor(() => expect(saved.playlists[0].items).toEqual(['2.mp3', '3.mp3', '1.mp3']));
   });
 
-  it('shows covers, titles and artists on request, and remembers the choice', async () => {
+  it('shows covers, titles and artists and marks the one playing', async () => {
     forgetTrackTags('a/one.mp3'); // the downloads list of an earlier test has asked for it
     const saved = { playlists: [{ id: 'a', name: 'Mix', items: ['a/one.mp3', 'a/two.mp3'] }], rev: 1 };
     vi.stubGlobal(
@@ -988,52 +996,14 @@ describe('playlists', () => {
         return { ok: true, status: 200, json: async () => (url.startsWith('/api/tags') ? info : saved) };
       }),
     );
-    const view = render(<Harness />);
-    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
+    render(<Harness />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Open Mix/ }));
     const list = () => screen.getByRole('list', { name: 'Files in Mix' });
-    expect(within(list()).queryByText('The Band')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Show covers' }));
     expect(await within(list()).findByText('The Band')).toBeTruthy();
     expect(within(list()).getByText('First Song')).toBeTruthy();
     expect(within(list()).getByText('two (file not found)')).toBeTruthy();
-
-    view.unmount();
-    render(<Harness />);
-    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
     await userEvent.click(within(list()).getByText('First Song'));
     expect(within(list()).getByRole('button', { current: true }).textContent).toContain('First Song');
-    expect(screen.getByRole('button', { name: 'Hide covers' })).toBeTruthy();
-  });
-
-  it('says that the show follows edits, only in the playlist that is on air', async () => {
-    const saved = {
-      playlists: [
-        { id: 'a', name: 'Live mix', items: ['a/one.mp3'] },
-        { id: 'b', name: 'Other', items: ['a/one.mp3'] },
-      ],
-      rev: 1,
-    };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({ ok: true, status: 200, json: async () => saved })),
-    );
-    const Live = () => {
-      const player = usePlayer();
-      const store = usePlaylists(serverStorage);
-      const files = [{ path: 'a/one.mp3' }];
-      return <>{store.available && <PlaylistSection files={files} player={player} store={store} livePlaylistId="a" />}</>;
-    };
-    render(<Live />);
-    const note = () => screen.queryByText(/The show follows changes you make here/);
-    await userEvent.click(await screen.findByRole('button', { name: /^Other/ }));
-    expect(note()).toBeNull();
-    const live = screen.getByRole('button', { name: /^Live mix.*On air$/ });
-    await userEvent.click(live);
-    expect(note()).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Live mix' }));
-    expect(screen.getByText(/the show goes on until you stop it/)).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Other' }));
-    expect(screen.getByText('Delete this playlist? The files stay.')).toBeTruthy();
   });
 });
 

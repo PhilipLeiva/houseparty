@@ -1,15 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import type { Player } from '../../hooks/usePlayer';
+import React, { useEffect, useState } from 'react';
 import { useParty } from '../../hooks/useParty';
 import { usePlaylistAddons, type PlaylistPlugin } from '../../hooks/usePlaylistAddons';
 import { usePlaylists } from '../../hooks/usePlaylists';
 import { useCoverTint } from '../../hooks/useCoverTint';
 import { useStation } from '../../hooks/useStation';
 import { serverStorage } from '../../lib/playlistStore';
-import { artworkUrl, listFiles, type FileListing, type Health } from '../../lib/runner';
-import ListenerRoom from '../ListenerRoom';
+import { artworkUrl, type Health } from '../../lib/runner';
+import type { LibraryPlace } from '../LibraryTabs';
 import LiveStation from '../LiveStation';
-import PlaylistSection from '../PlaylistSection';
 import SignInForm from '../SignInForm';
 import { button, CARD } from '../ui';
 
@@ -17,36 +15,30 @@ interface Props {
   /** undefined while checking; null when there is no container server. */
   health: Health | null | undefined;
   reloadHealth: () => void;
-  player: Player;
-  onLibrary: () => void;
+  /** To the Library, or a place in it. */
+  onLibrary: (place?: LibraryPlace) => void;
   /** False while another tab is shown: the view stays mounted, hidden, and stops polling. */
   active?: boolean;
-  /** What may add to the playlists. */
+  /** What may fill playlists. */
   plugins?: readonly PlaylistPlugin[];
 }
 
 /** The longest the view waits to show everything at once; after it, what has arrived is shown. */
 const SETTLE_MS = 1500;
 
-const NOTE = 'mb-6 px-1 text-left text-sm text-slate-400';
+type PartyProps = { active: boolean; plugins: readonly PlaylistPlugin[]; onLibrary: Props['onLibrary'] };
 
-/** Live radio, the link that shares it, and the playlists that feed it. */
-type PartyProps = { health: Health; player: Player; active: boolean; plugins: readonly PlaylistPlugin[] };
-const Party: React.FC<PartyProps> = ({ health, player, active, plugins }) => {
+/** The live radio and everything around a show, once its data is there. */
+const Party: React.FC<PartyProps> = ({ active, plugins, onLibrary }) => {
   const playlists = usePlaylists(serverStorage);
-  const station = useStation(Boolean(health.stream), active);
+  const station = useStation(true, active);
   const on = station.status?.live ? station.status.item : '';
   useCoverTint(active && on ? artworkUrl(on) : undefined);
-  const [files, setFiles] = useState<FileListing>({ files: [], total: 0 });
   const { reload } = playlists;
-  /** A list that cannot be read now leaves the last one. */
-  const readFiles = useCallback(() => void listFiles().then(setFiles, () => undefined), []);
-  // Asked again on coming back to the tab: files may be new, and the Library tab changes playlists too.
+  // Asked again on coming back to the tab: playlists are changed in the Library.
   useEffect(() => {
-    if (!active) return;
-    readFiles();
-    reload();
-  }, [active, readFiles, reload]);
+    if (active) reload();
+  }, [active, reload]);
   const addon = usePlaylistAddons(plugins, { playlists: playlists.playlists, reload, active });
   const room = useParty(active);
   const [waited, setWaited] = useState(false);
@@ -56,49 +48,47 @@ const Party: React.FC<PartyProps> = ({ health, player, active, plugins }) => {
   }, []);
 
   // Each part answers at its own pace; showing them as they come makes the page jump. One placeholder until all are in.
-  const loading = !waited && (!playlists.available || (Boolean(health.stream) && (!station.status || !room.status)));
+  const loading = !station.status || (!waited && (playlists.loading || !room.status));
   if (loading) return <div role="status" aria-label="Loading" className={`h-72 ${CARD} motion-safe:animate-pulse`} />;
 
   return (
-    <>
-      {!health.stream && <p className={NOTE}>Live radio is not set up on this server. See the README.</p>}
-      <div className="space-y-6">
-        <LiveStation station={station} playlists={playlists.playlists} />
-        {health.stream && <ListenerRoom room={room} live={Boolean(station.status?.live)} onAir={on} />}
-      </div>
-      {playlists.available && (
-        <PlaylistSection
-          files={files.files}
-          partial={files.total > files.files.length}
-          player={player}
-          store={playlists}
-          addon={addon}
-          livePlaylistId={station.status?.live ? station.status.playlistId : undefined}
-          onGoLive={station.status ? (playlistId) => void station.send({ action: 'start', playlistId }) : undefined}
-        />
-      )}
-    </>
+    <LiveStation
+      station={station}
+      room={room}
+      playlists={playlists.playlists}
+      addon={addon}
+      onPlaylists={(playlist) => onLibrary({ part: 'playlists', playlist })}
+    />
   );
 };
 
-const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, active = true, plugins = [] }) => (
+/** Why there is no radio here, and where the rest of the app is. */
+const NoRadio: React.FC<{ title: string; onLibrary: () => void; children: React.ReactNode }> = ({ title, onLibrary, children }) => (
+  <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
+    <p className="text-slate-100">{title}</p>
+    <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">{children}</p>
+    <button type="button" onClick={onLibrary} className={`mt-5 ${button('primary', 'md')}`}>
+      Go to Library
+    </button>
+  </div>
+);
+
+const PartyView: React.FC<Props> = ({ health, reloadHealth, onLibrary, active = true, plugins = [] }) => (
   <div className="view-enter">
     {health === null && (
-      <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
-        <p className="text-slate-100">Live radio needs the Docker container</p>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">
-          So do listen links. Without it you can play files from this computer and keep playlists, on the Library tab.
-        </p>
-        <button type="button" onClick={onLibrary} className={`mt-5 ${button('primary', 'md')}`}>
-          Go to Library
-        </button>
-      </div>
+      <NoRadio title="Live radio needs the Docker container" onLibrary={() => onLibrary()}>
+        So do listen links. Without it you can play files from this computer and keep playlists, on the Library tab.
+      </NoRadio>
     )}
     {health &&
       (health.authRequired && !health.loggedIn ? (
-        <SignInForm title="Sign in to use playlists and live radio" reload={reloadHealth} />
+        <SignInForm title="Sign in to use live radio" reload={reloadHealth} />
+      ) : health.stream ? (
+        <Party active={active} plugins={plugins} onLibrary={onLibrary} />
       ) : (
-        <Party health={health} player={player} active={active} plugins={plugins} />
+        <NoRadio title="Live radio is not set up on this server" onLibrary={() => onLibrary()}>
+          The README has the steps. Your files and playlists are on the Library tab.
+        </NoRadio>
       ))}
   </div>
 );

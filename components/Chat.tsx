@@ -40,7 +40,8 @@ const Chat: React.FC<{ messages: PartyMessage[]; onRemove: (id: number) => void 
                 </span>
               )}
               <span
-                dir="auto"
+                // The server's own lines are English, also when they begin with a name in another script.
+                dir={said ? 'auto' : 'ltr'}
                 title={m.detail}
                 className={`min-w-0 ${said ? 'max-w-[78%]' : 'text-center text-sm text-slate-400'} wrap-anywhere`}
               >

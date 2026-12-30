@@ -70,10 +70,10 @@ const AppHelpView: React.FC<Props> = ({ container, uploadMax = 2 * 1024 ** 3 }) 
       <Topic title="Playlists">
         <p>
           Under <B>Playlists</B> in the Library, New playlist makes one, and pressing one opens it. Add files with Add tracks or with the
-          list button next to a file, then play, shuffle, reorder (drag or arrows), rename or export it as M3U8. The same playlists are here
-          on the Party tab, to go live with. These are your own lists, not a site's playlists. The search box in the Library, a playlist or
-          the queue finds files by name, artist or title, and History and Choose track have one too; a searched playlist plays what it
-          shows, and is reordered after clearing the search.{' '}
+          list button next to a file, then play, shuffle, reorder (drag or arrows), rename or export it as M3U8. The Party tab goes live
+          with one of them. These are your own lists, not a site's playlists. The search box in the Library, a playlist or the queue finds
+          files by name, artist or title, and History and Choose track have one too; a searched playlist plays what it shows, and is
+          reordered after clearing the search.{' '}
           {container
             ? 'The container keeps them.'
             : 'Without the container they are kept in this browser by file name: open the files again to play them.'}
@@ -86,8 +86,9 @@ const AppHelpView: React.FC<Props> = ({ container, uploadMax = 2 * 1024 ** 3 }) 
             people you invite. You are the broadcaster: music licences are up to you.
           </p>
           <p>
-            You can change the playlist during the show. The song playing now always finishes, even if you move or remove it, and the show
-            goes on from its new place. Deleting or emptying the playlist does not end the show; Stop does.
+            Edit opens the playlist on air in the Library, and the show follows what you change there: the song playing now always finishes,
+            even if you move or remove it, and the show goes on from its new place. Deleting or emptying the playlist does not end the show;
+            Stop does. Change playlist puts on another one, which cuts the song playing now.
           </p>
           <p>
             Crossfade blends the end of each track into the next. It is off at first; leave it off for albums that run without gaps. You can

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { HiBars2, HiChevronDown, HiChevronUp, HiPhoto, HiPlus, HiXMark } from 'react-icons/hi2';
+import { HiBars2, HiChevronDown, HiChevronUp, HiPlus, HiXMark } from 'react-icons/hi2';
 import { useDragReorder } from '../hooks/useDragReorder';
 import type { OpenPlaylist, PlaylistFiles } from '../hooks/useOpenPlaylist';
 import { useTrackTags } from '../hooks/useTrackTags';
@@ -77,8 +77,6 @@ interface Props extends PlaylistFiles {
   /** What a plugin says about it, when the plugin decides its files. */
   filled?: FilledPlaylist;
   covers: boolean;
-  /** Left out: covers cannot be switched. */
-  onCovers?: (on: boolean) => void;
   /** Add tracks is open from the start, as for a playlist that was just made. */
   startAdding?: boolean;
 }
@@ -89,7 +87,6 @@ const PlaylistTracks: React.FC<Props> = ({
   open,
   filled,
   covers,
-  onCovers,
   startAdding = false,
   files,
   partial = false,
@@ -129,12 +126,6 @@ const PlaylistTracks: React.FC<Props> = ({
           <button ref={addRef} type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={button('quiet')}>
             <HiPlus aria-hidden="true" className="w-4 h-4" />
             Add tracks
-          </button>
-        )}
-        {onCovers && items.length > 0 && !local && (
-          <button type="button" aria-pressed={covers} onClick={() => onCovers(!covers)} className={button('quiet')}>
-            <HiPhoto aria-hidden="true" className="w-4 h-4" />
-            {covers ? 'Hide covers' : 'Show covers'}
           </button>
         )}
       </div>

@@ -6,6 +6,8 @@ export interface Segment<T extends string> {
   /** Full name for screen readers, where the label is a short form. It must contain the label. */
   name?: string;
   icon?: ReactNode;
+  /** How much waits there; nothing is shown for 0. */
+  badge?: number;
 }
 
 interface Props<T extends string> {
@@ -48,7 +50,7 @@ function Segmented<T extends string>({ label, options, value, onChange, disabled
             checked={o.value === value}
             disabled={disabled}
             onChange={() => onChange(o.value)}
-            aria-label={o.name}
+            aria-label={o.badge ? `${o.name ?? o.label}, ${o.badge} new` : o.name}
             className="peer sr-only"
           />
           <span
@@ -58,6 +60,14 @@ function Segmented<T extends string>({ label, options, value, onChange, disabled
           >
             {o.icon}
             {o.label}
+            {!!o.badge && (
+              <span
+                aria-hidden="true"
+                className="-mr-1 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1.5 text-xs font-semibold text-slate-900 tabular-nums"
+              >
+                {o.badge > 99 ? '99+' : o.badge}
+              </span>
+            )}
           </span>
         </label>
       ))}
