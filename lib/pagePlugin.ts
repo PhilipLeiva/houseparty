@@ -4,13 +4,10 @@ import type { ComponentType, ReactNode, SVGProps } from 'react';
 import type { Player } from '../hooks/usePlayer';
 import type { Playlist } from './playlists';
 import type { Health } from './runner';
-import type { TabColors } from './tabColors';
 
-/** The screen on view: one of the app's, or the main tab of a plugin that has one. */
-export type PluginView = `plugin:${string}`;
-export type MainView = 'library' | 'party' | PluginView;
+/** The screens. All are the app's own: a plugin adds to them where its part belongs, and has none for itself. */
+export type MainView = 'library' | 'party';
 export type View = MainView | 'settings' | 'history' | 'help';
-export const pluginView = (id: string): PluginView => `plugin:${id}`;
 
 /** What the app gives a plugin. */
 export interface PageHost {
@@ -100,15 +97,24 @@ export interface PlaylistAddon {
   create?: ReactNode;
 }
 
+/** Another way to put files in the library: one button beside Add files, and what it opens. */
+export interface LibrarySource {
+  /** On the button. */
+  label: string;
+  /** Ends the sentence "Add music and videos from this computer, ..." of an empty library. */
+  hint: string;
+  open: boolean;
+  toggle: () => void;
+  /** Shown above the files: what the button opened. While closed nothing, or a line about work that is going on. */
+  content: ReactNode;
+  /** Changes when it may have put files in the library. */
+  changes: string | null;
+}
+
 /** What a plugin shows. */
 export interface PluginPage {
-  /** Stands for the plugin in the lists of Settings and Help, and on its tab. */
+  /** Stands for the plugin in the lists of Settings and Help, and on its button in the Library. */
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
-  /**
-   * A main tab of its own, for a plugin that has one; it always has it or never does.
-   * Class names are written out in full, so that Tailwind finds them.
-   */
-  tab?: { label: string; hover: string; on: string; colors: TabColors; content: ReactNode };
   settings: MenuPage;
   help: MenuPage;
   /** A hook, run while the History tab is open. */
@@ -117,8 +123,7 @@ export interface PluginPage {
   usePlaylistAddon?: (context: PlaylistContext) => PlaylistAddon;
   /** Without a container the header says whether this computer is set up; `ready` is what it then says. Leads to the help page. */
   setup?: { done: boolean; ready: string };
-  /** How it fills an empty library, and a value that changes when it may have put files there. */
-  library?: { hint: string; label: string; changes: string | null };
+  library?: LibrarySource;
 }
 
 export interface PagePlugin {

@@ -1,4 +1,4 @@
-// Whether the "Use cookies.txt" toggle on the run panel is on. Remembered across reloads.
+// Whether the "Use cookies.txt" toggle, under Options, is on. Remembered across reloads.
 const KEY = 'dlc.run.useCookies';
 
 export const loadUseCookies = (): boolean => {

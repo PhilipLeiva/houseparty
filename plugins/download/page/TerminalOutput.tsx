@@ -51,7 +51,7 @@ const TerminalOutput: React.FC<TerminalOutputProps> = ({ config, os, winTerminal
   };
 
   return (
-    <div className="px-5 sm:px-8 py-8 sm:py-10 text-center">
+    <div className="px-5 sm:px-8 py-6 text-center">
       {empty ? (
         <p className="py-4 text-lg text-slate-400">Paste a link above and your command appears here.</p>
       ) : 'error' in result ? (
@@ -74,7 +74,7 @@ const TerminalOutput: React.FC<TerminalOutputProps> = ({ config, os, winTerminal
         </code>
       )}
 
-      <div className="mt-8 grid sm:inline-grid sm:min-w-64">
+      <div className="mt-6 grid sm:inline-grid sm:min-w-64">
         {/* Keyed by the command: "Copied" must not stay on once the command is another one. */}
         <CopyButton
           key={command}

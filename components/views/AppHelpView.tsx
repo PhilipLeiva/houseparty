@@ -36,7 +36,7 @@ const AppHelpView: React.FC<Props> = ({ container, uploadMax = 2 * 1024 ** 3 }) 
       </Topic>
       <Topic title="Plugins">
         <p>
-          Each plugin adds a tab, and has its own page here and in <B>Settings</B>.
+          Each plugin adds to the screen it belongs to, such as a button in the Library, and has its own page here and in <B>Settings</B>.
         </p>
       </Topic>
     </Group>

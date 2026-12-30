@@ -1,14 +1,13 @@
 import React from 'react';
 import { HiClock, HiCog6Tooth, HiMusicalNote, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
 import type { ShownPlugin } from '../hooks/usePluginPage';
-import { pluginView, type MainView, type View } from '../lib/pagePlugin';
+import type { MainView, View } from '../lib/pagePlugin';
 
 interface HeaderProps {
   view: View;
   home: MainView;
   show: (view: View, page?: string) => void;
-  /** Those with a main tab have it after the app's own. */
-  plugins: Pick<ShownPlugin, 'id' | 'Icon' | 'tab' | 'setup'>[];
+  plugins: Pick<ShownPlugin, 'id' | 'setup'>[];
   /** Served by the container: nothing to install on this computer. */
   container: boolean;
 }
@@ -55,8 +54,7 @@ const TAB =
   'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
 const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container }) => {
-  const tabs = [...MAIN_TABS, ...plugins.flatMap(({ id, Icon, tab }) => (tab ? [{ ...tab, Icon, view: pluginView(id) }] : []))];
-  const at = tabs.findIndex((t) => t.view === home);
+  const at = MAIN_TABS.findIndex((t) => t.view === home);
   // Without a container a plugin may need something installed on this computer.
   const setup = container ? undefined : plugins.find((p) => p.setup);
   return (
@@ -117,7 +115,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container })
         aria-label="Main"
         className="cover-text relative grid grid-flow-col auto-cols-fr mb-8 sm:mb-10 rounded-3xl border border-white/10 bg-white/5 p-1.5"
       >
-        {tabs.map(({ view: tab, label, Icon, hover }) => (
+        {MAIN_TABS.map(({ view: tab, label, Icon, hover }) => (
           <button
             key={tab}
             onClick={() => show(tab)}
@@ -131,8 +129,8 @@ const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container })
         {/* Slides behind whichever main tab is open; fades out on the other screens. */}
         <span
           aria-hidden="true"
-          className={`absolute inset-y-1.5 left-1.5 rounded-2xl transition-all duration-300 ${tabs[at].on} ${view === home ? 'opacity-100' : 'opacity-0'}`}
-          style={{ width: `calc((100% - 0.75rem) / ${tabs.length})`, transform: `translateX(${at * 100}%)` }}
+          className={`absolute inset-y-1.5 left-1.5 rounded-2xl transition-all duration-300 ${MAIN_TABS[at].on} ${view === home ? 'opacity-100' : 'opacity-0'}`}
+          style={{ width: `calc((100% - 0.75rem) / ${MAIN_TABS.length})`, transform: `translateX(${at * 100}%)` }}
         />
       </nav>
     </>

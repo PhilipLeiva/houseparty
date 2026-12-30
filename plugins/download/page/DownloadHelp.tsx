@@ -43,19 +43,20 @@ const DownloadHelp: React.FC<Props> = ({ container, os, onConfirmInstall }) => {
       <Steps
         items={[
           <>
-            Paste a video or playlist link on the <B>Download</B> tab. To check it is the right one, press <B>Show title and length</B>{' '}
-            (needs the container; downloads nothing) or, for YouTube, Vimeo and SoundCloud, <B>Play preview</B> (asks before loading the
-            site&apos;s player).
+            On the <B>Library</B> tab, press <B>Download</B> and paste a video or playlist link. To check it is the right one, press{' '}
+            <B>Show title and length</B> (needs the container; downloads nothing) or, for YouTube, Vimeo and SoundCloud, <B>Play preview</B>{' '}
+            (asks before loading the site&apos;s player).
           </>,
           <>
             Pick <B>Video</B> or <B>Audio</B>. Under <B>Options</B>, switch on metadata, the thumbnail as cover art and the rest.
           </>,
           <>
-            Choose <B>Run here</B> and press <B>Start download</B>, or <B>Copy to my terminal</B> and paste the command where the page says.
+            Press <B>Start download</B>. To run it on your own computer instead, choose <B>Copy to my terminal</B> under <B>Options</B> and
+            paste the command where the page says.
           </>,
           <>
-            With <B>Run here</B>, the file is then on the <B>Library</B> tab, to play, tag, put in a playlist or save. After several files
-            you can save them all as one playlist.
+            You can close the panel meanwhile: a line in the Library says how far it is. The file then appears in the list, to play, tag,
+            put in a playlist or save. After several files you can save them all as one playlist.
           </>,
           <>
             File names come from <B>Settings</B>, <B>Download</B>; with the copied command, the folders are under <B>Locations</B>, below
@@ -71,8 +72,7 @@ const DownloadHelp: React.FC<Props> = ({ container, os, onConfirmInstall }) => {
       title={container ? 'Your own terminal (optional)' : 'Set up your computer'}
       footer={
         <>
-          Installed somewhere else? Give the full paths under <span className="text-slate-300">Locations</span>, below the command on the
-          Download tab.
+          Installed somewhere else? Give the full paths under <span className="text-slate-300">Locations</span>, below the command.
         </>
       }
     >
@@ -132,8 +132,8 @@ const DownloadHelp: React.FC<Props> = ({ container, os, onConfirmInstall }) => {
           <Answer q={'YouTube says "confirm you\u2019re not a bot"'}>
             <p>
               The container reads your YouTube sign-in from <span className="font-mono">cookies.txt</span>, and YouTube replaces it as you
-              go on using the browser. Press <B>Refresh cookies</B> (on the Download tab under Use cookies.txt, on History after such a
-              failure, or in Settings), then run the link again.
+              go on using the browser. Press <B>Refresh cookies</B> (under Options where you download, on History after such a failure, or
+              in Settings), then run the link again.
             </p>
             <p>
               A small helper on your computer does the refresh, because the container cannot read your browser. Turn it on once, in the

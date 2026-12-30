@@ -42,7 +42,7 @@ export type VideoContainer = (typeof VIDEO_CONTAINERS)[number];
 export const PLAYLIST_MODES = ['default', 'single', 'playlist'] as const;
 export type PlaylistMode = (typeof PLAYLIST_MODES)[number];
 
-/** How the Download page works when there is a container: copy the command, or run it there. */
+/** How the download panel works when there is a container: copy the command, or run it there. */
 export const DOWNLOAD_MODES = ['copy', 'run'] as const;
 export type DownloadMode = (typeof DOWNLOAD_MODES)[number];
 

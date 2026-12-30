@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { HiPlus, HiTag } from 'react-icons/hi2';
 import type { BatchLookup } from '../../hooks/useBatchLookup';
 import type { Files } from '../../hooks/useFiles';
@@ -19,6 +19,7 @@ import LibraryTabs, { type LibraryPlace } from '../LibraryTabs';
 import LocalLibrary from '../LocalLibrary';
 import SearchField from '../SearchField';
 import SignInForm from '../SignInForm';
+import SourceButton, { type ShownSource } from '../SourceButton';
 import UploadPanel from '../UploadPanel';
 import { button, CARD, SECTION_TITLE } from '../ui';
 
@@ -31,12 +32,10 @@ interface Props {
   localFiles: LocalFiles;
   uploads: Uploads;
   batch: BatchLookup;
-  /** Changes when a plugin may have put files here. */
-  changes: string;
-  /** Files another tab asked to be shown: they come first and are marked. */
+  /** What plugins offer to put files here. */
+  sources?: readonly ShownSource[];
+  /** Files asked to be shown: they come first and are marked. */
   shown: string[];
-  /** A plugin that can fill an empty library. */
-  filler?: { hint: string; label: string; open: () => void };
   /** The setting that leaves .lrc files out of the list. */
   hideLrc?: boolean;
   /** What may add to the playlists. */
@@ -56,9 +55,8 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
   files: library,
   uploads,
   batch,
-  changes,
+  sources = [],
   shown,
-  filler,
   hideLrc,
   plugins = [],
   place,
@@ -71,6 +69,7 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
   const addon = usePlaylistAddons(plugins, { playlists: playlists.playlists, reload: playlists.reload, active: true });
   // A file cannot be put into a playlist that is filled for you.
   const ownPlaylists = { ...playlists, playlists: playlists.playlists.filter((p) => !addon.filled(p.id)) };
+  const changes = sources.map((s) => s.changes).join();
   useEffect(reload, [reload, changes]);
   const { arrived, add } = uploads;
   const seen = useRef(arrived);
@@ -140,11 +139,11 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
       onDrop={drop}
       className={`min-h-80 rounded-3xl text-left transition-shadow ${over ? 'ring-2 ring-emerald-400 ring-offset-8 ring-offset-transparent' : ''}`}
     >
-      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
         <h2 id="library-heading" className={SECTION_TITLE}>
           Library {ok !== null && <span className="font-normal text-slate-400">{(total - hidden).toLocaleString()}</span>}
         </h2>
-        <div className="flex gap-2">
+        <div className="ml-auto flex gap-2">
           {!inPlaylists && songs.length > 0 && (
             <button
               type="button"
@@ -158,6 +157,9 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
               <HiTag aria-hidden="true" className="w-4 h-4" /> <span className="hidden sm:inline">Tags</span>
             </button>
           )}
+          {sources.map((source) => (
+            <SourceButton key={source.id} source={source} />
+          ))}
           <button type="button" onClick={() => input.current?.click()} className={button('secondary', 'md')}>
             <HiPlus aria-hidden="true" className="w-4 h-4" /> {over ? 'Drop to add' : 'Add files'}
           </button>
@@ -182,6 +184,9 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
           Folders cannot be added. Open the folder and choose the files in it.
         </p>
       )}
+      {sources.map(({ id, content }) => (
+        <Fragment key={id}>{content}</Fragment>
+      ))}
       {uploads.items.length > 0 && <UploadPanel uploads={uploads} />}
       {ok === false && (
         <p role="alert" className="mb-3 px-1 text-sm text-red-400">
@@ -212,17 +217,19 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
       {!inPlaylists && ok && files.length === 0 && (
         <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
           <p className="text-slate-100">Your library is empty</p>
-          <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer{filler ? `, ${filler.hint}` : ''}.</p>
+          <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer{sources.map((s) => `, ${s.hint}`)}.</p>
           {hidden > 0 && <p className="mt-1 text-xs text-slate-500">Hidden .lrc files: {hidden.toLocaleString()} (see Settings).</p>}
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={() => input.current?.click()} className={button('primary', 'md')}>
               Choose files
             </button>
-            {filler && (
-              <button type="button" onClick={filler.open} className={button('secondary', 'md')}>
-                {filler.label}
-              </button>
-            )}
+            {sources
+              .filter((s) => !s.open)
+              .map(({ id, label, toggle }) => (
+                <button key={id} type="button" onClick={toggle} className={button('secondary', 'md')}>
+                  {label}
+                </button>
+              ))}
           </div>
         </div>
       )}
@@ -246,7 +253,14 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
 
 const LibraryView: React.FC<Props> = ({ health, reloadHealth, localFiles, ...rest }) => (
   <div className="view-enter">
-    {health === null && <LocalLibrary local={localFiles} player={rest.player} place={rest.place} onPlace={rest.onPlace} />}
+    {health === null && (
+      <>
+        {rest.sources?.map(({ id, content }) => (
+          <Fragment key={id}>{content}</Fragment>
+        ))}
+        <LocalLibrary local={localFiles} player={rest.player} place={rest.place} onPlace={rest.onPlace} sources={rest.sources} />
+      </>
+    )}
     {health &&
       (health.authRequired && !health.loggedIn ? (
         <SignInForm title="Sign in to see your library" reload={reloadHealth} />

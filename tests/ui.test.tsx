@@ -479,10 +479,13 @@ const openMenu = async (tab: 'Settings' | 'Help') => {
   await userEvent.click(within(screen.getByRole('navigation', { name: `${tab} menu` })).getByRole('button', { name: /^Download/ }));
 };
 
+/** With a container the panel is closed until it is asked for. */
+const openPanel = async () => userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+
 describe('App', () => {
   it('builds a command when a URL is pasted without any .env defaults', async () => {
     render(<App />);
-    await userEvent.type(screen.getByLabelText('Media URL'), 'https://www.youtube.com/watch?v=abc&list=x');
+    await userEvent.type(await screen.findByLabelText('Media URL'), 'https://www.youtube.com/watch?v=abc&list=x');
     const code = document.querySelector('code')!;
     expect(code.textContent).toContain('yt-dlp -x --audio-format mp3');
     expect(code.textContent).toContain('watch?v=abc');
@@ -491,8 +494,7 @@ describe('App', () => {
 
   it('keeps paths per target and labels every settings field', async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Linux' }));
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
     expect(screen.getByLabelText('Theme')).toBeTruthy();
@@ -501,7 +503,7 @@ describe('App', () => {
     expect(screen.getByLabelText('File names')).toBeTruthy();
     expect(screen.queryByLabelText('yt-dlp')).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Library' }));
     for (const label of ['FFmpeg', 'Save to']) expect(screen.getByLabelText(label)).toBeTruthy();
     const binary = () => screen.getByLabelText('yt-dlp') as HTMLInputElement;
     const target = (name: string) => userEvent.click(screen.getByRole('radio', { name }));
@@ -524,8 +526,7 @@ describe('App', () => {
 
   it('asks twice before resetting settings', async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Linux' }));
     await openMenu('Settings');
     await userEvent.click(screen.getByRole('switch', { name: /Keep history/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Reset Download settings' }));
@@ -540,7 +541,7 @@ describe('more options', () => {
   it('changes the generated command and flags invalid text', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     await user.click(screen.getByRole('radio', { name: 'Video' }));
     await user.click(screen.getByText('Options'));
     await user.selectOptions(screen.getByLabelText('Video quality'), '720');
@@ -555,7 +556,7 @@ describe('more options', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     render(<App />);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
     await user.click(screen.getByRole('button', { name: 'History' }));
     expect(await screen.findByRole('radio', { name: 'All 1' })).toBeTruthy();
@@ -575,15 +576,15 @@ describe('copied command', () => {
     const copy = async () => (await screen.findByRole('button', { name: /Copy Command/ })) as HTMLButtonElement;
     expect((await copy()).disabled).toBe(true);
     expect(screen.getByText(/your command appears here/)).toBeTruthy();
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     expect((await copy()).disabled).toBe(false);
   });
 
   it('says where to paste, per system and terminal', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
-    const steps = () => screen.getByText(/^Open /).textContent;
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
+    const steps = () => screen.getByText(/^Open .*press/).textContent;
     await user.click(screen.getByRole('radio', { name: 'macOS' }));
     expect(steps()).toBe('Open Terminal, press ⌘ V then Return');
     expect(screen.queryByRole('radiogroup', { name: 'Your terminal' })).toBeNull();
@@ -598,7 +599,7 @@ describe('copied command', () => {
     const user = userEvent.setup();
     const exec = vi.fn(() => true);
     render(<App />);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     clipboard(undefined);
     execCommand(exec);
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
@@ -608,14 +609,14 @@ describe('copied command', () => {
     expect(await screen.findByRole('radio', { name: 'All 1' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'History' }));
     // Another command: it has not been copied.
-    await user.type(screen.getByLabelText('Media URL'), 'w');
+    await user.type(await screen.findByLabelText('Media URL'), 'w');
     expect(screen.queryByText('Command copied')).toBeNull();
   });
 
   it('leaves the command selected and out of History when nothing can copy it', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     clipboard({ writeText: vi.fn().mockRejectedValue(new Error('denied')) });
     execCommand(() => false);
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
@@ -627,12 +628,12 @@ describe('copied command', () => {
 });
 
 describe('responsible-use notice', () => {
-  it('is on the Download tab only, and the URL hint is not tied to one site', async () => {
+  it('is in the download panel only, and the URL hint is not tied to one site', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByRole('note', { name: 'Responsible use' }).textContent).toMatch(/you have the right to/);
+    expect((await screen.findByRole('note', { name: 'Responsible use' })).textContent).toMatch(/you have the right to/);
     expect(document.body.textContent).not.toMatch(/YouTube URL here/);
-    await user.click(screen.getByRole('button', { name: /Library/ }));
+    await user.click(screen.getByRole('button', { name: 'Close download' }));
     expect(screen.queryByRole('note', { name: 'Responsible use' })).toBeNull();
     expect(screen.getByRole('contentinfo').textContent).toBe('An independent project. Provided as is, with no warranty.');
   });
@@ -667,6 +668,7 @@ describe('container-aware wording', () => {
     serve();
     render(<App />);
     expect((await screen.findAllByText(/Container connected/)).length).toBeGreaterThan(0);
+    await openPanel();
     expect(screen.getByRole('radio', { name: 'Copy to my terminal' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Run here' })).toBeTruthy();
     await openMenu('Settings');
@@ -679,7 +681,7 @@ describe('download options', () => {
   it('folds the options into one row that says what is on, and each switch changes the command', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     const row = screen.getByText('Options').closest('summary')!;
     expect(row.textContent).toContain('Metadata · Thumbnail');
     await user.click(row);
@@ -694,7 +696,7 @@ describe('download options', () => {
   it('only listing the formats turns off the Video and Audio choice', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     await user.click(screen.getByText('Options'));
     await user.click(screen.getByRole('switch', { name: /Only list the formats/ }));
     expect(document.querySelector('code')?.textContent).toContain('--list-formats');
@@ -726,6 +728,7 @@ describe('download mode', () => {
     serve();
     const user = userEvent.setup();
     const { unmount } = render(<App />);
+    await openPanel();
     await screen.findByText(/Saves to/);
     expect(screen.queryByRole('button', { name: /Copy Command/ })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
@@ -740,6 +743,7 @@ describe('download mode', () => {
 
     unmount();
     render(<App />);
+    await openPanel();
     expect(await screen.findByRole('button', { name: /Copy Command/ })).toBeTruthy();
     expect(screen.queryByText(/Saves to/)).toBeNull();
 
@@ -752,10 +756,11 @@ describe('download mode', () => {
     serve();
     const user = userEvent.setup();
     render(<App />);
+    await openPanel();
     const start = (await screen.findByRole('button', { name: 'Start download' })) as HTMLButtonElement;
     expect(start.disabled).toBe(true);
-    expect(screen.getByRole('status').textContent).toMatch(/Paste a link above.*Saves to \/downloads/);
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    expect(screen.getByText(/Paste a link above/).textContent).toMatch(/Saves to \/downloads/);
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     expect(start.disabled).toBe(false);
     expect(screen.getByText(/yt-dlp 2026\.12\.06/)).toBeTruthy();
   });
@@ -803,8 +808,8 @@ describe('user agent setting', () => {
     expect(box.getAttribute('aria-invalid')).toBe('false');
     expect(screen.queryByRole('alert')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Download' }));
-    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.click(screen.getByRole('button', { name: 'Library' }));
+    await user.type(await screen.findByLabelText('Media URL'), 'https://example.com/v');
     expect(screen.getByText('--user-agent').parentElement?.textContent).toContain(`--user-agent 'MyBrowser/1.0'`);
   });
 });
@@ -826,7 +831,7 @@ describe('link passed in the address', () => {
   it('fills the URL box, removes it from the address and does not start anything', async () => {
     window.history.replaceState(null, '', `/#url=${encodeURIComponent('https://example.com/clip')}`);
     render(<App />);
-    expect((screen.getByRole('textbox', { name: 'Media URL' }) as HTMLInputElement).value).toBe('https://example.com/clip');
+    expect(((await screen.findByRole('textbox', { name: 'Media URL' })) as HTMLInputElement).value).toBe('https://example.com/clip');
     expect(window.location.hash).toBe('');
     expect(vi.mocked(fetch).mock.calls.every(([path]) => path === '/api/health')).toBe(true);
   });
@@ -1084,7 +1089,7 @@ describe('main tabs', () => {
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.getByRole('button', { name: 'Party' }).getAttribute('aria-current')).toBe('page');
 
-    await user.click(screen.getByRole('button', { name: 'Download' }));
+    await user.click(screen.getByRole('button', { name: 'Library' }));
     expect(screen.getByLabelText('Media URL')).toBeTruthy();
 
     // Party is kept, hidden, so going back shows it at once instead of loading it from blank.

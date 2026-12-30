@@ -1,9 +1,9 @@
 import React from 'react';
 import { IS_DEMO } from '../../../constants';
 
-/** Responsible-use notice, at the foot of the Download tab. Keep the wording in sync with README.md and docs/POSITIONING.md. */
+/** Responsible-use notice, at the foot of the download panel in the Library. Keep the wording in sync with README.md and docs/POSITIONING.md. */
 const Notice: React.FC = () => (
-  <div role="note" aria-label="Responsible use" className="space-y-1 px-1 text-xs text-slate-400 text-center md:text-left">
+  <div role="note" aria-label="Responsible use" className="space-y-1 border-t border-white/10 px-5 sm:px-8 py-4 text-xs text-slate-400">
     <p>
       Download only what you have the right to: your own uploads, public-domain or Creative Commons material, or where the law and the
       site&rsquo;s terms allow it. You are responsible for what you download.

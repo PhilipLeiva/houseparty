@@ -89,7 +89,7 @@ describe('uploading on the Library tab', () => {
     expect(screen.getByText('Checking the file')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Download' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Party' }));
     FakeXhr.all[0].answer(200, { status: 'added', path: 'a.mp3' });
     await waitFor(() => expect(sent()).toHaveLength(3));
     expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false); // asks before leaving

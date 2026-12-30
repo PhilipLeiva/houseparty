@@ -19,21 +19,20 @@ import { usePluginPage } from './hooks/usePluginPage';
 import { useSettings } from './hooks/useSettings';
 import { useUploads } from './hooks/useUploads';
 import { useResolvedTheme } from './hooks/useTheme';
-import { pluginView, type MainView, type PagePlugin, type View } from './lib/pagePlugin';
+import type { MainView, PagePlugin, View } from './lib/pagePlugin';
 import { syncStripColor } from './lib/stripColor';
 import { TAB_COLORS } from './lib/tabColors';
 
 /** `plugins` is fixed for as long as the page is open: their hooks run on every render, in this order. */
 const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) => {
-  // Nothing until a screen is chosen: which one the app opens on is known once the plugins have run.
-  const [chosenView, setView] = useState<View | null>(null);
+  const [view, setView] = useState<View>('library');
   // The main tab to return to when Help, History and the other screens are closed.
-  const [chosenHome, setHome] = useState<MainView | null>(null);
+  const [home, setHome] = useState<MainView>('library');
   // The page of Settings or Help that is open: 'app', a plugin's, or none yet.
   const [menuPage, setMenuPage] = useState<string | null>(null);
   // Party stays mounted once opened, hidden on other tabs, so coming back to it does not load it from blank again.
   const [partyOpened, setPartyOpened] = useState(false);
-  // Files another tab asked the Library to show first; until another tab is opened.
+  // Files the Library was asked to show first; until another tab, or a plugin's part of the Library, is opened.
   const [shownFiles, setShownFiles] = useState<string[]>([]);
   // Kept here so the open playlist is still open after a visit to another tab.
   const [libraryPlace, setLibraryPlace] = useState<LibraryPlace>({ part: 'tracks' });
@@ -65,15 +64,23 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
   const host = { health, reloadHealth, player, show, showFiles };
   // eslint-disable-next-line react-hooks/rules-of-hooks -- always the same plugins, in the same order
   const plugins = installed.map((plugin) => usePluginPage(plugin, host, pluginSettings, updatePlugin));
-  // The app opens on the first plugin with a tab, else on the Library.
-  const tabbed = plugins.find((p) => p.tab);
-  const first: MainView = tabbed ? pluginView(tabbed.id) : 'library';
-  const view = chosenView ?? first;
-  const home = chosenHome ?? first;
-  const filler = plugins.find((p) => p.library && p.tab);
+  const sources = plugins.flatMap(({ id, Icon, library }) =>
+    library
+      ? [
+          {
+            ...library,
+            id,
+            Icon,
+            toggle: () => {
+              setShownFiles([]);
+              library.toggle();
+            },
+          },
+        ]
+      : [],
+  );
   const resolvedTheme = useResolvedTheme(settings.theme);
-  const opened = plugins.find((p) => pluginView(p.id) === view);
-  useTabTint(opened?.tab?.colors ?? TAB_COLORS[view as keyof typeof TAB_COLORS]);
+  useTabTint(TAB_COLORS[view]);
   useEffect(syncStripColor, [resolvedTheme]); // the Dark theme dims the colors, so the strip changes too
 
   return (
@@ -140,15 +147,13 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               uploads={uploads}
               batch={batch}
               plugins={plugins}
-              changes={plugins.map((p) => p.library?.changes).join()}
+              sources={sources}
               shown={shownFiles}
               hideLrc={settings.hideLrc}
               place={libraryPlace}
               onPlace={setLibraryPlace}
-              filler={filler?.library && { ...filler.library, open: () => show(pluginView(filler.id)) }}
             />
           )}
-          {opened?.tab?.content}
           {(view === 'party' || partyOpened) && (
             <div hidden={view !== 'party'}>
               <PartyView

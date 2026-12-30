@@ -44,12 +44,9 @@ afterEach(() => {
 });
 
 describe('the Library tab', () => {
-  it('lists the files, which the Download tab no longer does, and drops a deleted one', async () => {
+  it('is what the app opens on, lists the files, and drops a deleted one', async () => {
     serve([file('one.mp3'), file('two.mp3')]);
     render(<App />);
-    await screen.findByText(/Saves to/);
-    expect(screen.queryByRole('button', { name: 'Play one.mp3' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Library' }));
     expect(await screen.findByRole('button', { name: 'Play one.mp3' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Library 2' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Delete one.mp3' }));
@@ -64,11 +61,14 @@ describe('the Library tab', () => {
     expect(await screen.findByText(/Showing the newest 2 of 7.000 files/)).toBeTruthy();
   });
 
-  it('leads to the Download tab while it is empty', async () => {
+  it('offers to download while it is empty', async () => {
     serve([]);
     await openLibrary();
-    await userEvent.click(await screen.findByRole('button', { name: 'Go to Download' }));
+    const empty = (await screen.findByText('Your library is empty')).parentElement!;
+    expect(empty.textContent).toContain('from this computer, or download some.');
+    await userEvent.click(within(empty).getByRole('button', { name: 'Download' }));
     expect(screen.getByLabelText('Media URL')).toBeTruthy();
+    expect(within(empty).queryByRole('button', { name: 'Download' })).toBeNull();
   });
 
   it('does not call a library empty that could not be read', async () => {

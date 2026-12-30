@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, renderHook } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCoverTint, useTabTint } from '../hooks/useCoverTint';
-import type { Player } from '../hooks/usePlayer';
 import { paletteOf } from '../lib/palette';
 import { TAB_COLORS, tabPalette, type TabColors } from '../lib/tabColors';
-import { pagePlugins } from '../plugins/page';
 import { LISTENER_PAGE } from '../server/listener-page';
 
 /** Pictures asked for, to be answered by the test, and the color each is made of. */
@@ -42,15 +40,6 @@ afterEach(() => {
 const Tinted = ({ src }: { src?: string }) => {
   useCoverTint(src);
   return null;
-};
-const HOST = {
-  health: null,
-  reloadHealth: () => undefined,
-  player: {} as Player,
-  show: () => undefined,
-  showFiles: () => undefined,
-  settings: undefined,
-  saveSettings: () => undefined,
 };
 const root = document.documentElement;
 const back = () => root.style.getPropertyValue('--cover-c2');
@@ -113,13 +102,7 @@ describe('the colors of the cover on air', () => {
     };
     const contrast = (text: string, on: string) => (light(text) + 0.05) / (light(on) + 0.05);
     const tabs: [string, TabColors][] = Object.entries(TAB_COLORS);
-    renderHook(() => {
-      for (const plugin of pagePlugins) {
-        const { tab } = plugin.usePage(HOST);
-        if (tab) tabs.push([plugin.id, tab.colors]);
-      }
-    });
-    expect(tabs.length).toBeGreaterThan(5);
+    expect(tabs).toHaveLength(5);
     for (const [tab, colors] of tabs) {
       const p = tabPalette(colors);
       for (const on of [p.c1, p.c2, p.c3])

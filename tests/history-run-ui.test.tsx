@@ -69,6 +69,7 @@ describe('running a link from History', () => {
       vi.fn(async (url: string, init?: RequestInit) => (url === '/api/files' ? reply(files) : base(url, init))),
     );
     render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
     await userEvent.type(await screen.findByRole('textbox', { name: 'Media URL' }), LINK);
     await userEvent.click(await screen.findByRole('button', { name: 'Start download' }));
     await screen.findByRole('button', { name: /^Cancel$/ });
@@ -78,13 +79,12 @@ describe('running a link from History', () => {
       hear.end({ data: JSON.stringify({ status: 'done', files: ['Old.mp3'] }) });
     });
     expect(await screen.findByText('Already downloaded.')).toBeTruthy();
-    // Asked for from here, the file comes first in the Library; opened by its tab, the newest does.
-    await userEvent.click(screen.getByRole('button', { name: 'Show in Library' }));
+    // Asked for from here, the file comes first in the Library; asked for something else, the newest does.
+    await userEvent.click(screen.getByRole('button', { name: 'Show files' }));
     await waitFor(() => expect(order()).toEqual(['Play Old.mp3', 'Play New.mp3']));
+    expect(screen.queryByRole('textbox', { name: 'Media URL' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Download' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Library' }));
     await waitFor(() => expect(order()).toEqual(['Play New.mp3', 'Play Old.mp3']));
-    await userEvent.click(screen.getByRole('button', { name: 'Download' }));
 
     // It can be fetched again, with the link that was asked for.
     await userEvent.click(screen.getByRole('button', { name: 'Download again and replace the file' }));

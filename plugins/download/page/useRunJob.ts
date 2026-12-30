@@ -24,8 +24,8 @@ export interface RunJob {
 }
 
 /**
- * The run on screen, its log and its status. Held by `App` rather than the Download tab, so that a download
- * goes on being followed while you look at another tab and is still there when you come back.
+ * The run on screen, its log and its status. Held by the plugin rather than its panel, so that a download
+ * goes on being followed while the panel is closed or you look at another tab and is still there when you come back.
  */
 export const useRunJob = (): RunJob => {
   const [jobId, setJobId] = useState<string | null>(null);

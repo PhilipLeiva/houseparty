@@ -12,6 +12,10 @@ interface Props {
   os: OS;
   /** The container is there, so some options apply to the copied command only. */
   container: boolean;
+  /** Said on the row: the run uses cookies.txt. */
+  cookies?: boolean;
+  /** What goes above the options: how to download. */
+  children?: React.ReactNode;
 }
 
 /** What the folded row says is on, so it need not be opened to know. */
@@ -28,16 +32,19 @@ export const optionsSummary = (config: DownloadPrefs): string => {
 };
 
 /** Every download option behind one row, like a settings list. */
-const DownloadOptions: React.FC<Props> = ({ config, updateConfig, os, container }) => {
+const DownloadOptions: React.FC<Props> = ({ config, updateConfig, os, container, cookies = false, children }) => {
   const off = config.listFormats;
   return (
     <details className="border-t border-white/10 text-left">
       <summary className={FOLD_SUMMARY}>
         <span className="font-medium text-slate-200">Options</span>
-        <span className="ml-auto min-w-0 truncate text-slate-400">{optionsSummary(config)}</span>
+        <span className="ml-auto min-w-0 truncate text-slate-400">
+          {[optionsSummary(config), cookies && 'Cookies'].filter(Boolean).join(' · ')}
+        </span>
         <FoldIcon />
       </summary>
       <div className="px-5 sm:px-8 pb-6 space-y-6">
+        {children}
         <div className="divide-y divide-white/10">
           <Toggle
             checked={config.embedMetadata}

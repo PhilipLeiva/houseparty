@@ -44,8 +44,9 @@ afterEach(() => {
 });
 
 describe('a download while you visit another tab', () => {
-  it('keeps its log and status when you come back to the Download tab', async () => {
+  it('keeps its log and status when you come back to the Library', async () => {
     render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
     await userEvent.type(await screen.findByRole('textbox', { name: 'Media URL' }), LINK);
     await userEvent.click(await screen.findByRole('button', { name: /^Start download$/ }));
     await screen.findByRole('button', { name: /^Cancel$/ });
@@ -56,7 +57,7 @@ describe('a download while you visit another tab', () => {
     // The job goes on while the tab is out of sight.
     act(() => FakeSource.all[0].emit('line', 'saving the second track'));
 
-    await userEvent.click(screen.getByRole('button', { name: /download/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Library' }));
     expect(await screen.findByRole('button', { name: /^Cancel$/ })).toBeTruthy();
     expect(screen.getByText(/saving the first track/)).toBeTruthy();
     expect(screen.getByText(/saving the second track/)).toBeTruthy();
@@ -64,5 +65,46 @@ describe('a download while you visit another tab', () => {
 
     act(() => FakeSource.all[0].emit('end', { status: 'done', files: [] }));
     await waitFor(() => expect(screen.getByText(/Done\. Saved to/)).toBeTruthy());
+  });
+
+  const start = async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Media URL' }), LINK);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start download' }));
+    await screen.findByRole('button', { name: 'Cancel' });
+  };
+  const status = () => screen.queryByRole('region', { name: 'Download status' });
+
+  it('shows one line while the panel is closed, until its end has been seen', async () => {
+    await start();
+    expect(status()).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Close download' }));
+    expect(screen.queryByRole('textbox', { name: 'Media URL' })).toBeNull();
+    // The button pressed is gone, so the keyboard is handed to the one that opens the panel.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Download' }));
+    act(() => {
+      FakeSource.all[0].emit('line', '[download] Destination: /downloads/a.mp3');
+      FakeSource.all[0].emit('line', '[download]  42.0% of 5.00MiB at 1.20MiB/s ETA 00:03');
+    });
+    expect(status()!.textContent).toContain('Downloading · 42%');
+    act(() => FakeSource.all[0].emit('end', { status: 'done', files: ['a.mp3', 'b.mp3'] }));
+    expect(status()!.textContent).toContain('2 files downloaded');
+    await userEvent.click(screen.getByRole('button', { name: 'Close download status' }));
+    expect(status()).toBeNull();
+  });
+
+  it('leads from a failure to its log, and says no more about it after that', async () => {
+    await start();
+    await userEvent.click(screen.getByRole('button', { name: 'Close download' }));
+    act(() => {
+      FakeSource.all[0].emit('line', 'ERROR: no such video');
+      FakeSource.all[0].emit('end', { status: 'failed' });
+    });
+    expect(status()!.textContent).toContain('The download failed');
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByText('ERROR: no such video')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Close download' }));
+    expect(status()).toBeNull();
   });
 });

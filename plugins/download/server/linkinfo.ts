@@ -1,4 +1,4 @@
-// "Show title and length" on the Download tab: ask yt-dlp what a link is (title, uploader, length) without downloading anything.
+// "Show title and length" in the download panel: ask yt-dlp what a link is (title, uploader, length) without downloading anything.
 import { execFile } from 'node:child_process';
 import { cleanInfo, type LinkInfo } from '../lib/history.ts';
 

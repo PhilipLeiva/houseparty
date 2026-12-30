@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HiMusicalNote, HiVideoCamera, HiXMark } from 'react-icons/hi2';
 import type { OS, WindowsTerminal } from '../lib/constants';
-import type { DownloadPrefs } from '../lib/types';
+import type { DownloadMode, DownloadPrefs } from '../lib/types';
 import CommandPaths from './CommandPaths';
 import DownloadOptions from './DownloadOptions';
 import LinkCheck from './LinkCheck';
@@ -12,23 +12,30 @@ import type { RunJob } from './useRunJob';
 import { isMusicLink } from '../lib/args';
 import { buildYtDlpCommand } from '../lib/commands';
 import { snapshotOf, type LinkInfo } from '../lib/history';
-import ModeNotice from './ModeNotice';
+import NoContainer from './NoContainer';
 import Notice from './Notice';
 import RunPanel from './RunPanel';
+import Toggle from '../../../components/Toggle';
+import { loadUseCookies, saveUseCookies } from '../lib/cookiesPref';
+import RefreshCookies from './RefreshCookies';
 import Segmented from '../../../components/Segmented';
 import type { Health } from '../../../lib/runner';
 import { downloadHealth } from './api';
 import TargetEnvironment from './TargetEnvironment';
 import TerminalOutput from './TerminalOutput';
-import { button, CARD, iconButton } from '../../../components/ui';
+import { button, CARD, CARD_TITLE, ICON_BUTTON, iconButton } from '../../../components/ui';
 
 const PLACEHOLDER_EXAMPLES = ['video', 'song', 'lecture', 'podcast', 'talk', 'playlist'];
 const FORMATS = [
   { value: 'video', label: 'Video', icon: <HiVideoCamera aria-hidden="true" className="w-5 h-5" /> },
   { value: 'audio', label: 'Audio', icon: <HiMusicalNote aria-hidden="true" className="w-5 h-5" /> },
 ] as const;
+const MODES: readonly { value: DownloadMode; label: string }[] = [
+  { value: 'run', label: 'Run here' },
+  { value: 'copy', label: 'Copy to my terminal' },
+];
 
-interface GeneratorViewProps {
+interface Props {
   config: DownloadPrefs;
   updateConfig: <K extends keyof DownloadPrefs>(key: K, value: DownloadPrefs[K]) => void;
   os: OS;
@@ -41,11 +48,13 @@ interface GeneratorViewProps {
   runRequest?: string | null;
   onRunRequestHandled?: () => void;
   onShowFiles: (paths: string[]) => void;
+  onClose: () => void;
   previewSites: PreviewSite[];
   setPreviewSites: React.Dispatch<React.SetStateAction<PreviewSite[]>>;
 }
 
-const GeneratorView: React.FC<GeneratorViewProps> = ({
+/** What Download in the Library opens: the link, video or audio, and one button. The rest is under Options. */
+const DownloadPanel: React.FC<Props> = ({
   config,
   updateConfig,
   os,
@@ -58,6 +67,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
   runRequest,
   onRunRequestHandled,
   onShowFiles,
+  onClose,
   previewSites,
   setPreviewSites,
 }) => {
@@ -67,6 +77,8 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
   const showRun = Boolean(health) && config.downloadMode === 'run';
   const showCommand = health ? config.downloadMode === 'copy' : health === null || config.downloadMode === 'copy';
   const { history, record, setInfo } = useHistory(server, config.keepHistory);
+  const [useCookies, setUseCookies] = useState(loadUseCookies);
+  const { cookiesFile = false, cookieRefresh } = downloadHealth(health) ?? {};
   /** What a check just found, until the link changes. History supplies what was found before. */
   const [checked, setChecked] = useState<{ url: string; info: LinkInfo } | null>(null);
   const url = config.url.trim();
@@ -110,9 +122,55 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         .filter(Boolean)
         .join(' · ');
 
+  const more = (
+    <DownloadOptions
+      config={config}
+      updateConfig={updateConfig}
+      os={os}
+      container={Boolean(health)}
+      cookies={showRun && Boolean(cookiesFile) && useCookies}
+    >
+      {health && (
+        <div className="space-y-2">
+          <Segmented
+            label="How to download"
+            options={MODES}
+            value={config.downloadMode}
+            onChange={(mode) => updateConfig('downloadMode', mode)}
+          />
+          <p className="text-xs text-slate-400">
+            {showRun ? 'Your container downloads it, with nothing to install.' : 'A command for the yt-dlp and FFmpeg on your computer.'}
+          </p>
+        </div>
+      )}
+      {showRun && cookiesFile && (
+        <div>
+          <Toggle
+            checked={useCookies}
+            onChange={(on) => {
+              setUseCookies(on);
+              saveUseCookies(on);
+            }}
+            label="Use cookies.txt"
+            description="For videos that need a login"
+          />
+          {cookieRefresh && <RefreshCookies />}
+        </div>
+      )}
+    </DownloadOptions>
+  );
+
   return (
-    <div className="view-enter space-y-6">
-      <div className="space-y-3">
+    <section aria-labelledby="download-heading" className={`view-enter mb-4 overflow-hidden text-left ${CARD}`}>
+      <div className="space-y-3 px-5 sm:px-8 pt-5 sm:pt-6">
+        <div className="flex items-center justify-between gap-3">
+          <h3 id="download-heading" className={CARD_TITLE}>
+            Download
+          </h3>
+          <button type="button" onClick={onClose} aria-label="Close download" title="Close" className={ICON_BUTTON}>
+            <HiXMark aria-hidden="true" className="w-5 h-5" />
+          </button>
+        </div>
         <div className="relative flex items-center rounded-2xl border border-white/10 bg-white/5 transition focus-within:border-white/25 focus-within:bg-white/10 focus-within:ring-2 focus-within:ring-emerald-500/40">
           <input
             id="url-input"
@@ -166,7 +224,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         <LinkCheck
           url={config.url}
           enabled={server}
-          cookies={Boolean(downloadHealth(health)?.cookiesFile)}
+          cookies={Boolean(cookiesFile)}
           picture={config.keepHistory}
           userAgent={config.userAgent}
           known={known}
@@ -184,61 +242,58 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         />
       </div>
 
-      <div className={`overflow-hidden ${CARD}`}>
-        <div className="px-3 sm:px-8 pt-5 sm:pt-8 pb-4 sm:pb-6 text-center">
-          <Segmented
-            label="What to download"
-            size="lg"
-            options={FORMATS}
-            value={config.isAudioOnly ? 'audio' : 'video'}
-            onChange={(v) => updateConfig('isAudioOnly', v === 'audio')}
-            disabled={config.listFormats}
-          />
-          <p className="mt-3 text-sm text-slate-400">{config.listFormats ? 'Lists the formats, downloads nothing' : format}</p>
-          {!config.isAudioOnly && !config.listFormats && isMusicLink(config.url) && (
-            <p role="status" className="mx-auto mt-3 max-w-md text-sm text-amber-300">
-              This is a YouTube Music link, so you probably want the song, not its video.{' '}
-              <button
-                onClick={() => updateConfig('isAudioOnly', true)}
-                className="underline decoration-dotted hover:text-amber-200 cursor-pointer"
-              >
-                Switch to Audio
-              </button>
-            </p>
-          )}
-        </div>
-        <DownloadOptions config={config} updateConfig={updateConfig} os={os} container={Boolean(health)} />
+      <div className="px-5 sm:px-8 pt-5 text-center">
+        <Segmented
+          label="What to download"
+          options={FORMATS}
+          value={config.isAudioOnly ? 'audio' : 'video'}
+          onChange={(v) => updateConfig('isAudioOnly', v === 'audio')}
+          disabled={config.listFormats}
+        />
+        <p className="mt-2 text-xs text-slate-400">{config.listFormats ? 'Lists the formats, downloads nothing' : format}</p>
+        {!config.isAudioOnly && !config.listFormats && isMusicLink(config.url) && (
+          <p role="status" className="mx-auto mt-3 max-w-md text-sm text-amber-300">
+            This is a YouTube Music link, so you probably want the song, not its video.{' '}
+            <button
+              onClick={() => updateConfig('isAudioOnly', true)}
+              className="underline decoration-dotted hover:text-amber-200 cursor-pointer"
+            >
+              Switch to Audio
+            </button>
+          </p>
+        )}
       </div>
 
-      <section aria-label="Download">
-        <ModeNotice health={health} mode={config.downloadMode} onMode={(m) => updateConfig('downloadMode', m)} />
-        {showCommand && (
-          <div className={`overflow-hidden ${CARD}`}>
-            <div className="px-3 sm:px-8 pt-5 sm:pt-8">
-              <TargetEnvironment os={os} terminal={terminal} setTarget={setTarget} />
-            </div>
-            <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={saveCopy} />
-            <CommandPaths config={config} updateConfig={updateConfig} />
+      {showCommand && (
+        <>
+          <div className="px-5 sm:px-8 pt-5">
+            <TargetEnvironment os={os} terminal={terminal} setTarget={setTarget} />
           </div>
-        )}
-        {showRun && (
-          <RunPanel
-            config={config}
-            health={health}
-            reload={reloadHealth}
-            player={player}
-            job={job}
-            runRequest={runRequest}
-            onRunRequestHandled={onRunRequestHandled}
-            onShowFiles={onShowFiles}
-            record={() => ({ command: buildYtDlpCommand(config, os, terminal), info: known, options: options() })}
-          />
-        )}
-      </section>
-
+          <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={saveCopy} />
+          {health === null && <NoContainer />}
+          {more}
+          <CommandPaths config={config} updateConfig={updateConfig} />
+        </>
+      )}
+      {showRun && (
+        <RunPanel
+          config={config}
+          health={health}
+          reload={reloadHealth}
+          player={player}
+          job={job}
+          useCookies={useCookies}
+          runRequest={runRequest}
+          onRunRequestHandled={onRunRequestHandled}
+          onShowFiles={onShowFiles}
+          record={() => ({ command: buildYtDlpCommand(config, os, terminal), info: known, options: options() })}
+        >
+          {more}
+        </RunPanel>
+      )}
       <Notice />
-    </div>
+    </section>
   );
 };
 
-export default GeneratorView;
+export default DownloadPanel;

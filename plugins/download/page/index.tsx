@@ -1,9 +1,9 @@
-// The page part of the download plugin: its tab, its links on the History tab, its menu in Settings and its page of Help.
+// The page part of the download plugin: its button and panel in the Library, its links on the History tab, its menu in Settings and its page of Help.
 import { useCallback, useMemo, useState } from 'react';
 import { HiArrowDownTray } from 'react-icons/hi2';
 import Group from '../../../components/Group';
 import { CELL } from '../../../components/ui';
-import { pluginView, type HistorySource, type PageHost, type PagePlugin, type PluginPage } from '../../../lib/pagePlugin';
+import type { HistorySource, PageHost, PagePlugin, PluginPage } from '../../../lib/pagePlugin';
 import { getOS, type OS, type WindowsTerminal } from '../lib/constants';
 import type { HistoryEntry } from '../lib/history';
 import { changeTarget, readSettings, resetSettings, writeSettings, type DownloadSettings as Settings } from '../lib/settings';
@@ -11,7 +11,8 @@ import type { DownloadPrefs } from '../lib/types';
 import { downloadHealth } from './api';
 import DownloadHelp from './DownloadHelp';
 import DownloadSettings from './DownloadSettings';
-import DownloadView from './DownloadView';
+import DownloadPanel from './DownloadPanel';
+import DownloadStatus from './DownloadStatus';
 import { linkSource } from './LinkHistory';
 import type { PreviewSite } from './LinkPreview';
 import RefreshCookies from './RefreshCookies';
@@ -20,7 +21,6 @@ import { useIncomingUrl } from './useIncomingUrl';
 import { useRunJob } from './useRunJob';
 
 const ID = 'download';
-const TAB = pluginView(ID);
 
 const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settings: part, saveSettings }: PageHost): PluginPage => {
   const { config, os, terminal } = useMemo(() => readSettings(part, getOS()), [part]);
@@ -34,18 +34,37 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
   );
   const setTarget = useCallback((os: OS, terminal: WindowsTerminal) => change((s) => changeTarget(s, os, terminal)), [change]);
   const reset = useCallback(() => change(resetSettings), [change]);
+  // Kept here, as the run below, so that both outlast a visit to another tab.
+  const [chosenOpen, setOpen] = useState<boolean | null>(null);
+  // Without a container building commands is most of what there is to do, so it starts open.
+  const open = chosenOpen ?? health === null;
+  /** Opens the panel, from anywhere. */
+  const openPanel = useCallback(() => {
+    setOpen(true);
+    show('library');
+  }, [show]);
   useIncomingUrl(
     useCallback(
       (url: string) => {
         updateConfig('url', url);
-        show(TAB);
+        openPanel();
       },
-      [updateConfig, show],
+      [updateConfig, openPanel],
     ),
   );
-  // Kept here so a download goes on being followed, and shows its log, while you visit another tab.
   const job = useRunJob();
-  // A link the History tab asked to have run; the Download tab starts it once and clears this.
+  // The run whose end has been seen, so that nothing is said about it once the panel is closed.
+  const [seen, setSeen] = useState<string | null>(null);
+  const ended = () => job.status !== 'running' && setSeen(job.jobId);
+  const close = () => {
+    ended();
+    setOpen(false);
+  };
+  const showMade = (paths: string[]) => {
+    close();
+    showFiles(paths);
+  };
+  // A link the History tab asked to have run; the panel starts it once and clears this.
   const [runRequest, setRunRequest] = useState<string | null>(null);
   // Sites whose own player may be shown for a link. Memory only: a reload asks again.
   const [previewSites, setPreviewSites] = useState<PreviewSite[]>([]);
@@ -58,7 +77,7 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
   const reuse = (e: HistoryEntry) => {
     updateConfig('url', e.url);
     for (const [key, value] of Object.entries(e.options ?? {})) updateConfig(key as keyof DownloadPrefs, value as never);
-    show(TAB);
+    openPanel();
   };
   const run = (e: HistoryEntry) => {
     reuse(e);
@@ -94,13 +113,14 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
 
   return {
     Icon: HiArrowDownTray,
-    tab: {
+    library: {
       label: 'Download',
-      hover: 'hover:text-sky-300',
-      on: 'bg-blue-600',
-      colors: { main: [37, 99, 235], second: [147, 51, 234] }, // blue-600, purple-600
-      content: (
-        <DownloadView
+      hint: 'or download some',
+      open,
+      toggle: () => (open ? close() : setOpen(true)),
+      changes: job.status,
+      content: open ? (
+        <DownloadPanel
           config={config}
           updateConfig={updateConfig}
           os={os}
@@ -112,10 +132,16 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
           job={job}
           runRequest={runRequest}
           onRunRequestHandled={() => setRunRequest(null)}
-          onShowFiles={showFiles}
+          onShowFiles={showMade}
+          onClose={close}
           previewSites={previewSites}
           setPreviewSites={setPreviewSites}
         />
+      ) : (
+        job.status &&
+        (job.status === 'running' || job.jobId !== seen) && (
+          <DownloadStatus job={job} onOpen={() => setOpen(true)} onDismiss={ended} onShowFiles={showMade} />
+        )
       ),
     },
     settings: {
@@ -140,14 +166,13 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
           os={os}
           onConfirmInstall={() => {
             updateConfig('hasConfirmedInstall', true);
-            show(TAB);
+            openPanel();
           }}
         />
       ),
     },
     useHistory: useLinks,
     setup: { done: config.hasConfirmedInstall, ready: 'yt-dlp ready' },
-    library: { hint: 'or download some', label: 'Go to Download', changes: job.status },
   };
 };
 

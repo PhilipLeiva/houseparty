@@ -28,6 +28,19 @@ export interface Stage {
   eta?: string;
 }
 
+/** One line for a stage; `short` leaves out speed and time left. */
+export const stageLine = (stage: Stage | null, short = false): string =>
+  stage
+    ? [
+        stage.label,
+        stage.percent !== undefined && `${stage.percent.toFixed(0)}%`,
+        !short && stage.speed,
+        !short && stage.eta && `${stage.eta} left`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : 'Starting…';
+
 /** yt-dlp's post-processing steps, by the tag it prints. */
 const STEP_LABELS: [RegExp, string][] = [
   [/^\[Merger\]/, 'Joining video and audio'],

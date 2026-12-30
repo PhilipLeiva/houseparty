@@ -159,11 +159,12 @@ it('shows a plugin by its contract alone, and gives it its own part of the setti
     name: 'Notes',
     usePage: ({ settings, saveSettings }) => ({
       Icon: () => null,
-      tab: {
+      library: {
         label: 'Notes',
-        hover: '',
-        on: '',
-        colors: { main: [37, 99, 235], second: [147, 51, 234] },
+        hint: 'or write some',
+        open: true,
+        toggle: () => undefined,
+        changes: null,
         content: (
           <button onClick={() => saveSettings((s) => ({ n: (s as { n: number }).n + 1 }))}>n is {(settings as { n: number }).n}</button>
         ),
@@ -173,7 +174,7 @@ it('shows a plugin by its contract alone, and gives it its own part of the setti
     }),
   };
   render(<AppAlone plugins={[notes]} />);
-  await userEvent.click(button('n is 1'));
+  await userEvent.click(await screen.findByRole('button', { name: 'n is 1' }));
   expect(button('n is 2')).toBeTruthy();
   await waitFor(() =>
     expect(JSON.parse(localStorage.getItem('housecast-settings')!).plugins).toEqual({ notes: { n: 2 }, other: { n: 9 } }),
@@ -183,7 +184,7 @@ it('shows a plugin by its contract alone, and gives it its own part of the setti
   expect(screen.getByText('Notes help')).toBeTruthy();
 });
 
-const tabless: PagePlugin = {
+const quiet: PagePlugin = {
   id: 'quiet',
   name: 'Quiet',
   usePage: () => ({
@@ -197,8 +198,8 @@ const mainTabs = () =>
     .getAllByRole('button')
     .map((b) => b.textContent);
 
-it('gives a plugin without a tab its menus alone, and opens on the Library', async () => {
-  render(<AppAlone plugins={[tabless]} />);
+it('gives a plugin with nothing for the Library its menus alone', async () => {
+  render(<AppAlone plugins={[quiet]} />);
   expect(mainTabs()).toEqual(['Library', 'Party']);
   expect(button('Library').getAttribute('aria-current')).toBe('page');
   await userEvent.click(button('Settings'));
@@ -208,13 +209,15 @@ it('gives a plugin without a tab its menus alone, and opens on the Library', asy
   expect(button('Library').getAttribute('aria-current')).toBe('page');
 });
 
-it('opens on the first plugin that has a tab, and keeps what the others need when adding one', async () => {
+it('gives no plugin a tab, and keeps what the others need when adding one', async () => {
   const [download] = pagePlugins;
-  render(<AppAlone plugins={[tabless, download]} />);
-  expect(mainTabs()).toEqual(['Library', 'Party', 'Download']);
-  expect(button('Download').getAttribute('aria-current')).toBe('page');
+  render(<AppAlone plugins={[quiet, download]} />);
+  expect(mainTabs()).toEqual(['Library', 'Party']);
+  // One button, closed, is all that it adds to the Library.
+  expect((await screen.findAllByRole('button', { name: 'Download' }))[0].getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('textbox', { name: 'Media URL' })).toBeNull();
   cleanup();
-  render(<AppAlone plugins={[tabless]} />);
+  render(<AppAlone plugins={[quiet]} />);
   await userEvent.click(button('Settings'));
   await userEvent.click(menu('Settings').getByRole('button', { name: /^Housecast/ }));
   expect(screen.getByText('PLUGINS=quiet,download')).toBeTruthy();

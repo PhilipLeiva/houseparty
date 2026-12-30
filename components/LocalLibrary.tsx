@@ -9,6 +9,7 @@ import LibraryPlaylists from './LibraryPlaylists';
 import LibraryTabs, { type LibraryPlace } from './LibraryTabs';
 import PlaylistPicker from './PlaylistPicker';
 import SearchField from './SearchField';
+import SourceButton, { type ShownSource } from './SourceButton';
 import { button, CARD, ICON_BUTTON, TILE } from './ui';
 
 interface Props {
@@ -16,10 +17,12 @@ interface Props {
   player: Player;
   place: LibraryPlace;
   onPlace: (place: LibraryPlace) => void;
+  /** Their content is shown above this card. */
+  sources?: readonly ShownSource[];
 }
 
 /** Without the container: play files from this computer, with playlists kept in this browser. */
-const LocalLibrary: React.FC<Props> = ({ local, player, place, onPlace }) => {
+const LocalLibrary: React.FC<Props> = ({ local, player, place, onPlace, sources = [] }) => {
   const playlists = usePlaylists(browserStorage);
   const inPlaylists = playlists.available && place.part === 'playlists';
   const [picking, setPicking] = useState<string | null>(null);
@@ -47,27 +50,32 @@ const LocalLibrary: React.FC<Props> = ({ local, player, place, onPlace }) => {
         setOver(false);
         setSkipped(add([...e.dataTransfer.files]));
       }}
-      className={`mt-6 ${CARD} p-4 sm:px-6 text-left transition-shadow ${over ? 'ring-2 ring-emerald-400' : ''}`}
+      className={`${CARD} p-4 sm:px-6 text-left transition-shadow ${over ? 'ring-2 ring-emerald-400' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-slate-400">
           <span className="font-semibold text-slate-200">Play your files</span> · choose or drop audio and video from this computer. Nothing
           is uploaded.
         </p>
-        <label className={button('secondary', 'md')}>
-          Open files
-          <input
-            type="file"
-            multiple
-            accept="audio/*,video/*,.mkv,.opus,.flac,.m4a"
-            aria-label="Open files"
-            className="sr-only"
-            onChange={(e) => {
-              setSkipped(add([...(e.target.files ?? [])]));
-              e.target.value = '';
-            }}
-          />
-        </label>
+        <div className="flex gap-2">
+          {sources.map((source) => (
+            <SourceButton key={source.id} source={source} />
+          ))}
+          <label className={button('secondary', 'md')}>
+            Open files
+            <input
+              type="file"
+              multiple
+              accept="audio/*,video/*,.mkv,.opus,.flac,.m4a"
+              aria-label="Open files"
+              className="sr-only"
+              onChange={(e) => {
+                setSkipped(add([...(e.target.files ?? [])]));
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
       </div>
       {skipped > 0 && (
         <p role="status" className="mt-2 text-xs text-amber-300">

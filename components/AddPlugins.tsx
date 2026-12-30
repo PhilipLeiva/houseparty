@@ -8,7 +8,8 @@ const AVAILABLE = [
   {
     id: 'download',
     name: 'Download',
-    about: 'Adds a Download tab. It writes yt-dlp commands for links you have the right to download, and can run them in your container.',
+    about:
+      'Adds a Download button to the Library. It writes yt-dlp commands for links you have the right to download, and can run them in your container.',
   },
   {
     id: 'smart-playlists',
