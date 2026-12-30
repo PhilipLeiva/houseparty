@@ -226,7 +226,7 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   let shape = '';
   let wide = 0; // the text, in em
   let over = false; // the mouse is on the title itself
-  let band: Band = { at: 0, light: 0, crossing: false };
+  let band: Band = { at: 0, light: 0, crossing: true }; // once across when the page opens
   const pointer = { x: 0, y: 0, light: 0, wanted: 0 };
 
   let look = DEFAULT_TITLE_LOOK;

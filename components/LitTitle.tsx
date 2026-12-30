@@ -23,7 +23,7 @@ const LitTitle: React.FC<{ look: TitleLook; className?: string }> = ({ look, cla
     <span
       ref={text}
       style={{ '--title-gradient': `linear-gradient(to right, ${look.colors.join(', ')})` } as React.CSSProperties}
-      className={`relative block w-fit pb-2 bg-clip-text text-transparent bg-(image:--title-gradient) data-lit:bg-none ${className}`}
+      className={`relative block w-fit cursor-default pb-2 bg-clip-text text-transparent bg-(image:--title-gradient) data-lit:bg-none ${className}`}
     >
       HouseParty
     </span>

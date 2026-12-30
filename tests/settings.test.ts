@@ -253,7 +253,7 @@ describe('the look of the title', () => {
     expect(look).toEqual({
       light: false,
       pointer: true,
-      shimmerOnHover: false,
+      shimmerOnHover: true,
       colors: ['#ffffff', '#000000', '#123456', '#abcdef'],
       speed: 100,
       glow: 0,
@@ -273,7 +273,7 @@ describe('the look of the title', () => {
   });
   it('is stored, exported and imported with the other settings', () => {
     const local = store();
-    const title = { ...DEFAULT_TITLE_LOOK, shimmerOnHover: true, glow: 80, colors: TITLE_PRESETS[2].colors };
+    const title = { ...DEFAULT_TITLE_LOOK, shimmerOnHover: false, glow: 80, colors: TITLE_PRESETS[2].colors };
     const settings: Settings = { app: { ...app, theme: 'dark', title }, plugins: {} };
     saveSettings(settings, local);
     expect(loadSettings(local).app.title).toEqual(title);

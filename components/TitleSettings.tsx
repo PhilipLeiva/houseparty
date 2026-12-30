@@ -117,7 +117,7 @@ const TitleSettings: React.FC<{ look: TitleLook; onChange: (look: TitleLook) => 
               label="Shimmer on hover or tap"
               description={
                 look.shimmerOnHover
-                  ? 'The shimmer follows your mouse over the title, and crosses it once when you tap.'
+                  ? 'The shimmer crosses once when the page opens. After that it follows your mouse over the title, or crosses when you tap.'
                   : 'The shimmer crosses the title by itself.'
               }
             />

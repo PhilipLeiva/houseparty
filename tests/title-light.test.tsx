@@ -42,7 +42,7 @@ it('is changed in Settings, and can be put back', async () => {
   expect(screen.queryByRole('button', { pressed: true })).toBeNull();
 
   await userEvent.click(screen.getByRole('switch', { name: /Shimmer on hover or tap/ }));
-  expect(seen.mock.lastCall![0].shimmerOnHover).toBe(true);
+  expect(seen.mock.lastCall![0].shimmerOnHover).toBe(false);
   await userEvent.click(screen.getByRole('switch', { name: /Light effects/ }));
   expect(screen.queryByRole('slider')).toBeNull();
   await userEvent.click(back()!);

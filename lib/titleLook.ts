@@ -12,7 +12,7 @@ export interface TitleLook extends Readonly<Record<TitleSlider, number>> {
   light: boolean;
   /** Whether a light follows the mouse. */
   pointer: boolean;
-  /** The shimmer waits for the mouse, which it follows, or a tap; otherwise it passes over by itself. */
+  /** The shimmer crosses once at first, then waits for the mouse, which it follows, or a tap; otherwise it passes over by itself. */
   shimmerOnHover: boolean;
   colors: TitleColors;
 }
@@ -27,7 +27,7 @@ export const TITLE_PRESETS: readonly { name: string; colors: TitleColors; effect
   {
     name: 'Moonlight',
     colors: ['#f2f6ff', '#b9ccff', '#d9c9ff', '#e6fbff'],
-    effects: { speed: 57, shimmer: 100, glow: 24, depth: 100, clear: 0 },
+    effects: { speed: 68, shimmer: 100, glow: 24, depth: 100, clear: 0 },
   },
   { name: 'Aurora', colors: ['#29b8ff', '#9e6bff', '#ff5cdb', '#29f2ad'], effects: EVEN },
   { name: 'Sunset', colors: ['#ffc53d', '#ff7a45', '#ff4d8d', '#b56bff'], effects: EVEN },
@@ -40,7 +40,7 @@ export const TITLE_PRESETS: readonly { name: string; colors: TitleColors; effect
 export const DEFAULT_TITLE_LOOK: TitleLook = {
   light: true,
   pointer: true,
-  shimmerOnHover: false,
+  shimmerOnHover: true,
   colors: TITLE_PRESETS[0].colors,
   ...TITLE_PRESETS[0].effects,
 };
