@@ -18,7 +18,7 @@ npm run dev
 2. Branch from `master` (`feature/short-name` or `fix/short-name`).
 3. Keep commits small, technical and incremental; write the message in the imperative ("Escape quotes in output path").
 4. Before opening a PR run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` and `npm run build` (CI runs the same). `npm run format` fixes formatting. For a screen change, follow [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md) and do the browser checks in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#testing-and-checking-changes).
-5. Update docs (`docs/`, README, CHANGELOG) in the same change as the behaviour they describe.
+5. Update docs (`docs/`, README, CHANGELOG) in the same change as the behaviour they describe. Releases: [docs/RELEASING.md](docs/RELEASING.md).
 6. Open a pull request using the template.
 
 ## Rules
