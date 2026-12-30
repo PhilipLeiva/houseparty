@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { nearestWeight, readChoice, readFavorites, readFonts, readSize } from '../plugins/title-font/lib/fonts';
+import { nearestWeight, readChoice, readFavorites, readFonts, readSize, readSpacing } from '../plugins/title-font/lib/fonts';
 import titleFont from '../plugins/title-font/page';
 import { pluginFromEnv } from '../plugins/title-font/server';
 import type { PluginHost } from '../server/plugin';
@@ -57,6 +57,7 @@ describe('the list of fonts', () => {
 
 it('takes only a size and favorites that make sense from the settings', () => {
   expect([undefined, { size: 150 }, { size: 900 }, { size: '80' }].map(readSize)).toEqual([100, 150, 100, 100]);
+  expect([null, { spacing: -10 }, { spacing: 51 }, { spacing: '5' }].map(readSpacing)).toEqual([0, -10, 0, 0]);
   expect([null, { favorites: 'A' }, { favorites: ['A', 3, 'A', '', 'B'] }].map(readFavorites)).toEqual([[], [], ['A', 'B']]);
 });
 
@@ -160,8 +161,14 @@ it('puts the font picked in Settings on the title, and the original back', async
   await userEvent.click(screen.getByRole('radio', { name: 'First Font' }));
   await waitFor(() => expect(title().style.fontFamily).toContain('First Font'));
   expect(title().style.fontSize).toBe('1.5em');
-  await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Reset size' }));
   expect(title().style.fontSize).not.toBe('1.5em');
+
+  expect(title().style.letterSpacing).toBe('-0.025em');
+  fireEvent.change(screen.getByRole('slider', { name: 'Spacing' }), { target: { value: '20' } });
+  expect(parseFloat(title().style.letterSpacing)).toBeCloseTo(0.175);
+  await userEvent.click(screen.getByRole('button', { name: 'Reset spacing' }));
+  expect(title().style.letterSpacing).toBe('-0.025em');
 
   // A star does not pick the font.
   await userEvent.click(screen.getByRole('button', { name: 'Favorite: Second Font' }));

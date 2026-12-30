@@ -5,7 +5,7 @@ import { HiLanguage } from 'react-icons/hi2';
 import Group from '../../../components/Group';
 import { CELL } from '../../../components/ui';
 import type { PageHost, PagePlugin, PluginPage, TitleFont } from '../../../lib/pagePlugin';
-import { readChoice, readFavorites, readSize, SIZES } from '../lib/fonts';
+import { readChoice, readFavorites, readSize, readSpacing, SIZES, SPACINGS } from '../lib/fonts';
 import FontPicker from './FontPicker';
 import { loadFont, message } from './load';
 
@@ -14,6 +14,7 @@ const usePage = ({ health, settings, saveSettings }: PageHost): PluginPage => {
   const choice = readChoice(settings);
   const { name, weight } = choice ?? {};
   const size = readSize(settings);
+  const spacing = readSpacing(settings);
   const favorites = readFavorites(settings);
   const save = (part: object) => saveSettings((old) => ({ ...(old as object | undefined), ...part }));
   const [font, setFont] = useState<TitleFont>();
@@ -39,7 +40,11 @@ const usePage = ({ health, settings, saveSettings }: PageHost): PluginPage => {
   }, [server, name, weight]);
 
   const shown = name ? font : undefined;
-  const titleFont = useMemo(() => (shown || size !== SIZES.usual ? { ...shown, size: size / 100 } : undefined), [shown, size]);
+  const titleFont = useMemo(
+    () =>
+      shown || size !== SIZES.usual || spacing !== SPACINGS.usual ? { ...shown, size: size / 100, spacing: spacing / 100 } : undefined,
+    [shown, size, spacing],
+  );
 
   return {
     Icon: HiLanguage,
@@ -53,6 +58,8 @@ const usePage = ({ health, settings, saveSettings }: PageHost): PluginPage => {
           onChange={(next) => save({ font: next ?? null })}
           size={size}
           onSize={(next) => save({ size: next })}
+          spacing={spacing}
+          onSpacing={(next) => save({ spacing: next })}
           favorites={favorites}
           onFavorite={(font) =>
             // From what is stored now, so that two quick presses both count.

@@ -26,13 +26,23 @@ export const readChoice = (settings: unknown): Choice | undefined => {
   return { name: font.name, weight: font.weight! };
 };
 
-/** In percent of the title's usual size. */
-export const SIZES = { min: 50, max: 200, step: 5, usual: 100 } as const;
+export interface Range {
+  min: number;
+  max: number;
+  step: number;
+  usual: number;
+}
 
-export const readSize = (settings: unknown): number => {
-  const { size } = (settings ?? {}) as { size?: unknown };
-  return typeof size === 'number' && size >= SIZES.min && size <= SIZES.max ? size : SIZES.usual;
-};
+/** In percent of the title's usual size. */
+export const SIZES: Range = { min: 50, max: 200, step: 5, usual: 100 };
+/** Added between the letters, in percent of the letter size. */
+export const SPACINGS: Range = { min: -15, max: 50, step: 1, usual: 0 };
+
+const within = (value: unknown, { min, max, usual }: Range): number =>
+  typeof value === 'number' && value >= min && value <= max ? value : usual;
+
+export const readSize = (settings: unknown): number => within((settings as { size?: unknown } | null | undefined)?.size, SIZES);
+export const readSpacing = (settings: unknown): number => within((settings as { spacing?: unknown } | null | undefined)?.spacing, SPACINGS);
 
 /** The names of the fonts with a star, in the order they got it. */
 export const readFavorites = (settings: unknown): string[] => {

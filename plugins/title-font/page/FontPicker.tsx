@@ -7,7 +7,7 @@ import { button, CELL, FIELD, ICON_BUTTON, iconButton, TEXT } from '../../../com
 import { useRowBatches } from '../../../hooks/useRowBatches';
 import type { TitleFont } from '../../../lib/pagePlugin';
 import { TITLE } from '../../../lib/titleLook';
-import { nearestWeight, SIZES, type Choice, type Font } from '../lib/fonts';
+import { nearestWeight, SIZES, SPACINGS, type Choice, type Font, type Range } from '../lib/fonts';
 import { getFonts, loadFont, message } from './load';
 
 /** A row has to stay in sight this long before its font is fetched, so that scrolling past does not fetch hundreds. */
@@ -82,6 +82,50 @@ const Row = ({ font, checked, onPick, favorite, onFavorite }: RowProps) => {
   );
 };
 
+interface SliderProps {
+  label: string;
+  value: number;
+  range: Range;
+  /** The value as it is shown and read out. */
+  text: string;
+  onChange: (next: number) => void;
+}
+
+const Slider = ({ label, value, range, text, onChange }: SliderProps) => {
+  const id = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 sm:flex-nowrap">
+      <label htmlFor={id} className="flex-1 text-sm text-slate-100 sm:w-14 sm:flex-none">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="range"
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        value={value}
+        aria-valuetext={text}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="order-last h-8 w-full min-w-0 cursor-pointer accent-emerald-400 sm:order-none sm:h-6 sm:w-auto sm:flex-1"
+      />
+      <span aria-hidden="true" className="w-10 text-right text-sm tabular-nums text-slate-300">
+        {text}
+      </span>
+      {/* Always there, so that the slider keeps its length under the finger. */}
+      <button
+        type="button"
+        aria-label={`Reset ${label.toLowerCase()}`}
+        disabled={value === range.usual}
+        onClick={() => onChange(range.usual)}
+        className={button('quiet')}
+      >
+        Reset
+      </button>
+    </div>
+  );
+};
+
 interface Props {
   choice: Choice | undefined;
   /** Why the chosen font is not on the title. */
@@ -90,19 +134,21 @@ interface Props {
   /** In percent. */
   size: number;
   onSize: (next: number) => void;
+  /** Added between the letters, in percent of their size. */
+  spacing: number;
+  onSpacing: (next: number) => void;
   favorites: string[];
   /** Gives a font its star or takes it away. */
   onFavorite: (name: string) => void;
 }
 
-const FontPicker = ({ choice, error, onChange, size, onSize, favorites, onFavorite }: Props) => {
+const FontPicker = ({ choice, error, onChange, size, onSize, spacing, onSpacing, favorites, onFavorite }: Props) => {
   const [fonts, setFonts] = useState<Font[]>();
   const [failed, setFailed] = useState('');
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
   const [order, setOrder] = useState('used');
   const [starred, setStarred] = useState(false);
-  const sizeId = useId();
   useEffect(() => {
     let current = true;
     getFonts().then(
@@ -153,28 +199,9 @@ const FontPicker = ({ choice, error, onChange, size, onSize, favorites, onFavori
           </p>
         )}
       </div>
-      <div className={`${CELL} flex items-center gap-x-4`}>
-        <label htmlFor={sizeId} className="text-sm text-slate-100">
-          Size
-        </label>
-        <input
-          id={sizeId}
-          type="range"
-          min={SIZES.min}
-          max={SIZES.max}
-          step={SIZES.step}
-          value={size}
-          aria-valuetext={`${size}%`}
-          onChange={(e) => onSize(Number(e.target.value))}
-          className="h-6 min-w-0 flex-1 cursor-pointer accent-emerald-400"
-        />
-        <span aria-hidden="true" className="w-10 text-right text-sm tabular-nums text-slate-300">
-          {size}%
-        </span>
-        {/* Always there, so that the slider keeps its length under the finger. */}
-        <button type="button" disabled={size === SIZES.usual} onClick={() => onSize(SIZES.usual)} className={button('quiet')}>
-          Reset
-        </button>
+      <div className={`${CELL} space-y-3`}>
+        <Slider label="Size" value={size} range={SIZES} text={`${size}%`} onChange={onSize} />
+        <Slider label="Spacing" value={spacing} range={SPACINGS} text={`${spacing > 0 ? '+' : ''}${spacing}%`} onChange={onSpacing} />
       </div>
       <div className={`${CELL} space-y-3`}>
         <SearchField
