@@ -18,7 +18,6 @@ import LibraryPlaylists from '../LibraryPlaylists';
 import LibraryTabs, { type LibraryPlace } from '../LibraryTabs';
 import LocalLibrary from '../LocalLibrary';
 import SearchField from '../SearchField';
-import SignInForm from '../SignInForm';
 import SourceButton, { type ShownSource } from '../SourceButton';
 import UploadPanel from '../UploadPanel';
 import { button, CARD, SECTION_TITLE } from '../ui';
@@ -26,7 +25,6 @@ import { button, CARD, SECTION_TITLE } from '../ui';
 interface Props {
   /** undefined while checking; null when there is no container server. */
   health: Health | null | undefined;
-  reloadHealth: () => void;
   player: Player;
   files: Files;
   localFiles: LocalFiles;
@@ -50,7 +48,7 @@ const TYPES = Object.keys(MEDIA_TYPES).join(',');
 const SETTLE_MS = 800;
 
 /** The files in the container: play them, queue them, put them in playlists, save them or move them to the trash. */
-const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> = ({
+const Library: React.FC<Omit<Props, 'health' | 'localFiles'>> = ({
   player,
   files: library,
   uploads,
@@ -251,7 +249,7 @@ const Library: React.FC<Omit<Props, 'health' | 'reloadHealth' | 'localFiles'>> =
   );
 };
 
-const LibraryView: React.FC<Props> = ({ health, reloadHealth, localFiles, ...rest }) => (
+const LibraryView: React.FC<Props> = ({ health, localFiles, ...rest }) => (
   <div className="view-enter">
     {health === null && (
       <>
@@ -261,12 +259,7 @@ const LibraryView: React.FC<Props> = ({ health, reloadHealth, localFiles, ...res
         <LocalLibrary local={localFiles} player={rest.player} place={rest.place} onPlace={rest.onPlace} sources={rest.sources} />
       </>
     )}
-    {health &&
-      (health.authRequired && !health.loggedIn ? (
-        <SignInForm title="Sign in to see your library" reload={reloadHealth} />
-      ) : (
-        <Library {...rest} />
-      ))}
+    {health && <Library {...rest} />}
   </div>
 );
 

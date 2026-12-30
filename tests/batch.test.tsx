@@ -86,7 +86,7 @@ describe('Look up tags on the Library tab', () => {
 
   it('proposes changes for sure matches and writes only what was approved', async () => {
     render(<App />);
-    await screen.findByText('Container connected');
+    await screen.findByRole('button', { name: 'Add files' });
     await userEvent.click(screen.getByRole('button', { name: 'Library' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Look up tags' }));
     await userEvent.click(screen.getByRole('button', { name: 'Look up 3 tracks' }));

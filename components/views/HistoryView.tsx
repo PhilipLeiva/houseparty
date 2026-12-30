@@ -43,11 +43,11 @@ const HistoryView: React.FC<Props> = ({ health, keepUploads, arrived, onShowFile
       },
       (e: unknown) => setError(e instanceof Error ? e.message : 'Could not change the history'),
     );
-  if (health === undefined || (health && !health.loggedIn))
+  if (health === undefined)
     return (
       <div className="view-enter">
         <Group title="History">
-          <p className={`${CELL} text-sm text-slate-300`}>{health ? 'Sign in on the main page to see your history.' : 'Loading…'}</p>
+          <p className={`${CELL} text-sm text-slate-300`}>Loading…</p>
         </Group>
       </div>
     );

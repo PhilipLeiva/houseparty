@@ -158,7 +158,7 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
       const token = typeof (body as { token?: unknown })?.token === 'string' ? (body as { token: string }).token : '';
       if (!timingSafeEqual(digest(token), digest(cfg.authToken))) {
         failedLogins.push(now);
-        return send(res, 401, { error: 'Wrong token' });
+        return send(res, 401, { error: 'That access key is not right. Check it and try again.' });
       }
       return send(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader(req, sessionValue, 30 * 24 * 3600) });
     }

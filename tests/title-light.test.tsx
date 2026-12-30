@@ -15,7 +15,7 @@ afterEach(() => {
 
 it('keeps the title as text, with its gradient, where there is no WebGL', () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-  render(<Header view="library" home="library" show={() => {}} plugins={[]} container title={DEFAULT_TITLE_LOOK} />);
+  render(<Header view="library" home="library" show={() => {}} plugins={[]} standalone={false} title={DEFAULT_TITLE_LOOK} />);
   const title = screen.getByRole('heading', { level: 1, name: 'HouseParty' });
   expect(title.querySelector('canvas')).toBeNull();
   expect(title.querySelector('[data-lit]')).toBeNull();

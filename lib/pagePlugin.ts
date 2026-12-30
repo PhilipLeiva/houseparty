@@ -132,7 +132,7 @@ export interface PluginPage {
   useHistory?: () => HistorySource;
   /** A hook, run where playlists are shown, with the container. */
   usePlaylistAddon?: (context: PlaylistContext) => PlaylistAddon;
-  /** Without a container the header says whether this computer is set up; `ready` is what it then says. Leads to the help page. */
+  /** Only without a container: the header says whether this computer is set up; `ready` is what it then says. Leads to the help page. */
   setup?: { done: boolean; ready: string };
   library?: LibrarySource;
   /** Always the same object while nothing in it changes. The first plugin that gives one decides. */

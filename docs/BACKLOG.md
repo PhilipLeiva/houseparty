@@ -223,6 +223,7 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 | 226 | ✅ Shimmer of the title on hover or tap | S | - | Done 2026-12-30: asked for by the owner. A switch in Settings, Title, on by default: the shimmer crosses once when the page opens, then follows the mouse while it is on the title, goes on across once it leaves, and crosses once on a tap. |
 | 227 | ✅ Try Google Fonts on the title | S | - | Done 2026-12-30: asked for by the owner, as a tool and not for the core app. The `title-font` plugin: Settings, Title font lists Google Fonts, each in its own letters, with search, kind, order, weight, size, letter spacing and favorites; the title changes at once. Once a font is chosen, bundle it and remove the plugin. |
 | 228 | ✅ Sansita Swashed as the font of the title | S | - | Done 2026-12-30: chosen by the owner with the `title-font` plugin (#227). In the app itself, larger on phones. The plugin stays for now, for trying others; removing it is deleting its folder and test, and its name from `PLUGINS`. |
+| 243 | ✅ Connection note out of the header, and a better sign-in | S | - | Done 2026-12-30: asked for by the owner. The badge is gone; Settings, Connection has the state, the folder and Sign out. One sign-in card, shown by `App` on Library, Party and History, replaces a form on two tabs and a dead end on the third. |
 | 108 | ✅ Notes: save a link that keeps failing | S | sonnet | Done: after 3 failed tries in a row in Run here, the server adds the link to the notes with the date, once. |
 
 ## P2: live stream controls

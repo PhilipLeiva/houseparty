@@ -8,13 +8,11 @@ import { serverStorage } from '../../lib/playlistStore';
 import { artworkUrl, type Health } from '../../lib/runner';
 import type { LibraryPlace } from '../LibraryTabs';
 import LiveStation from '../LiveStation';
-import SignInForm from '../SignInForm';
 import { button, CARD } from '../ui';
 
 interface Props {
   /** undefined while checking; null when there is no container server. */
   health: Health | null | undefined;
-  reloadHealth: () => void;
   /** To the Library, or a place in it. */
   onLibrary: (place?: LibraryPlace) => void;
   /** False while another tab is shown: the view stays mounted, hidden, and stops polling. */
@@ -73,7 +71,7 @@ const NoRadio: React.FC<{ title: string; onLibrary: () => void; children: React.
   </div>
 );
 
-const PartyView: React.FC<Props> = ({ health, reloadHealth, onLibrary, active = true, plugins = [] }) => (
+const PartyView: React.FC<Props> = ({ health, onLibrary, active = true, plugins = [] }) => (
   <div className="view-enter">
     {health === null && (
       <NoRadio title="Live radio needs the Docker container" onLibrary={() => onLibrary()}>
@@ -81,9 +79,7 @@ const PartyView: React.FC<Props> = ({ health, reloadHealth, onLibrary, active = 
       </NoRadio>
     )}
     {health &&
-      (health.authRequired && !health.loggedIn ? (
-        <SignInForm title="Sign in to use live radio" reload={reloadHealth} />
-      ) : health.stream ? (
+      (health.stream ? (
         <Party active={active} plugins={plugins} onLibrary={onLibrary} />
       ) : (
         <NoRadio title="Live radio is not set up on this server" onLibrary={() => onLibrary()}>

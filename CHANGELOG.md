@@ -18,6 +18,8 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - A track tagged with several artists is found more often, and is no longer flagged "Different artist" when a match names one of them.
 
 ### Changed
+- The "Container connected" note is gone from the top of the page. **Settings**, **Connection** now says whether the page is connected and which folder the library is in, and has **Sign out**.
+- Signing in is one clear card on the Library, Party and History tabs: it asks for the "access key", can show what you typed, and says where to find the key and what went wrong.
 - The title is lit like moonlight: pale colors drift through it, a shimmer passes over, and it catches the light of your pointer. It stands still if your device asks for less movement.
 - The title is set in Sansita Swashed, and is larger on phones.
 - The app now shows the name **HouseParty** (it was Housecast). Settings, playlists and sign-ins carry over.

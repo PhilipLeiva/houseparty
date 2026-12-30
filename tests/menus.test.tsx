@@ -13,8 +13,7 @@ const serve = () =>
     'fetch',
     vi.fn(async (url: string) => {
       const { pathname } = new URL(url, 'http://app');
-      if (pathname === '/api/health')
-        return json({ ok: true, loggedIn: true, authRequired: false, downloadDir: '/downloads', plugins: {} });
+      if (pathname === '/api/health') return json({ ok: true, loggedIn: true, authRequired: false, downloadDir: '/music', plugins: {} });
       if (pathname === '/api/files') return json([]);
       if (pathname === '/api/uploads')
         return json({ entries: [{ id: '1', batch: 'b', at: 2, name: 'up.mp3', size: 5, status: 'added', path: 'up.mp3' }] });
@@ -46,7 +45,7 @@ describe('the menus of Settings and Help', () => {
   it('open on the page of the app, with a row for each plugin', async () => {
     width(false);
     render(<App />);
-    await screen.findByText('Container connected');
+    await screen.findByRole('button', { name: 'Add files' });
     await userEvent.click(button('Settings'));
     expect(
       menu('Settings')
@@ -78,7 +77,7 @@ describe('the menus of Settings and Help', () => {
   it('lead from "Setup required" straight to the help of the plugin', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     render(<App />);
-    await userEvent.click(button('Setup required'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Setup required' }));
     expect(screen.getByRole('region', { name: 'Set up your computer' })).toBeTruthy();
   });
 

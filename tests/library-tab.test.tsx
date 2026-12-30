@@ -33,7 +33,7 @@ const serve = (files: { path: string }[], answer?: () => Response) => {
 };
 const openLibrary = async () => {
   render(<App />);
-  await screen.findByText('Container connected');
+  await screen.findByRole('button', { name: 'Add files' });
   await userEvent.click(screen.getByRole('button', { name: 'Library' }));
 };
 

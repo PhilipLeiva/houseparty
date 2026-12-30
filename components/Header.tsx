@@ -10,8 +10,8 @@ interface HeaderProps {
   home: MainView;
   show: (view: View, page?: string) => void;
   plugins: Pick<ShownPlugin, 'id' | 'setup'>[];
-  /** Served by the container: nothing to install on this computer. */
-  container: boolean;
+  /** Known to run without the container, so a plugin may need something installed on this computer. */
+  standalone: boolean;
   title: TitleLook;
   titleFont?: TitleFont;
 }
@@ -57,10 +57,9 @@ const CHIP = 'inline-flex items-center gap-2 rounded-full border border-white/10
 const TAB =
   'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
-const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container, title, titleFont }) => {
+const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, standalone, title, titleFont }) => {
   const at = MAIN_TABS.findIndex((t) => t.view === home);
-  // Without a container a plugin may need something installed on this computer.
-  const setup = container ? undefined : plugins.find((p) => p.setup);
+  const setup = standalone ? plugins.find((p) => p.setup) : undefined;
   return (
     <>
       <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
@@ -71,12 +70,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container, t
           <p className="relative text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
         </div>
         <div className="mt-4 lg:mt-0 flex flex-col items-center md:items-start lg:items-end gap-3">
-          {container ? (
-            <p className={CHIP}>
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />
-              Container connected
-            </p>
-          ) : setup?.setup?.done ? (
+          {setup?.setup?.done ? (
             <p className={CHIP}>
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               {setup.setup.ready}

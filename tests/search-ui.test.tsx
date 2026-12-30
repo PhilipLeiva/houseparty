@@ -38,7 +38,7 @@ afterEach(() => {
 describe('searching', () => {
   it('finds a library file by the artist in its tags, without accents, and clears', async () => {
     render(<App />);
-    await screen.findByText('Container connected');
+    await screen.findByRole('button', { name: 'Add files' });
     await userEvent.click(screen.getByRole('button', { name: 'Library' }));
     const box = await screen.findByLabelText('Search the library');
     await userEvent.type(box, 'beyonce halo');

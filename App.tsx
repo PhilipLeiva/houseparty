@@ -4,6 +4,7 @@ import Header from './components/Header';
 import type { LibraryPlace } from './components/LibraryTabs';
 import MenuPages from './components/MenuPages';
 import PlayerBar from './components/PlayerBar';
+import SignInForm from './components/SignInForm';
 import AppHelpView from './components/views/AppHelpView';
 import AppSettingsView from './components/views/AppSettingsView';
 import HistoryView from './components/views/HistoryView';
@@ -55,6 +56,8 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
   const { app: settings, plugins: pluginSettings, update, updatePlugin, reset, exportText, importFrom } = useSettings();
   const { health, reload: reloadHealth } = useHealth();
   const container = Boolean(health);
+  // Settings and Help open without signing in; the other tabs hold what the access key protects.
+  const locked = Boolean(health?.authRequired && !health.loggedIn);
   const player = usePlayer();
   // Kept here so files you opened stay open while you switch tabs.
   const localFiles = useLocalFiles();
@@ -92,14 +95,22 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
     >
       {/* The colors of the open tab, or of the cover on air while the Party tab shows a live show (hooks/useCoverTint.ts). */}
       <div className="relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
-        <Header view={view} home={home} show={show} plugins={plugins} container={container} title={settings.title} titleFont={titleFont} />
+        <Header
+          view={view}
+          home={home}
+          show={show}
+          plugins={plugins}
+          standalone={health === null}
+          title={settings.title}
+          titleFont={titleFont}
+        />
         <main className="cover-tint">
           {view === 'help' && (
             <MenuPages
               title="Help"
               app={{
                 summary: 'Library, uploads, Party',
-                content: <AppHelpView container={container} uploadMax={health?.uploadMaxBytes} />,
+                content: <AppHelpView container={container} locked={locked} uploadMax={health?.uploadMaxBytes} />,
               }}
               plugins={plugins.map(({ id, name, Icon, help }) => ({ id, name, Icon, ...help }))}
               open={menuPage}
@@ -113,7 +124,11 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
                 summary: container ? 'Appearance, uploads, backup' : 'Appearance, backup',
                 content: (
                   <AppSettingsView
-                    container={container}
+                    health={health}
+                    onSignedOut={() => {
+                      player.close();
+                      reloadHealth();
+                    }}
                     settings={settings}
                     titleFont={titleFont}
                     update={update}
@@ -130,7 +145,8 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               onOpen={setMenuPage}
             />
           )}
-          {view === 'history' && (
+          {locked && view !== 'help' && view !== 'settings' && <SignInForm onSignedIn={reloadHealth} />}
+          {!locked && view === 'history' && (
             <HistoryView
               health={health}
               keepUploads={settings.keepUploads}
@@ -139,10 +155,9 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               plugins={plugins}
             />
           )}
-          {view === 'library' && (
+          {!locked && view === 'library' && (
             <LibraryView
               health={health}
-              reloadHealth={reloadHealth}
               player={player}
               files={files}
               localFiles={localFiles}
@@ -156,11 +171,10 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               onPlace={setLibraryPlace}
             />
           )}
-          {(view === 'party' || partyOpened) && (
+          {!locked && (view === 'party' || partyOpened) && (
             <div hidden={view !== 'party'}>
               <PartyView
                 health={health}
-                reloadHealth={reloadHealth}
                 onLibrary={(place) => {
                   show('library');
                   if (place) setLibraryPlace(place);

@@ -5,17 +5,21 @@ import { Answer, B, Topic } from '../HelpParts';
 
 interface Props {
   container: boolean;
+  /** The container asks for its access key first. */
+  locked?: boolean;
   /** The largest file the Library takes, in bytes. */
   uploadMax?: number;
 }
 
 /** The HouseParty page of Help. It names no plugin: each has a page of its own. */
-const AppHelpView: React.FC<Props> = ({ container, uploadMax = 2 * 1024 ** 3 }) => (
+const AppHelpView: React.FC<Props> = ({ container, locked, uploadMax = 2 * 1024 ** 3 }) => (
   <>
     <Group
       title="How HouseParty works"
       footer={
-        container ? (
+        locked ? (
+          'Sign in on the Library tab to use your container.'
+        ) : container ? (
           <span className="text-emerald-300">You are connected to your container.</span>
         ) : (
           'This page is not connected to a container, so it only plays files you open on this computer.'

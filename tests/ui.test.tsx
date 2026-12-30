@@ -662,13 +662,14 @@ describe('container-aware wording', () => {
   it('without a container the page says it only builds commands', async () => {
     render(<App />);
     expect(await screen.findByText(/only builds the command/i)).toBeTruthy();
-    expect(screen.queryByText(/Container connected/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(within(screen.getByRole('region', { name: 'Connection' })).getByText('Not connected')).toBeTruthy();
   });
 
   it('with a container it offers Run here or Copy to my terminal and tags the settings that Run here ignores', async () => {
     serve();
     render(<App />);
-    expect((await screen.findAllByText(/Container connected/)).length).toBeGreaterThan(0);
+    await screen.findByRole('button', { name: 'Add files' });
     await openPanel();
     expect(screen.getByRole('radio', { name: 'Copy to my terminal' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Run here' })).toBeTruthy();

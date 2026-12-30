@@ -91,7 +91,7 @@ afterEach(() => {
 
 const open = async (tab: string) => {
   render(<AppAlone plugins={[smartPlaylists]} />);
-  await screen.findByText('Container connected');
+  await screen.findByRole('button', { name: 'Add files' });
   await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: tab }));
 };
 const openPlaylists = async () => {

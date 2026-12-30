@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { IS_DEMO } from '../../constants';
 import type { TitleFont } from '../../lib/pagePlugin';
+import type { Health } from '../../lib/runner';
 import type { AppSettings, Theme } from '../../types';
 import AddPlugins from '../AddPlugins';
 import BackupPanel from '../BackupPanel';
+import ConnectionSettings from '../ConnectionSettings';
 import Group from '../Group';
 import Message from '../Message';
 import ResetButton from '../ResetButton';
@@ -22,7 +24,9 @@ const LABEL = 'block text-sm text-slate-100';
 const HINT = 'mt-1 text-xs text-slate-400';
 
 interface Props {
-  container: boolean;
+  /** undefined while checking; null when there is no container server. */
+  health: Health | null | undefined;
+  onSignedOut: () => void;
   /** The ids of those installed. */
   plugins: string[];
   settings: AppSettings;
@@ -36,7 +40,18 @@ interface Props {
 }
 
 /** The HouseParty menu of Settings. Each plugin has a menu of its own. */
-const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, titleFont, update, onReset, exportText, importFrom, backup }) => {
+const AppSettingsView: React.FC<Props> = ({
+  health,
+  onSignedOut,
+  plugins,
+  settings,
+  titleFont,
+  update,
+  onReset,
+  exportText,
+  importFrom,
+  backup,
+}) => {
   const [shareMessage, setShareMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const download = () => {
@@ -69,7 +84,7 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, titleF
 
       <TitleSettings look={settings.title} font={titleFont} onChange={(look) => update('title', look)} />
 
-      {container && (
+      {health && (
         <Group title="Library">
           <div className="px-5 sm:px-8 py-1">
             <Toggle
@@ -128,6 +143,8 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, titleF
           {backup && <BackupPanel folder={backup.folder} exportText={exportText} />}
         </Group>
       )}
+
+      <ConnectionSettings health={health} onSignedOut={onSignedOut} />
 
       <AddPlugins installed={plugins} />
 
