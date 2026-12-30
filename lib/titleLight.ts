@@ -192,7 +192,7 @@ const program = (gl: WebGLRenderingContext) => {
  * It stands still for who asks for less movement, and rests while out of sight. Null where
  * there is no WebGL.
  */
-export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => void; stop: () => void } | null => {
+export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => void; measure: () => void; stop: () => void } | null => {
   const text = element.firstChild;
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
@@ -275,7 +275,8 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   const measure = () => {
     const box = element.getBoundingClientRect();
     const scale = Math.min(devicePixelRatio || 1, 2);
-    const next = `${box.width} ${box.height} ${scale}`;
+    const { fontFamily, fontWeight } = getComputedStyle(element);
+    const next = `${box.width} ${box.height} ${scale} ${fontWeight} ${fontFamily}`;
     if (!box.width || next === shape) return;
     shape = next;
     em = parseFloat(getComputedStyle(element).fontSize);
@@ -356,6 +357,10 @@ export const lightTitle = (element: HTMLElement): { set: (look: TitleLook) => vo
   canvas.addEventListener('webglcontextlost', end, { signal }); // back to the gradient until the page is opened again
   return {
     set,
+    /** Draws the letters again if their size, place or font is another. */
+    measure: () => {
+      if (!signal.aborted) measure();
+    },
     stop: () => {
       end();
       gl.getExtension('WEBGL_lose_context')?.loseContext();

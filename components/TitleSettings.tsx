@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import type { TitleFont } from '../lib/pagePlugin';
 import {
   DEFAULT_TITLE_LOOK,
   isDefaultLook,
@@ -24,14 +25,14 @@ const SLIDERS: readonly { key: TitleSlider; label: string; low: string; high: st
 const PLACES = ['First', 'Second', 'Third', 'Fourth'] as const;
 
 /** The colors and the light of the app's name, with the name itself above them: the one in the header may be out of sight. */
-const TitleSettings: React.FC<{ look: TitleLook; onChange: (look: TitleLook) => void }> = ({ look, onChange }) => {
+const TitleSettings: React.FC<{ look: TitleLook; font?: TitleFont; onChange: (look: TitleLook) => void }> = ({ look, font, onChange }) => {
   const id = useId();
   const change = (part: Partial<TitleLook>) => onChange({ ...look, ...part });
   const preset = presetOf(look.colors);
   return (
     <Group title="Title" footer="Changes show at once and are kept in this browser.">
       <div aria-hidden="true" className="grid place-items-center overflow-hidden bg-black/20 px-5 pt-8 pb-6">
-        <LitTitle look={look} className="text-4xl sm:text-6xl font-bold tracking-tight select-none" />
+        <LitTitle look={look} font={font} className="text-4xl sm:text-6xl font-bold tracking-tight select-none" />
       </div>
 
       <div className={CELL}>

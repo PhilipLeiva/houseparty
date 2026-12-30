@@ -1,7 +1,7 @@
 import React from 'react';
 import { HiClock, HiCog6Tooth, HiMusicalNote, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
 import type { ShownPlugin } from '../hooks/usePluginPage';
-import type { MainView, View } from '../lib/pagePlugin';
+import type { MainView, TitleFont, View } from '../lib/pagePlugin';
 import type { TitleLook } from '../lib/titleLook';
 import LitTitle from './LitTitle';
 
@@ -13,6 +13,7 @@ interface HeaderProps {
   /** Served by the container: nothing to install on this computer. */
   container: boolean;
   title: TitleLook;
+  titleFont?: TitleFont;
 }
 
 /**
@@ -56,7 +57,7 @@ const CHIP = 'inline-flex items-center gap-2 rounded-full border border-white/10
 const TAB =
   'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
-const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container, title }) => {
+const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container, title, titleFont }) => {
   const at = MAIN_TABS.findIndex((t) => t.view === home);
   // Without a container a plugin may need something installed on this computer.
   const setup = container ? undefined : plugins.find((p) => p.setup);
@@ -65,7 +66,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container, t
       <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
         <div>
           <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight">
-            <LitTitle look={title} className="mx-auto md:mx-0" />
+            <LitTitle look={title} font={titleFont} className="mx-auto md:mx-0" />
           </h1>
           <p className="relative text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
         </div>

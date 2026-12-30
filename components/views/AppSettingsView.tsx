@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { IS_DEMO } from '../../constants';
+import type { TitleFont } from '../../lib/pagePlugin';
 import type { AppSettings, Theme } from '../../types';
 import AddPlugins from '../AddPlugins';
 import BackupPanel from '../BackupPanel';
@@ -25,6 +26,7 @@ interface Props {
   /** The ids of those installed. */
   plugins: string[];
   settings: AppSettings;
+  titleFont?: TitleFont;
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   onReset: () => void;
   exportText: () => string;
@@ -34,7 +36,7 @@ interface Props {
 }
 
 /** The HouseParty menu of Settings. Each plugin has a menu of its own. */
-const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update, onReset, exportText, importFrom, backup }) => {
+const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, titleFont, update, onReset, exportText, importFrom, backup }) => {
   const [shareMessage, setShareMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const download = () => {
@@ -65,7 +67,7 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update
         </div>
       </Group>
 
-      <TitleSettings look={settings.title} onChange={(look) => update('title', look)} />
+      <TitleSettings look={settings.title} font={titleFont} onChange={(look) => update('title', look)} />
 
       {container && (
         <Group title="Library">

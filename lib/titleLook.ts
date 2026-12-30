@@ -1,5 +1,8 @@
 // How the app's title looks: what Settings offers and what lib/titleLight.ts draws. No browser globals, so it can be unit tested.
 
+/** The app's name, as the title shows it. */
+export const TITLE = 'HouseParty';
+
 /** The sliders, from 0 to 100. In the middle the light is as it was first designed. */
 export const TITLE_SLIDERS = ['speed', 'shimmer', 'glow', 'depth', 'clear'] as const;
 export type TitleSlider = (typeof TITLE_SLIDERS)[number];
