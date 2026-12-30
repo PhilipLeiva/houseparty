@@ -172,7 +172,7 @@ const FontPicker = ({ choice, error, onChange, size, onSize, spacing, onSpacing,
   return (
     <Group title="Google Fonts" footer="For trying things out. The choice is kept in this browser.">
       <div className={`${CELL} flex flex-wrap items-center gap-3`}>
-        <p className="min-w-0 flex-1 basis-40 text-sm text-slate-100 wrap-anywhere">{choice?.name ?? 'The original font'}</p>
+        <p className="min-w-0 flex-1 basis-40 text-sm text-slate-100 wrap-anywhere">{choice?.name ?? 'The default font'}</p>
         {choice && (
           <>
             <Star name={choice.name} on={favorites.includes(choice.name)} onPress={() => onFavorite(choice.name)} />
@@ -189,7 +189,7 @@ const FontPicker = ({ choice, error, onChange, size, onSize, spacing, onSpacing,
               ))}
             </select>
             <button type="button" onClick={() => onChange(undefined)} className={`${button('secondary', 'md')} shrink-0`}>
-              Original font
+              Default font
             </button>
           </>
         )}

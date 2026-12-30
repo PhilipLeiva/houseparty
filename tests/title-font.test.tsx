@@ -109,7 +109,7 @@ describe('the server part', () => {
   });
 });
 
-it('puts the font picked in Settings on the title, and the original back', async () => {
+it('puts the font picked in Settings on the title, and the default back', async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   vi.stubGlobal('scrollTo', vi.fn());
   vi.stubGlobal(
@@ -151,9 +151,9 @@ it('puts the font picked in Settings on the title, and the original back', async
   expect((await screen.findByRole('alert')).textContent).toBe('Second Font: Google is away');
   expect(title().style.fontFamily).toBe('');
 
-  await userEvent.click(screen.getByRole('button', { name: 'Original font' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Default font' }));
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(screen.getByText('The original font')).toBeTruthy();
+  expect(screen.getByText('The default font')).toBeTruthy();
 
   // The size is kept with any font, the original too.
   fireEvent.change(screen.getByRole('slider', { name: 'Size' }), { target: { value: '150' } });
