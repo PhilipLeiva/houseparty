@@ -1,0 +1,149 @@
+# Live video: plan
+
+Status: planned, nothing built. Written 2026-12-30. Backlog items #229 to #242 track the work.
+
+The live show sends sound only: a video in a playlist is heard, not seen. The goal is a show that can be **watched**, and that is as hard to break as the sound is today: after a restart it goes on in the same file at the same place, a part that fails is replaced while people keep watching, and nobody has to press play again. How the sound does this is in [STREAMING.md](STREAMING.md); its rules hold here too.
+
+Videos in the Library already play and seek. What they lack is smaller and separate: see [The Library player](#the-library-player).
+
+## Where we start
+
+| Piece | Today | For video |
+|---|---|---|
+| Decoding a file (`play` in `server/stream.ts`) | One ffmpeg per file, `-vn`, raw sound into Node | Unchanged. The picture comes from a second ffmpeg |
+| Speed (`server/pace.ts`) | By the wall clock, 8 s ahead | The same clock, not a second one |
+| Sending | One long-running ffmpeg to Icecast, one connection per listener | Icecast cannot do this for iPhones. Short files over HTTP (HLS) |
+| After a restart (`server/onair.ts`) | Playlist, file and place in `onair.json`, saved every 5 s | The same file, plus where the numbering of the pieces was |
+| Listener page | `<audio>`, own reconnect logic, no libraries | Needs a video player beside it |
+
+Measured 2026-12-30 with the ffmpeg of the image (5.1, has `libx264` and `aac`), on a 48-core computer, 60 s of a 1080p test picture:
+
+| Work | Processor time for 60 s | Cores |
+|---|---|---|
+| Decode, scale to 720p, send as raw frames, encode 720p at 2.5 Mbit/s into 2 s pieces | 47 s | 0.8 |
+| Decode and encode 720p and 360p in one ffmpeg | 57 s | 0.95 |
+
+So about one core for two qualities, against 4% of one for the sound. A test picture is not a film: #229 measures real files. The Library had two videos at the time, both AV1, which many devices cannot play: everything has to be encoded to H.264 anyway.
+
+## The design
+
+**The sound leads and the picture follows.** The path of the sound to Icecast is not touched. Video is a second branch beside it:
+
+```
+file ─ ffmpeg (sound) ─ crossfade ─ pacer ─┬─ encoder ─ Icecast ─ listeners        as today
+                                           └─ same sound ─┐
+file ─ ffmpeg (picture) ─ raw frames, when due ───────────┴─ video encoder ─ pieces of 2 s ─ viewers
+```
+
+1. **One clock.** Frame *n* is due when the sound sent has reached *n* / 30 s. The picture has no clock of its own, so it cannot drift from the sound.
+2. **One long-running video encoder** for the whole show, as for the sound. Viewers see one endless stream, not a new one for every file. Crossfade works as it is; the picture changes in the middle of it.
+3. **Always a frame.** Late or missing: the last one is repeated. A song without a picture shows its cover. This is what silence is for the sound.
+4. **Pieces on disk, list by us.** ffmpeg writes pieces to `/data/live`; the server writes the playlist (`.m3u8`) itself, so that numbering goes on across encoders and restarts.
+5. **Video may fail, the sound may not.** Separate processes, the video encoder at a lower priority. If video is given up, the page goes on with the sound.
+
+### Options considered
+
+| Option | Verdict |
+|---|---|
+| **HLS, second branch following the sound** | **Recommended.** Plays on iPhones without a library, passes any proxy, and pieces on disk outlive the app |
+| One ffmpeg per file that makes the pieces ahead of time | Lighter, and the fallback if #229 fails. But every track change is a break in the stream, crossfade does not work, and it is a second idea of "what is on now" beside that of the sound |
+| WebM through Icecast | Smallest change, but not for iPhones |
+| WebRTC | Under a second of delay, which a show does not need. Another server, open UDP ports, and a restart cuts everybody off |
+| Sound and picture from one ffmpeg | **A trap.** `loudnorm` holds back 3 s and crossfade up to 9 s of sound, so as many raw frames would pile up: at 41 MB a second, up to 500 MB. Two processes need no such store |
+
+### After a restart
+
+What is kept, next to today's `onair.json`: the number of the next piece, the count of breaks, and the pieces themselves (the last minute). They must be in `/data`: `/tmp` is memory and is gone after a restart.
+
+1. The app closes, crashes or the computer restarts. Viewers play what they have in hand.
+2. The app starts, reads `onair.json` and starts the sound as today, with `-ss` at the place that was sent. The picture starts at the same place.
+3. The playlist is served again at once with the old pieces; the new ones follow after a break mark (`EXT-X-DISCONTINUITY`), and numbers go up, never back.
+4. The page keeps asking while the server is away, and goes on by itself.
+
+The limits of the sound hold: not after Stop, not after more than 10 minutes, not after 3 tries. A piece half written in a crash is deleted, never listed.
+
+**A restart of the whole computer** also depends on what is outside the app: Docker Desktop normally starts only after someone signs in to Windows. If that takes more than 10 minutes, the show is over, for the sound too. #240 tries it for real and records what the owner has to set.
+
+### Targets
+
+| What | Target |
+|---|---|
+| Press Watch to first picture | under 3 s |
+| Picture and sound apart, after 1 hour and after a restart | under 0.1 s |
+| The app restarts | not seen while the page has video in hand; otherwise a gap under 5 s, same file, at most 5 s seen twice |
+| The computer restarts, back within 10 minutes | goes on by itself, no tap by the viewer |
+| Video encoder killed | not seen, and never heard by listeners of the sound |
+| A file hangs | its last frame for some seconds, then the next file |
+| Delay behind the sound stream | under 10 s |
+| Sound stream while video is on | the same numbers as in [STREAMING.md](STREAMING.md#targets) |
+
+## When a part fails
+
+| Failure | What happens |
+|---|---|
+| The picture of a file hangs or cannot be read | Last frame, then the cover; the sound goes on |
+| The video encoder ends or takes no data | Started again after 0.5, 1, 2 ... s, with a break mark. Given up after 12 tries in a row: sound only, and the host is told |
+| The computer is too slow | Frames are left out before anything waits; then the higher quality is dropped; then video goes off. The sound never waits for a frame |
+| The disk is full | Video goes off, the sound goes on |
+| The viewer's connection is slow | Lower quality, then sound only |
+| The viewer changes network, or the server is away | The page asks again and jumps to the present if it fell too far behind |
+
+## Traps
+
+- **Do not pace with `-re` or `-readrate`.** They follow the clock that ran 6.5% slow in Docker Desktop ([first lesson](STREAMING.md#the-station-sent-music-too-slowly-so-everybody-ran-dry-after-a-minute)).
+- **Two pipes into one ffmpeg can lock each other:** it waits for one while Node waits for the other. Each needs its own limit and must be fed on its own.
+- **Raw 720p at 30 frames is 41 MB a second through Node.** Pass buffers on, do not join or copy them, and check that the sound stays on time.
+- **What the page shows is timed for the sound.** `.json` says what is on now at 8 s of delay. Viewers are further behind, so titles, lyrics and progress need the time of the piece they see (`EXT-X-PROGRAM-DATE-TIME`).
+- **Viewers have no lasting connection.** Counting them, the limit of 25 and cutting them off with a new link all work on connections today, and need another way.
+- **The page allows no foreign code** (hashes in its CSP). A player library (hls.js, for browsers without HLS) must come from our own listen port, and needs `blob:` for media.
+- **Variable frame rates, portrait videos, odd sizes and HDR** occur in downloads. Everything is brought to one size with bars, 30 frames a second and `yuv420p`, or the encoder stops at a file change.
+
+## Outside the code
+
+- **Cloudflare.** Its terms ask for a paid service to send video through its CDN on plans other than Enterprise, and it may limit or redirect who does not. The listen link goes through a tunnel to it, so video there puts the link of the sound at risk as well. #230 decides, before the page is built. Choices: video at home only (recommended to start with), a direct address that bypasses the proxy, or a paid service that then holds the video. Whether a tunnel counts as the CDN has to be read in the current terms.
+- **Upload.** 10 viewers at 2.5 Mbit/s need 25 Mbit/s of upload; the sound needs 1.3. Video gets its own limit of viewers.
+- **Licences.** Showing films or music videos to others needs other permissions than playing music. [POSITIONING.md](POSITIONING.md#live-stream-of-your-own-playlists) and the notice on the Party tab speak of audio only and have to be extended (#237); the question goes to the lawyer with #118.
+
+## The Library player
+
+Found while planning, for sound and video alike (#241):
+
+- **A server restart looks like a broken file.** Any error shows "Your browser cannot play this file" and offers to convert it. It should tell "cannot reach the server" from "cannot play", wait, and go on at the same second.
+- **The queue is lost when the page is reloaded.** Only the place in files of 5 minutes or more is kept, per browser.
+- **A conversion cut off by a restart** is thrown away and has to be asked for again. It should start again by itself.
+
+## Order and models
+
+| Step | Items | Why here |
+|---|---|---|
+| 0 | #241 | Needs none of the rest and helps sound too. Any time |
+| 1 | #229, #230 | A no to either changes everything after it |
+| 2 | #231, #234 | First picture in a browser, on a test station |
+| 3 | #239 | The measuring tool comes before the work on stability, as its proof |
+| 4 | #232, #233 | The heart of the request |
+| 5 | #235, #236, #237 | People can use it |
+| 6 | #238 | Second quality |
+| 7 | #242, #240 | Review, then hours of running and a real reboot. Only then is it offered in the app as finished |
+
+**opus** where a wrong idea is expensive or a fault hides for an hour: the prototype, the engine, restarts, failures, the player's reconnect logic, the review. **sonnet** where the behavior is written down here: routes, screens, the measuring script, the Library player. **haiku** to run the long test and read its logs. Video is off by default until step 7 is done.
+
+## What done means
+
+- **#229 Prototype.** Outside the app, thrown away after. One hour with real files (AV1, H.264, portrait, variable frame rate, a song with a cover), track changes, one kill and restart. Passes if picture and sound stay within 0.1 s, the sound to Icecast is as before by `check-stream`, and it plays in Chrome, Firefox and on an iPhone. Also settles the kind of pieces (fMP4 or MPEG-TS), and hls.js or the browser's own. If it fails: the option with one ffmpeg per file.
+- **#231 Engine.** `server/video.ts` with the frame feed, encoder and playlist, taking only "sound sent" and "file begins, ends, was cut" from `stream.ts`. With video off, the bytes to the sound encoder are the same as before (test). Tests with one color per file, as `stream-crossfade.test.ts` does with tones.
+- **#232 Restart.** Tests through the whole app: orderly stop, kill, kill during a track change, a half-written piece, pieces missing, host pressed Stop, over 10 minutes. Numbers never go back.
+- **#233 Failures.** Every row of the table above has a test, and leaves the sound untouched.
+- **#234 Serving.** Only under the secret address, only names from the list (no paths), `no-store`. Viewers counted by their recent requests, own limit, a new link ends access within one piece.
+- **#235 Player.** Watch and Listen, each going on where the other was. Reconnects after a restart without a tap, falls back to sound. Titles and lyrics fit the picture. Every lesson in STREAMING.md on browser events checked again.
+- **#236 Screen.** Full screen, portrait and landscape, at 320, 390, 768 and 1100 px, with long and right-to-left titles.
+- **#237 Party tab.** A switch, off by default; state of the video in the health line; viewers beside listeners; the notice on licences covers video.
+- **#238 Quality.** 720p and 360p, Automatic by default. One only if the computer is too slow.
+- **#239 `scripts/check-video.mjs`.** Watches like a player: time to the first piece, video in hand, gaps, numbers, picture against sound. Ends with an error if it would have stopped.
+- **#240 Long run.** 8 hours on a test station with `check-stream` and `check-video`, then the reboot of the real computer with the owner, and a phone away from home if #230 allows it.
+- **#242 Review.** Races between sound and picture, limits on memory and disk, everything served on the listen port.
+
+Every item also updates STREAMING.md, ARCHITECTURE.md and the changelog, and never tests on the station that is on air.
+
+## Not planned
+
+Subtitles in the show, a camera or screen as source, delay under 5 s, recording a show, 1080p, and encoding on the graphics card (the image's ffmpeg could, but the container has no access to it, and one core is enough).

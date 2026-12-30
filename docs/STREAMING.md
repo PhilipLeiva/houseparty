@@ -1,6 +1,6 @@
 # Streaming: keeping it responsive and unbroken
 
-What a listener notices is simple: how soon the music starts, and whether it ever stops. This page is about those two things: the rules, what went wrong before and how it was found, what happens when a part fails, and how to measure. How the stream is put together is in [ARCHITECTURE.md](ARCHITECTURE.md#live-stream).
+What a listener notices is simple: how soon the music starts, and whether it ever stops. This page is about those two things: the rules, what went wrong before and how it was found, what happens when a part fails, and how to measure. How the stream is put together is in [ARCHITECTURE.md](ARCHITECTURE.md#live-stream). Video is planned in [VIDEO.md](VIDEO.md).
 
 ## Targets
 
