@@ -9,11 +9,11 @@ interface Props {
   uploadMax?: number;
 }
 
-/** The Housecast page of Help. It names no plugin: each has a page of its own. */
+/** The HouseParty page of Help. It names no plugin: each has a page of its own. */
 const AppHelpView: React.FC<Props> = ({ container, uploadMax = 2 * 1024 ** 3 }) => (
   <>
     <Group
-      title="How Housecast works"
+      title="How HouseParty works"
       footer={
         container ? (
           <span className="text-emerald-300">You are connected to your container.</span>
@@ -24,7 +24,7 @@ const AppHelpView: React.FC<Props> = ({ container, uploadMax = 2 * 1024 ** 3 }) 
     >
       <Topic title="Library">
         <p>
-          Your music and videos, in a folder on the computer that runs Housecast. Play them on any device that can open this page, put them
+          Your music and videos, in a folder on the computer that runs HouseParty. Play them on any device that can open this page, put them
           in a queue or a playlist, and correct their tags, covers and lyrics.
         </p>
       </Topic>
@@ -59,8 +59,8 @@ const AppHelpView: React.FC<Props> = ({ container, uploadMax = 2 * 1024 ** 3 }) 
           <p>
             <B>Already in your library</B>: the same file is there, maybe under another name, so it was not added twice.{' '}
             <B>Added as Name (2)</B>: another file had that name; nothing is ever overwritten. <B>No sound or video was found</B>: the file
-            is damaged, or is something else than its name says. <B>Too large for the proxy or tunnel</B>: the service you reach Housecast
-            through has a limit of its own; open Housecast on its own computer for that file.
+            is damaged, or is something else than its name says. <B>Too large for the proxy or tunnel</B>: the service you reach HouseParty
+            through has a limit of its own; open HouseParty on its own computer for that file.
           </p>
         </Topic>
       </Group>

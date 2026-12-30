@@ -98,11 +98,11 @@ export const sendUpload = (
       try {
         data = JSON.parse(xhr.responseText) as typeof data;
       } catch {
-        // Not from Housecast but from something in front of it.
+        // Not from HouseParty but from something in front of it.
       }
       if (xhr.status === 200 && data.status) return ok({ status: data.status, path: data.path });
       if (xhr.status === 413 && !data.error)
-        return failed('Too large for the proxy or tunnel in front of Housecast. Open Housecast on its own computer to add this file.');
+        return failed('Too large for the proxy or tunnel in front of HouseParty. Open HouseParty on its own computer to add this file.');
       if (xhr.status === 401) return failed('You are signed out. Sign in and try again.');
       failed(data.error ?? `The container did not take the file (${xhr.status}).`);
     };

@@ -122,7 +122,7 @@ export const exportSettings = (s: Settings): string => {
 export const importSettings = (text: string, current: Settings): Settings => {
   const raw = safeParse(text);
   const old = isRecord(raw) && raw.format === OLD_EXPORT_FORMAT;
-  if (!isRecord(raw) || (!old && raw.format !== EXPORT_FORMAT)) throw new Error('This is not a Housecast settings file.');
+  if (!isRecord(raw) || (!old && raw.format !== EXPORT_FORMAT)) throw new Error('This is not a HouseParty settings file.');
   const next = old ? fromOld(raw) : { app: appSettings(raw.app), plugins: isRecord(raw.plugins) ? raw.plugins : {} };
   const plugins = { ...current.plugins };
   for (const [id, part] of Object.entries(next.plugins)) {

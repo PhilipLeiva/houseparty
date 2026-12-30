@@ -62,7 +62,7 @@ describe('the menus of Settings and Help', () => {
 
     // Another screen starts at its own list, and so does coming back.
     await userEvent.click(button('Help'));
-    expect(screen.getByRole('region', { name: 'How Housecast works' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'How HouseParty works' })).toBeTruthy();
   });
 
   it('move the focus into the page on a phone, and back to its row', async () => {
@@ -89,8 +89,8 @@ describe('the menus of Settings and Help', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     await userEvent.click(menu('Settings').getByRole('button', { name: /^Download/ }));
     await userEvent.type(screen.getByLabelText('Browser identity (user agent)'), 'Me/1');
-    await userEvent.click(menu('Settings').getByRole('button', { name: /^Housecast/ }));
-    await userEvent.click(button('Reset Housecast settings'));
+    await userEvent.click(menu('Settings').getByRole('button', { name: /^HouseParty/ }));
+    await userEvent.click(button('Reset HouseParty settings'));
     await userEvent.click(button(/confirm/));
     await waitFor(() => expect(stored().app.theme).toBe('system'));
     expect(stored().plugins.download.config.userAgent).toBe('Me/1');
@@ -219,6 +219,6 @@ it('gives no plugin a tab, and keeps what the others need when adding one', asyn
   cleanup();
   render(<AppAlone plugins={[quiet]} />);
   await userEvent.click(button('Settings'));
-  await userEvent.click(menu('Settings').getByRole('button', { name: /^Housecast/ }));
+  await userEvent.click(menu('Settings').getByRole('button', { name: /^HouseParty/ }));
   expect(screen.getByText('PLUGINS=quiet,download')).toBeTruthy();
 });

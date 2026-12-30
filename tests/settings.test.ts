@@ -210,7 +210,7 @@ describe('export and import', () => {
   });
   it('rejects foreign files and sanitises bad values', () => {
     const s = settings({});
-    expect(() => importSettings('{"a":1}', s)).toThrow(/not a Housecast/);
+    expect(() => importSettings('{"a":1}', s)).toThrow(/not a HouseParty/);
     expect(() => importSettings('nope', s)).toThrow();
     const config = { videoQuality: '9999', playlistMode: 'x', cookiesBrowser: 'evil' };
     const bad = JSON.stringify({ format: EXPORT_FORMAT, app: { theme: 'neon' }, plugins: { download: { os: 'linux', config }, odd: 5 } });

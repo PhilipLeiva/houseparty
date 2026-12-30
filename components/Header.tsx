@@ -62,7 +62,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container })
       <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
         <div>
           <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-fuchsia-400 to-emerald-400">
-            Housecast
+            HouseParty
           </h1>
           <p className="mt-2 text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
         </div>

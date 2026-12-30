@@ -32,7 +32,7 @@ interface Props {
   backup?: { folder: string | null } | null;
 }
 
-/** The Housecast menu of Settings. Each plugin has a menu of its own. */
+/** The HouseParty menu of Settings. Each plugin has a menu of its own. */
 const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update, onReset, exportText, importFrom, backup }) => {
   const [shareMessage, setShareMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -40,10 +40,10 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update
     const url = URL.createObjectURL(new Blob([exportText()], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'housecast-settings.json';
+    a.download = 'houseparty-settings.json';
     a.click();
     URL.revokeObjectURL(url);
-    setShareMessage({ ok: true, text: 'Saved. The file has the settings of Housecast and its plugins.' });
+    setShareMessage({ ok: true, text: 'Saved. The file has the settings of HouseParty and its plugins.' });
   };
 
   const upload = async (file: File | undefined) => {
@@ -98,7 +98,7 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update
           {!IS_DEMO && (
             <div className={CELL}>
               <p className={LABEL}>Settings file</p>
-              <p className={HINT}>The settings of Housecast and its plugins, to keep or to load on another computer.</p>
+              <p className={HINT}>The settings of HouseParty and its plugins, to keep or to load on another computer.</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button onClick={download} className={button()}>
                   Export settings
@@ -126,7 +126,7 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update
 
       <AddPlugins installed={plugins} />
 
-      <ResetButton what="Housecast" onReset={onReset} />
+      <ResetButton what="HouseParty" onReset={onReset} />
     </>
   );
 };

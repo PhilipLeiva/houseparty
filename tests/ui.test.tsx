@@ -1090,7 +1090,7 @@ describe('hiding .lrc files', () => {
     expect(await screen.findByRole('link', { name: 'Download one.LRC' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Settings' }));
-    await user.click(within(screen.getByRole('navigation', { name: 'Settings menu' })).getByRole('button', { name: /^Housecast/ }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Settings menu' })).getByRole('button', { name: /^HouseParty/ }));
     await user.click(await screen.findByRole('switch', { name: /Hide \.lrc files/ }));
     await user.click(screen.getByRole('button', { name: 'Library' }));
 

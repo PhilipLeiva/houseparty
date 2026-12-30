@@ -106,12 +106,12 @@ const DownloadHelp: React.FC<Props> = ({ container, os, onConfirmInstall }) => {
       >
         <Topic title="Run here">
           <p>
-            With the Docker container, Housecast downloads for you with its own yt-dlp and ffmpeg and saves next to{' '}
+            With the Docker container, HouseParty downloads for you with its own yt-dlp and ffmpeg and saves next to{' '}
             <span className="font-mono text-slate-300">compose.yaml</span>.
           </p>
         </Topic>
         <Topic title="Copy to my terminal">
-          <p>Housecast builds the command; you paste it into a terminal on your computer, where yt-dlp and ffmpeg must be installed.</p>
+          <p>HouseParty builds the command; you paste it into a terminal on your computer, where yt-dlp and ffmpeg must be installed.</p>
         </Topic>
       </Group>
 
@@ -137,7 +137,7 @@ const DownloadHelp: React.FC<Props> = ({ container, os, onConfirmInstall }) => {
             </p>
             <p>
               A small helper on your computer does the refresh, because the container cannot read your browser. Turn it on once, in the
-              Housecast folder:{' '}
+              HouseParty folder:{' '}
               <code className="font-mono text-slate-200">
                 powershell -ExecutionPolicy Bypass -File scripts\schedule-refresh-cookies.ps1
               </code>

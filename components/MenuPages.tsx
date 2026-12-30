@@ -74,7 +74,7 @@ const MenuPages: React.FC<Props> = ({ title, app, plugins, open, onOpen }) => {
         aria-label={`${title} menu`}
         className={`space-y-6 md:sticky md:top-6 md:self-start ${open ? 'hidden md:block' : ''}`}
       >
-        <Group title={title}>{row('app', 'Housecast', app.summary, HiHomeModern)}</Group>
+        <Group title={title}>{row('app', 'HouseParty', app.summary, HiHomeModern)}</Group>
         <Group title="Plugins">{plugins.map((p) => row(p.id, p.name, p.summary, p.Icon))}</Group>
       </nav>
       <div className={open ? '' : 'hidden md:block'}>
@@ -83,7 +83,7 @@ const MenuPages: React.FC<Props> = ({ title, app, plugins, open, onOpen }) => {
             <HiChevronLeft aria-hidden="true" className="w-4 h-4" /> All of {title}
           </button>
           <h2 ref={heading} tabIndex={-1} className={`${SECTION_TITLE} text-left focus:outline-none`}>
-            {chosen?.name ?? 'Housecast'}
+            {chosen?.name ?? 'HouseParty'}
           </h2>
         </div>
         <div key={id} className="space-y-8 view-enter">

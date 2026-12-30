@@ -1,6 +1,6 @@
 {
-  "name": "Housecast",
-  "short_name": "Housecast",
+  "name": "HouseParty",
+  "short_name": "HouseParty",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
