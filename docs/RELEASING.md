@@ -10,7 +10,7 @@ Add each change under `## [Unreleased]` in the same commit as the change, under 
 
 ## Making a release
 
-1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and put a new, empty `## [Unreleased]` above it. Read the section through: drop entries about things that changed again before anyone had them.
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and put a new, empty `## [Unreleased]` above it. Read the section through: drop entries about things that changed again before anyone had them. Add a short `### Highlights` list above the other headings.
 2. Set the version: `npm version X.Y.Z --no-git-tag-version`. The browser extension has its own version in `extension/manifest.json`.
 3. Run `npm test` (it fails if the new version has no notes), commit both files and push. Wait for CI to pass.
 4. Tag and push the tag:
