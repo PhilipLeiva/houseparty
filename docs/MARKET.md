@@ -78,5 +78,9 @@ What it means for Housecast:
 - Not found: any rival's own legal disclaimer text, German section 95a enforcement detail, and the primary court opinions.
 
 ## Weekly demand log (#86)
-| Week of | Stars | Clones | Outside issues or discussions |
-|---------|-------|--------|-------------------------------|
+Written by `node scripts/github-numbers.mjs` (weekly through `scripts/schedule-github-numbers.ps1`); weeks start on Monday (UTC). Clones and cloners include CI's own checkouts (several for every push) and the owner's, so they are not a count of people interested. Visitors are unique visitors to the repository's pages.
+
+| Week of | Stars | Clones | Cloners | Visitors | Outside issues or discussions |
+|---------|-------|--------|---------|----------|-------------------------------|
+| 2026-12-14 (5 of 7 days) | 0 | 130 | 37 | 0 | 0 |
+| 2026-12-21 | 0 | 810 | 179 | 1 | 0 |
