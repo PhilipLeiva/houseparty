@@ -4,6 +4,8 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+**Before you update:** Downloading is now a plugin that is left out unless you ask for it. To keep the Download tab, put `PLUGINS=download` in `.env` next to `compose.yaml`, then run `docker compose up --build -d`. Without it the image has neither `yt-dlp` nor `deno`. Your files, history and settings stay either way, and Settings shows the line to add.
+
 ### Added
 - **Settings, Report to the creator**: **Show the report** writes a short text about your version, plugins, the size of your library and how much you were on air, in ranges, plus stream trouble. Read it, then **Copy a report** and paste it into an issue on GitHub if you want to. The app sends nothing.
 - **Settings, Title**: choose the colors of the title and how much it moves, shimmers and glows, how raised and how see-through it is, or turn the light off. With **Shimmer on hover or tap**, on unless you turn it off, the shimmer crosses once when the page opens and then waits until you point at the title, where it follows the mouse, or tap it. A preview shows each change at once.
@@ -17,31 +19,6 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Library: look up tags for many tracks at once, with the **Tags** button beside **Add files**. It runs over the files the list shows, then lists what each match would fill in; you untick what you do not want and save.
 - **Look up tags** also asks Deezer (no account or key), which fills genre, track and disc number, BPM and label.
 - A track tagged with several artists is found more often, and is no longer flagged "Different artist" when a match names one of them.
-
-### Changed
-- The "Container connected" note is gone from the top of the page. **Settings**, **Connection** now says whether the page is connected and which folder the library is in, and has **Sign out**.
-- Signing in is one clear card on the Library, Party and History tabs: it asks for the "access key", can show what you typed, and says where to find the key and what went wrong.
-- The title is lit like moonlight: pale colors drift through it, a shimmer passes over, and it catches the light of your pointer. It stands still if your device asks for less movement.
-- The title is set in Sansita Swashed, and is larger on phones.
-- The app now shows the name **HouseParty** (it was Housecast). Settings, playlists and sign-ins carry over.
-- **The Party tab is redesigned.** Off air you pick a playlist by its cover and press **Go live**. During a show the track, its time and **Skip** are at the top, with requests, what plays next and the chat right under it; on a phone these are **Music**, **Chat** and **Setup**, with a number when something waits. The link, crossfade and listener page switches come last. **Change playlist** puts on another playlist during a show. Playlists are now made and edited only in the Library; **Edit** takes you there.
-- **Downloading is now part of the Library**, and the Download tab is gone. **Download** beside **Add files** opens a panel: paste a link, pick Video or Audio, press **Start download**. Where it runs (**Run here** or **Copy to my terminal**), cookies.txt and the rest are under **Options**. Close the panel and one line shows how far the download is. The app now always opens on the Library.
-- Listen page: song requests are now made from a track. Tap **Like** to like it (thumb), tap it again to ask for it (heart), and **Dislike** takes both away, with a line under the buttons saying what the next tap does; you choose **Play next** or **Decline** on the Party tab, where each request shows its cover and says when it cannot be played yet (off air, or already on). The text box for typing a title or link is gone, so requests no longer download anything and work without the Download plugin.
-- The notice about downloading only what you have the right to is reworded and now at the foot of the Download tab. The other pages keep only the no-warranty line.
-- On a phone, tapping a field no longer zooms the page on an iPhone: field text is 16px on touch screens.
-- Listen page: swiping between Player, Playlist and Chat on a phone now takes a clear sideways swipe, and letting go always ends on a screen.
-- **Before you update:** downloading is now a plugin that is left out unless you ask for it. To keep the Download tab, put `PLUGINS=download` in `.env` next to `compose.yaml`, then run `docker compose up --build -d`. Without it the image has neither `yt-dlp` nor `deno`. Your files, history and settings stay either way, and Settings shows the line to add.
-- Settings and Help open as a list: Housecast, and Download under Plugins. On a phone a row opens its page; on wider screens the list stays beside it. Each menu has its own reset. Help has a new page about Housecast itself, with questions about uploads and the radio.
-- Settings are stored in a new form. Yours are taken over by themselves, and settings files you exported before can still be imported.
-- The normal-size player has the app's own round buttons instead of the browser's gray bar and worded pills, the position in the track as a ring around play (drag or tap it to seek), a large cover beside them, and takes much less of a phone screen. On a computer it and the full window have a volume slider, which is remembered. Video keeps the browser's controls on the picture.
-- One look for the same things on every tab: icon buttons, folded rows, titles, cards, cover squares, and the colors of warnings, errors and successes. Keyboard focus shows on every button.
-- On the Download tab, **Check link** is now **Show title and length** and **Preview** is **Play preview**, each with a line saying what it does. Keyboard focus stays with them, and screen readers hear the result.
-- What the link check finds is shown as a card: the picture the container kept (with history on), the title, the uploader, and the length or item count.
-- The queue, lyrics and details of the player fill the whole screen, instead of a panel over part of it.
-- The minimized player also has shuffle, repeat, details and queue buttons; the queue and details open over it. On a phone its buttons sit in a row under the title.
-- The player has the colors of its cover, or of the open tab when there is no cover, instead of a dark blue background.
-
-### Added
 - New mp3 downloads have their comment where Apple's apps read it.
 - Saving an mp3 now stores the comment and lyrics where Apple's apps read them, and no longer cuts a full date to the year.
 - More tags in **Details**: disc, BPM, label, copyright, description, grouping, compilation, sort names, and work and movement. Only what the file type can keep is offered. Track and disc are a number of a total.
@@ -64,8 +41,30 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Listener page: tap a track on the Playlist screen for its cover, album, year, where it is in the show and who asked for it, with Like and Dislike. A listener sees the totals only after choosing, and their own thumb then shows in the row. The host gets one line per track in the chat on the Party tab, and can turn this off under Listener page. Totals are kept in `DATA_DIR/ratings.json` without names.
 - Settings > Sign-in > Cookie file the container uses: shows when `cookies.txt` was written, how many cookies and sites it has, and each cookie's name, expiry and first characters of its value (never the whole value), so you can check a refresh yourself.
 - `scripts/refresh-cookies.ps1` writes `cookies/cookies.txt` from the cookies of Firefox on your PC (YouTube and Google only by default), and `scripts/schedule-refresh-cookies.ps1` runs it every few hours.
+- Settings > Sign-in: a Browser identity (user agent) field, for cookies that only work as the browser that exported them (yt-dlp's FAQ on passing cookies advises this). Paste a user agent, or press "Use this browser's". It goes into the copied command and Run here as `--user-agent`, and into the link check. Empty by default (yt-dlp's own).
+- Party tab: a notice where you start or plan a broadcast. Music licences are up to you as the broadcaster, and the listen link is for people you invite. The README says more.
 
 ### Changed
+- The "Container connected" note is gone from the top of the page. **Settings**, **Connection** now says whether the page is connected and which folder the library is in, and has **Sign out**.
+- Signing in is one clear card on the Library, Party and History tabs: it asks for the "access key", can show what you typed, and says where to find the key and what went wrong.
+- The title is lit like moonlight: pale colors drift through it, a shimmer passes over, and it catches the light of your pointer. It stands still if your device asks for less movement.
+- The title is set in Sansita Swashed, and is larger on phones.
+- The app now shows the name **HouseParty** (it was Housecast). Settings, playlists and sign-ins carry over.
+- **The Party tab is redesigned.** Off air you pick a playlist by its cover and press **Go live**. During a show the track, its time and **Skip** are at the top, with requests, what plays next and the chat right under it; on a phone these are **Music**, **Chat** and **Setup**, with a number when something waits. The link, crossfade and listener page switches come last. **Change playlist** puts on another playlist during a show. Playlists are now made and edited only in the Library; **Edit** takes you there.
+- **Downloading is now part of the Library**, and the Download tab is gone. **Download** beside **Add files** opens a panel: paste a link, pick Video or Audio, press **Start download**. Where it runs (**Run here** or **Copy to my terminal**), cookies.txt and the rest are under **Options**. Close the panel and one line shows how far the download is. The app now always opens on the Library.
+- Listen page: song requests are now made from a track. Tap **Like** to like it (thumb), tap it again to ask for it (heart), and **Dislike** takes both away, with a line under the buttons saying what the next tap does; you choose **Play next** or **Decline** on the Party tab, where each request shows its cover and says when it cannot be played yet (off air, or already on). The text box for typing a title or link is gone, so requests no longer download anything and work without the Download plugin.
+- The notice about downloading only what you have the right to is reworded and now at the foot of the Download tab. The other pages keep only the no-warranty line.
+- On a phone, tapping a field no longer zooms the page on an iPhone: field text is 16px on touch screens.
+- Listen page: swiping between Player, Playlist and Chat on a phone now takes a clear sideways swipe, and letting go always ends on a screen.
+- Settings and Help open as a list: Housecast, and Download under Plugins. On a phone a row opens its page; on wider screens the list stays beside it. Each menu has its own reset. Help has a new page about Housecast itself, with questions about uploads and the radio.
+- Settings are stored in a new form. Yours are taken over by themselves, and settings files you exported before can still be imported.
+- The normal-size player has the app's own round buttons instead of the browser's gray bar and worded pills, the position in the track as a ring around play (drag or tap it to seek), a large cover beside them, and takes much less of a phone screen. On a computer it and the full window have a volume slider, which is remembered. Video keeps the browser's controls on the picture.
+- One look for the same things on every tab: icon buttons, folded rows, titles, cards, cover squares, and the colors of warnings, errors and successes. Keyboard focus shows on every button.
+- On the Download tab, **Check link** is now **Show title and length** and **Preview** is **Play preview**, each with a line saying what it does. Keyboard focus stays with them, and screen readers hear the result.
+- What the link check finds is shown as a card: the picture the container kept (with history on), the title, the uploader, and the length or item count.
+- The queue, lyrics and details of the player fill the whole screen, instead of a panel over part of it.
+- The minimized player also has shuffle, repeat, details and queue buttons; the queue and details open over it. On a phone its buttons sit in a row under the title.
+- The player has the colors of its cover, or of the open tab when there is no cover, instead of a dark blue background.
 - The app opens faster over slow lines: the page is sent packed (about 130 KB instead of 440 KB) and its files are kept by the browser until the next update. It also carries a content policy that limits what it can load.
 - Every tab has its own colors: open Help and the page fades to green, History to amber, Settings to sky, Download to blue and Party to pink, each with a second color in the corner of the background and on every other group title. While a show is on, the Party tab still follows the cover. The Dark theme shows the same colors dimmed.
 - Party tab: while a show is on, the whole page takes its colors from the cover, fading from track to track, like the page your listeners have. The live card is that player too: a large cover, the title and artist, and Skip as the round button with the time as a ring around it, beside a list of what is up next with covers. Stop stream moved to the top corner, away from Skip. Choose track opens in place of Up next and shows covers, titles and artists. The chat has the listeners' bubbles, with yours at the right, and stays at the newest message.
@@ -80,6 +79,9 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Help tab: the same grouped style, in plain words for today's pages. How Housecast works (Run here or Copy to my terminal), the download steps, setting up your computer with a copy button for each install command, sending pages here from your browser, Party, and answers to common problems that open when you tap the question. Without a container the setup comes first; with one it is marked optional and comes after the steps.
 - Header: a larger title and the same card look as the pages. Each of Help, History and Settings lights up in its own vivid color when you point at it and is filled with it while open, with the same words open or closed so the tabs never change width; Download and Party turn blue and pink. No glows or shadows around them, so the edges stay sharp. Group headings are colorful again: they take turns through sky, violet, emerald, amber and pink down each page, and the Downloads and Playlists headings take their tab's color.
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
+
+### Removed
+- The AI Metadata tab, its batch mode and the Gemini API key setting. **Look up tags** and **Find lyrics** in the player's Details panel do the job without a key and save straight to the file. A key saved in the browser by an earlier version is deleted the next time the app opens.
 
 ### Fixed
 - Backups no longer include the copies that "Play anyway" makes, which could add up to 3 GB.
@@ -97,13 +99,6 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Run here's progress says what it is doing: looking up the link, waiting between requests, part 1 of 2 and 2 of 2 (video and audio) on one bar, joining them, writing metadata and adding the cover. It used to fill twice and then sit at 100% with no word.
 - Opening the Party tab no longer makes the screen jump. It used to go blank for a moment, shift sideways as the scrollbar came and went, and then build up piece by piece. Now it shows one placeholder until everything has arrived, and once opened it stays ready, so switching back to it is instant.
 - Copy Command works when the app is opened over plain http on your home network, where browsers offer no clipboard. If copying is refused, the command is left selected so you can copy it yourself.
-
-### Added
-- Settings > Sign-in: a Browser identity (user agent) field, for cookies that only work as the browser that exported them (yt-dlp's FAQ on passing cookies advises this). Paste a user agent, or press "Use this browser's". It goes into the copied command and Run here as `--user-agent`, and into the link check. Empty by default (yt-dlp's own).
-- Party tab: a notice where you start or plan a broadcast. Music licences are up to you as the broadcaster, and the listen link is for people you invite. The README says more.
-
-### Removed
-- The AI Metadata tab, its batch mode and the Gemini API key setting. **Look up tags** and **Find lyrics** in the player's Details panel do the job without a key and save straight to the file. A key saved in the browser by an earlier version is deleted the next time the app opens.
 
 ## [0.2.0] - 2026-12-20
 
