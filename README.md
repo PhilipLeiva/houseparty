@@ -2,7 +2,7 @@
   <br />
   <h1 align="center">Housecast 🚀</h1>
   <p align="center">
-    Your own music library and private radio in one self-hosted container.
+    Your house, your friends, your music. A self-hosted music library and private radio in one container.
   </p>
   <br />
 </div>
