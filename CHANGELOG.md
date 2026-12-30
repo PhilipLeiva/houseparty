@@ -4,6 +4,9 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- **Templates for smart playlists**: **Start from** in the form of a new smart playlist fills in the rules, order and a name, such as New this month, Listener favorites, The 80s or No artist or title. Change anything before you create it. Help lists them all.
+
 ## [0.3.0] - 2026-12-30
 
 **Before you update:** Downloading is now a plugin that is left out unless you ask for it. To keep downloading, put `PLUGINS=download` in `.env` next to `compose.yaml`, then run `docker compose up --build -d`. Without it the image has neither `yt-dlp` nor `deno`. Your files, history and settings stay either way, and Settings shows the line to add.

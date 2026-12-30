@@ -116,7 +116,7 @@ docker compose up --build
 PLUGINS=download
 ```
 
-**The smart playlists plugin** is added the same way. **New smart playlist** makes one: under **New playlist** in the Library. For both plugins the line is `PLUGINS=download,smart-playlists`.
+**The smart playlists plugin** is added the same way. **New smart playlist** makes one: under **New playlist** in the Library. **Start from** offers templates, such as New this month or Listener favorites. For both plugins the line is `PLUGINS=download,smart-playlists`.
 
 Open <http://localhost:8080>. Files are saved to the `downloads` folder next to `compose.yaml` (a bind mount of `./downloads` onto `/downloads` in the container), and the **Library** tab lists them with a **Download** link, so you never have to look for them (the newest 5,000, if there are more). To save somewhere else, set `DOWNLOADS_DIR`, for example `DOWNLOADS_DIR=D:/Music docker compose up`. In PowerShell: `$env:DOWNLOADS_DIR='D:/Music'; docker compose up`.
 

@@ -1,6 +1,6 @@
 # Smart playlists: plan
 
-Status: built (#207 to #212). Written 2026-12-25. Backlog items #207 to #212 track the work.
+Status: built (#207 to #212, templates #245). Written 2026-12-25. Backlog items #207 to #212 track the work.
 
 A smart playlist is a playlist that fills itself from rules, such as "genre is Jazz, added in the last 30 days, newest first, at most 50". It is a plugin, `smart-playlists`, left out unless asked for, like the download plugin ([ARCHITECTURE.md](ARCHITECTURE.md#plugins)).
 
@@ -18,6 +18,7 @@ Rejected: a new kind of playlist that is worked out each time it is read. Every 
 Under **New playlist** in the Library (until #222 also on the Party tab):
 
 - **New smart playlist** opens a form: name, music / videos / both (music at first), match all or any, the rules, order, and the most files to take (100 at first, up to 1000). Under it, live: "42 files match" and the first ten.
+- **Start from** at the top of that form offers templates (#245), which fill in the rules, order and a name.
 - A smart playlist's row has a mark and its rules in one line ("Jazz, last 30 days"). It plays, goes live, exports, renames and deletes as usual.
 - Opened, it has **Edit rules** in place of Add tracks, and no reordering or removing, because the next refill would undo both.
 - **Turn into an ordinary playlist** keeps the files and drops the rules.
@@ -54,6 +55,15 @@ While the lists are on view the page asks the server every 15 seconds (every 2 w
 
 Left out: groups of rules inside rules.
 
+## Templates (#245)
+
+`plugins/smart-playlists/lib/templates.ts` holds them, in groups; the form and the Help page both read that list, so a new one is added in one place.
+
+- **They only fill in the form.** The playlist keeps no link to its template, and nothing about templates is stored or sent to the server. One can be changed or removed without touching anyone's playlists.
+- **`fill: true`** marks a template with one rule left empty (the genre, the playlist). The form then says what is missing, and no name is suggested. `tests/smart-templates.test.ts` checks that every other one passes `parseDefinition` as it is.
+- Choosing one replaces the rules in the form. A name the user typed stays; a suggested one changes with the template.
+- Not offered when editing the rules of an existing playlist, where a slip would replace them.
+
 ## Likes and plays (#212)
 
 - **Where from:** likes and dislikes are the listeners' choices (`ratings.json`); plays and last played come from the record of each show (#188, [ANALYTICS.md](ANALYTICS.md)). What you play in your own player is not counted.
@@ -67,7 +77,8 @@ Left out: groups of rules inside rules.
 
 ```
 plugins/smart-playlists/
-  lib/      rules: types, checking, matching, ordering, the one-line summary (pure; server and page)
+  lib/      rules.ts: types, checking, matching, ordering, the one-line summary (server and page);
+            draft.ts (the form's values), templates.ts (page only). All pure
   server/   index.ts (addresses), filler.ts (when to read and fill), tag-index.ts, definitions.ts (the rules file)
   page/     index.tsx, Playlists.tsx (rows and buttons), RuleForm.tsx, Settings.tsx, Help.tsx, api.ts
 ```
