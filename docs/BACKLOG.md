@@ -507,6 +507,7 @@ Planned 2026-12-25 after a test on ten library tracks: words and times for songs
 | 200 | Transcribe languages other than English | M | sonnet | Needs #197. Only English was tested; WhisperX needs a model for each language. |
 | 201 | Replace an `.lrc` that is already there | S | sonnet | Today saving is refused (409), also for Find lyrics. Ask first, and move the old file to the trash. |
 | 203 | Transcribe many tracks at once | M | sonnet | Needs #199 and some use of it. Review before saving, as with Look up tags for many tracks (#187). |
+| 221 | Check the terms of the speech models | S | opus | The files of Demucs, Whisper and WhisperX's English model, not only their programs: may they be used in a paid product, and be part of an image that is shared? Before #198 is offered to others; part of the questions for #118. |
 
 ## Library view
 

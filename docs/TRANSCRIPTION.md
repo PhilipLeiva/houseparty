@@ -1,6 +1,6 @@
 # Transcribing lyrics: plan
 
-Status: planned, nothing built. Written 2026-12-25. Backlog items #197 to #203 track the work.
+Status: planned, nothing built. Written 2026-12-25. Backlog items #197 to #203 and #221 track the work.
 
 A **Transcribe** button in the player's Details writes down the words of a track, with a time for each line, for songs that **Find lyrics** does not know. Where the words are already known, **Time these lyrics** finds only the times; that is built first. Both run on the owner's own computer: no sound leaves it, and there is no key or account.
 
@@ -46,6 +46,24 @@ Start with #202; its test is under "Done means".
 
 **Still to compare, in #197:** Whisper `large-v3-turbo` against `large-v3`, to see what accuracy a faster model gives up. Use the same nine songs and measures as above, with songs in other genres added if there are any to compare with. `.lrc` files written by people can be wrong, so treat them as a rough reference.
 
+**The test folder** is `E:\transcribe-test` on the owner's PC, outside the repo, with everything the test used. Its `README.md` has the results per song. If it is gone, the versions are under "Traps to know before building".
+
+| There | What it is |
+|---|---|
+| `run.py` | The first test: ten songs, with and without separation and voice detection, scored on words. Results in `out/`. |
+| `sep.py` | Separates the voice and keeps it, with Whisper's word times, in `work/`. Skips songs that are done. |
+| `align.py` | WhisperX on what is in `work/`, scored on times. Results in `out-aligned/` and `align.log`. |
+| `venv`, `venv-x` | Python 3.12 with Demucs and faster-whisper (`run.py`, `sep.py`), and with WhisperX (`align.py`) |
+| `cache` | The models. Set `HF_HOME` to `cache/hf` and `TORCH_HOME` to `cache/torch`, or they are downloaded again. |
+
+**First steps for #202:**
+
+1. One environment with Demucs 4.1.0 and WhisperX 3.8.6 that still gives the numbers above.
+2. A copy of `align.py` that takes the words from the `.lrc` files, without their times, instead of from Whisper. The separated voices are in `work/` already.
+3. Compare the times as `align.py` does.
+
+Stop other programs that keep the GPU busy before measuring speed: it was at 100% from other work whenever it was looked at. Delete the folder when #197 is done.
+
 ## Rules
 
 1. **Nothing is saved until the host has read it.** About one word in eight is wrong, and listeners see the lyrics too.
@@ -79,7 +97,7 @@ Start with #202; its test is under "Done means".
 | Option | Verdict |
 |---|---|
 | **Its own container, off by default** | **Recommended.** Several gigabytes of Python and models stay out of the app's image, a crash cannot stop the radio, and it can be cut off from the internet. |
-| A plugin in the app's image | The build takes one plugin at a time, the image would grow many times over, and the app's container would need the GPU. |
+| A plugin in the app's image | The image would grow many times over, and the app's container would need the GPU. |
 | A helper on the PC, like Refresh cookies | No GPU setup in Docker, but Python and its packages on the PC are the host's to keep working. |
 | An online service | Sends the music away and needs a key. |
 
@@ -162,7 +180,7 @@ Building starts with the recommended answer unless the owner says otherwise.
 | Computers without an NVIDIA GPU | **Not offered at first** | The speed on a processor is not known. Measure in #197, then decide. |
 | Saving without a look | **No**, for known words too | See rule 1 |
 
-**Before the app is sold or an image is shared** (#118): check the terms of the model files themselves, not only of the programs. They have not been checked. As planned, the owner's own build fetches them, as with yt-dlp.
+**Before the app is sold or an image is shared** (#118): check the terms of the model files themselves, not only of the programs. They have not been checked (#221). As planned, the owner's own build fetches them, as with yt-dlp.
 
 ## Left out on purpose
 
