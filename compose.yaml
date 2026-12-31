@@ -7,7 +7,7 @@
 name: house-party-site
 services:
   app:
-    image: housecast
+    image: houseparty
     container_name: house-party-app
     build:
       context: .
@@ -70,7 +70,7 @@ services:
 
   # Relays the live stream. Reachable only by the app above.
   icecast:
-    image: housecast-icecast
+    image: houseparty-icecast
     container_name: house-party-icecast
     build: ./icecast
     environment:

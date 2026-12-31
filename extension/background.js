@@ -1,6 +1,6 @@
 import { DEFAULT_SERVER, buildTarget } from './target.js';
 
-const MENU_ID = 'send-to-download-commander';
+const MENU_ID = 'send-to-houseparty';
 
 const flagError = async (message) => {
   await browser.action.setBadgeText({ text: '!' });
@@ -22,7 +22,7 @@ browser.runtime.onInstalled.addListener(async () => {
   await browser.contextMenus.removeAll();
   browser.contextMenus.create({
     id: MENU_ID,
-    title: 'Send to Housecast',
+    title: 'Send to HouseParty',
     contexts: ['page', 'link', 'video', 'audio'],
   });
 });

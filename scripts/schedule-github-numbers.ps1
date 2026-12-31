@@ -16,7 +16,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$task = 'Housecast GitHub numbers'
+$task = 'HouseParty GitHub numbers'
+# The task's name before the app was renamed. Removed so it does not run twice.
+Get-ScheduledTask -TaskName 'Housecast GitHub numbers' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
 
 if ($Remove) {
     Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false

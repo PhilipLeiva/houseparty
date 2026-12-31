@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Back up what a self-hosted Housecast install cannot rebuild, and verify the copy.
+  Back up what a self-hosted HouseParty install cannot rebuild, and verify the copy.
 .DESCRIPTION
   Creates a dated folder holding the container's /data (history and job history), the
   git-ignored .env files and the downloads folder. Every copied file is compared with

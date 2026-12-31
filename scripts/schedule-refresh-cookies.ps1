@@ -16,9 +16,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$task = 'Housecast refresh cookies'
+$task = 'HouseParty refresh cookies'
 
-$watch = 'Housecast cookie button'
+$watch = 'HouseParty cookie button'
+# The tasks' names before the app was renamed. Stopped and removed so they do not run twice.
+foreach ($name in 'Housecast refresh cookies', 'Housecast cookie button') {
+    Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue | Stop-ScheduledTask
+    Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
+}
 
 if ($Remove) {
     foreach ($name in $task, $watch) {

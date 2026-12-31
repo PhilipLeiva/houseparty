@@ -1,5 +1,5 @@
 {
-  "name": "housecast",
+  "name": "houseparty",
   "private": true,
   "version": "0.3.0",
   "description": "Generate precise yt-dlp and ffmpeg commands with a visual interface, or run them in a container.",
