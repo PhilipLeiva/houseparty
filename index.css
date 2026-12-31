@@ -25,15 +25,25 @@ body {
 
 /*
  * The body draws the page's colors itself, as on the listener page: nothing lies between it and the page, so a phone's
- * status bar strip follows them. The gradient runs downward and is as tall as the screen, so a long page does not
- * stretch it and the top edge is one color, the same as the strip. lib/stripColor.ts says it to `theme-color`.
+ * status bar strip follows them. The gradient runs from the top left corner of the screen to the bottom right one, on
+ * any screen shape. It has a layer of its own that stays with the screen, so a long page does not stretch or repeat it.
+ * The strip has the color of the top left corner; lib/stripColor.ts says it to `theme-color`.
  */
 :root[data-cover] body {
   --page-c1: var(--cover-c1);
   --page-c2: var(--cover-c2);
   --page-c3: var(--cover-c3);
-  background-image: linear-gradient(180deg, var(--page-c1), var(--page-c2) 55vh, var(--page-c3) 100vh);
   background-color: var(--page-c1);
+}
+
+:root[data-cover] body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(to bottom right, var(--page-c1), var(--page-c2) 55%, var(--page-c3));
 }
 
 /* The Dark theme keeps the tab's hue but little of its light. A cover is shown as it is in both themes. */

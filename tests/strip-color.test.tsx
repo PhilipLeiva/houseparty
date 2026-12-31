@@ -49,7 +49,7 @@ describe('the strip behind a phone status bar', () => {
 
   it('is given to the body, with nothing opaque over it and no fixed color in the manifest', () => {
     const css = readFileSync('index.css', 'utf8');
-    expect(css).toMatch(/:root\[data-cover\] body \{[^}]*background-image: linear-gradient\(180deg/);
+    expect(css).toMatch(/:root\[data-cover\] body::before \{[^}]*linear-gradient\(to bottom right/);
     expect(css).toContain('background-color: var(--page-c1);');
     expect(readFileSync('App.tsx', 'utf8')).toContain('`min-h-screen flex flex-col text-violet-100');
     expect(readFileSync('public/manifest.webmanifest', 'utf8')).not.toContain('theme_color');
