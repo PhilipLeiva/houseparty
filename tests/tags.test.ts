@@ -83,7 +83,7 @@ describe.skipIf(!hasFfmpeg)('tag endpoints with real ffmpeg', () => {
       const modified = statSync(join(dir, file)).mtimeMs;
       const tags = { title: 'New title', artist: 'Ärtist = "x"', genre: 'Jazz', date: '2020', track: '3' };
       const res = await save(file, tags);
-      expect(await res.json()).toEqual({ tags, hasArtwork: file.startsWith('art') });
+      expect(await res.json()).toEqual({ tags, hasArtwork: file.startsWith('art'), duration: expect.any(Number) });
       expect(await read(file)).toMatchObject({ tags });
       expect(Math.abs(statSync(join(dir, file)).mtimeMs - modified)).toBeLessThan(2000);
       const art = await fetch(`${base}/api/artwork?path=${file}`);
@@ -152,7 +152,7 @@ describe.skipIf(!hasFfmpeg)('tag endpoints with real ffmpeg', () => {
       const before = (await read(file)).tags;
       const res = await replaceCover(file, readFileSync(join(dir, 'big.png')));
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ tags: before, hasArtwork: true });
+      expect(await res.json()).toEqual({ tags: before, hasArtwork: true, duration: expect.any(Number) });
       const art = await fetch(`${base}/api/artwork?path=${file}`);
       expect([art.status, art.headers.get('content-type')]).toEqual([200, 'image/jpeg']);
       expect(width(Buffer.from(await art.arrayBuffer()))).toBe(1200);
@@ -167,9 +167,9 @@ describe.skipIf(!hasFfmpeg)('tag endpoints with real ffmpeg', () => {
     async (file) => {
       const before = (await read(file)).tags;
       const res = await fetch(`${base}/api/artwork?path=${file}`, { method: 'DELETE' });
-      expect(await res.json()).toEqual({ tags: before, hasArtwork: false });
+      expect(await res.json()).toEqual({ tags: before, hasArtwork: false, duration: expect.any(Number) });
       expect((await fetch(`${base}/api/artwork?path=${file}`)).status).toBe(404);
-      expect(await read(file)).toEqual({ tags: before, hasArtwork: false });
+      expect(await read(file)).toEqual({ tags: before, hasArtwork: false, duration: expect.any(Number) });
       expect(readdirSync(dir).filter((f) => f.startsWith('.dlc-edit-'))).toEqual([]);
     },
     60_000,

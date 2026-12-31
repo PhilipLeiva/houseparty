@@ -31,9 +31,16 @@ describe('which lyrics a batch would write', () => {
   it('offers only a title and artist match, and prefers the timed answer', () => {
     const plain = candidate({ plain: 'Only words', synced: undefined });
     const wrong = candidate({ artistMatches: false, plain: 'Wrong' });
-    expect(sureLyrics([wrong, plain, candidate()])?.synced).toBe(candidate().synced);
-    expect(sureLyrics([wrong, plain])?.plain).toBe('Only words');
-    expect(sureLyrics([wrong])).toBeUndefined();
+    expect(sureLyrics(undefined, [wrong, plain, candidate()])?.synced).toBe(candidate().synced);
+    expect(sureLyrics(undefined, [wrong, plain])?.plain).toBe('Only words');
+    expect(sureLyrics(undefined, [wrong])).toBeUndefined();
+  });
+
+  it('takes timed lines only from a recording of the same length', () => {
+    const other = candidate();
+    const fits = candidate({ durationMatches: true, synced: '[00:02.00] Fits' });
+    expect(sureLyrics(200, [other, fits])?.synced).toBe(fits.synced);
+    expect(sureLyrics(90, [other])).toMatchObject({ synced: undefined, plain: 'Hello\nWorld' });
   });
 
   it('adds an .lrc only beside a track that has none, and fills an empty tag only', () => {
@@ -87,7 +94,7 @@ describe('Look up lyrics on the Library tab', () => {
             written.tags.push([path!, body]);
             return json({ tags: { ...tags[path!], ...body }, hasArtwork: false });
           }
-          return json({ tags: tags[path!], hasArtwork: false });
+          return json({ tags: tags[path!], hasArtwork: false, duration: 200 });
         }
         if (parsed.pathname === '/api/lyrics' && init?.method === 'POST') {
           written.lrc.push([path!, JSON.parse(String(init.body)).lrc]);
@@ -95,8 +102,9 @@ describe('Look up lyrics on the Library tab', () => {
         }
         if (parsed.pathname === '/api/lyrics') return new Response('{}', { status: 404 });
         if (url === '/api/lyrics-lookup') {
-          const { title } = JSON.parse(String(init!.body));
-          return json({ candidates: title === 'New' ? [candidate()] : [], unavailable: false });
+          const { title, duration } = JSON.parse(String(init!.body));
+          const found = candidate({ durationMatches: duration === 200 });
+          return json({ candidates: title === 'New' ? [found] : [], unavailable: false });
         }
         return new Response('{}', { status: 404 });
       }),

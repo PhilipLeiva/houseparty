@@ -110,4 +110,6 @@ export const MAX_BPM = 999;
 export interface MediaInfo {
   tags: Tags;
   hasArtwork: boolean;
+  /** Length in seconds, when the file says. */
+  duration?: number;
 }

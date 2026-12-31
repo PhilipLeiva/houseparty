@@ -61,8 +61,8 @@ const LyricsBatchPanel: React.FC<Props> = ({ batch, paths, onClose }) => {
       {phase === 'idle' && (
         <>
           <p className="text-slate-400">
-            Sends the artist and title of each track to LRCLIB, a lyrics database with no key. You review the lyrics before anything is
-            written. It takes about 5 seconds a track.
+            Sends the artist, title and length of each track to LRCLIB, a lyrics database with no key. You review the lyrics before anything
+            is written. It takes about 5 seconds a track.
           </p>
           <Toggle
             label="Skip tracks with lyrics"
@@ -144,6 +144,9 @@ const LyricsBatchPanel: React.FC<Props> = ({ batch, paths, onClose }) => {
                         {[f.match.title, f.match.artist, f.match.album, 'LRCLIB'].filter(Boolean).join(' · ')}
                       </span>
                       {f.offer.lrc && <span className="block text-xs text-slate-400">Timed lyrics: a new .lrc file beside the track</span>}
+                      {!f.match.synced && !f.hasLrc && (
+                        <span className="block text-xs text-slate-400">Words only: no timed lyrics for a recording of this length</span>
+                      )}
                       {f.offer.tag && (
                         <span className="block text-xs text-slate-400">
                           Lyrics tag: {f.tags.lyrics?.trim() ? 'replaced' : 'filled in'} ({wordsOf(f.match).split('\n').length} lines)

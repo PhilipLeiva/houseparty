@@ -61,7 +61,7 @@ export const useLyricsBatch = () => {
     let asked = 0;
     for (const path of paths) {
       try {
-        const { tags } = await getMediaInfo(path);
+        const { tags, duration } = await getMediaInfo(path);
         const sidecar = await getSidecar(path);
         if (stopped()) return;
         const hasLrc = sidecar?.kind === 'lrc';
@@ -76,14 +76,14 @@ export const useLyricsBatch = () => {
           if (stopped()) return;
           asked = Date.now();
           try {
-            result = await lookupLyrics((tags.artist ?? '').trim(), title);
+            result = await lookupLyrics((tags.artist ?? '').trim(), title, duration);
           } catch (e) {
             if (tries >= BUSY_TRIES || !reasonOf(e).startsWith('Too many')) throw e;
             await sleep(pace.busy);
           }
         }
         if (stopped()) return;
-        const match = sureLyrics(result.candidates);
+        const match = sureLyrics(duration, result.candidates);
         const reason = result.unavailable ? 'LRCLIB did not answer' : 'No sure match';
         setState((s) => ({
           ...s,

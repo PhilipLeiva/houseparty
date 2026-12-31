@@ -11,12 +11,14 @@ export const hasLyrics = (tags: Tags, hasLrc: boolean): boolean => hasLrc || Boo
 
 /**
  * The answer to offer: the title and the artist both agree with the track, and it has words. A timed answer is preferred,
- * since it also gives an `.lrc` file. Tracks carry no length here, so the length is not checked (the ranking already puts
- * a matching length first).
+ * since it also gives an `.lrc` file. When the track's length is known, timed lines are only taken from a recording of
+ * that length (they would drift on another one); failing that, an answer is offered for its words alone.
  */
-export const sureLyrics = (candidates: readonly LyricsCandidate[]): LyricsCandidate | undefined => {
+export const sureLyrics = (duration: number | undefined, candidates: readonly LyricsCandidate[]): LyricsCandidate | undefined => {
   const sure = candidates.filter((c) => c.titleMatches && c.artistMatches && wordsOf(c) !== '');
-  return sure.find((c) => c.synced) ?? sure[0];
+  const fits = duration === undefined ? sure : sure.filter((c) => c.durationMatches);
+  if (fits.length) return fits.find((c) => c.synced) ?? fits[0];
+  return sure[0] && { ...sure[0], plain: wordsOf(sure[0]), synced: undefined };
 };
 
 export interface LyricsOffer {

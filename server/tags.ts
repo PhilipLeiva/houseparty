@@ -158,7 +158,7 @@ const infoFrom = async (p: Probe, file: string): Promise<MediaInfo> => {
     if (key === 'compilation' && value === '0') value = undefined;
     if (value) tags[key] = value;
   }
-  return { tags, hasArtwork: Boolean(pictureStream(p) || all.metadata_block_picture) };
+  return { tags, hasArtwork: Boolean(pictureStream(p) || all.metadata_block_picture), duration: durationFrom(p) };
 };
 
 export const readInfo = async (tools: Tools, file: string): Promise<MediaInfo> => infoFrom(await probe(tools, file), file);
