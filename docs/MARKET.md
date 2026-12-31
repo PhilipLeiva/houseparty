@@ -17,16 +17,8 @@ First written 2026-12-15 as Download Commander; updated 2026-12-18 after the ren
 ## Markets, best fit first (by the default weights)
 Self-hosters and homelab users; friend groups and listening parties; music collectors and hobby DJs; creators backing up their own uploads; privacy-minded households; educators, researchers and archivists; community radio and podcasters (lower since the radio is invite-only by design); yt-dlp power users (largest, least willing to pay).
 
-## Revenue scenarios at maturity (about year 5, gross per year)
-Unchanged since 2026-12-15: the rename and new features do not change any input, and nothing has been launched to support them.
-
-| Scenario | Within current policy | If gated streams are allowed |
-|----------|----------------------|------------------------------|
-| Conservative (2,000 installs) | $3k | $6k |
-| Base (10,000 installs) | $18k | $59k |
-| Ambitious (40,000 installs) | $137k | $489k |
-
-Streams: donations (inside policy), paid support for teams (services only), Pro licence and managed relay (both need a policy change and legal advice). "Active installs" cannot be observed today and is the least certain input.
+## Revenue
+The scenarios of 2026-12-15 were removed on 2026-12-30: they assumed a free tool with donations and were too optimistic for a commercial one (#218). The new model is in the owner's private notes, not in this public repository. "Active installs" cannot be observed today and is the least certain input.
 
 ## Anchors found (2026 snapshots, confidence varies)
 - yt-dlp: about 21M PyPI downloads a month (automated installs inflate it); about 447k Homebrew installs in 30 days.

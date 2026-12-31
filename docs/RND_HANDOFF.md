@@ -15,7 +15,7 @@ Written 2026-12-29 to close a round of market, competitor and legal research. Th
 
 | Change | What it affects |
 |---|---|
-| Commercial product decided, 2026-12-22 (#89), license now all rights reserved (#147) | The revenue scenarios assume a free tool with donations, support and two optional paid layers. They need redoing (#218). |
+| Commercial product decided, 2026-12-22 (#89), license now all rights reserved (#147) | The revenue scenarios assume a free tool with donations, support and two optional paid layers. Redone 2026-12-30 (#218), in the private notes. |
 | The yt-dlp part can be left out of the build (#165) | The narrative and legal exposure differ for the core and the add-on. |
 | Later work: smart playlists, show records, transcription, analytics plans | Not in the market review or the dashboard (#217). |
 
@@ -39,7 +39,7 @@ The dashboard was last updated on 2026-12-20. It still shows the release as not 
 1. Legal advice (#118), since pricing and launch both wait on it.
 2. Trademark register search for the name (#220).
 3. Confirm the findings from primary sources (#219).
-4. New revenue and pricing model (#218), then refresh the review and dashboard (#217).
+4. Decide the offer and the gates (#89, #87) from the new pricing model (#218, done), then refresh the review and dashboard (#217).
 5. Go public in the sense of announcing it (#86). The repository is already public.
 
 ## Watch
