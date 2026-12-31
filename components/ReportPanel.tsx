@@ -5,7 +5,7 @@ import Group from './Group';
 import Message from './Message';
 import { button, CELL } from './ui';
 
-const NEW_ISSUE = 'https://github.com/PhilipLeiva/housecast/issues/new';
+const NEW_ISSUE = 'https://github.com/PhilipLeiva/houseparty/issues/new';
 
 /** Settings section with the report the host may paste into an issue. They read it first; the app sends nothing. */
 const ReportPanel: React.FC = () => {

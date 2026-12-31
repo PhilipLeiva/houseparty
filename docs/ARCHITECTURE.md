@@ -228,13 +228,12 @@ playlist files -> ffmpeg (one per file, to raw PCM) -> pacer -> ffmpeg (one, MP3
 
 The app was called Download Commander until December 2026 (backlog #90, #107), then Housecast. It has shown the name **HouseParty** since 2026-12-29 (#223), and the rest of the repository has used it since 2026-12-30 (#246).
 
-What a browser stored as `dl-commander-*` or `housecast-*` moves to `houseparty-*` once, when the page opens (`renameStoredKeys` in `lib/oldNames.ts`, called in `index.tsx` before anything is rendered). An item that is already there under the new name is never written over. An older version of the app does not find what was moved.
+What a browser stored as `dl-commander-*` or `housecast-*` moves to `houseparty-*` once, when the page opens (`renameStoredKeys` in `lib/oldNames.ts`, called in `index.tsx` before anything is rendered). An item that is already there under the new name is never written over. An older version of the app does not find what was moved. The GitHub repository is `PhilipLeiva/houseparty` since 2026-12-30. GitHub redirects its earlier names, `housecast` and `download.commander`, as long as no new repository takes them, so never create one.
 
 These still carry an old name, because changing them would lose or break something:
 
 | Kept | Why |
 |---|---|
-| `github.com/PhilipLeiva/housecast` (`package.json`, README, `components/ReportPanel.tsx`) | The repository's real address. Change them when it is renamed; GitHub redirects the old one, so never create a new repository with that name |
 | `format: housecast-settings` and `dl-commander-settings` | Settings files exported earlier must still import; new ones say `houseparty-settings` |
 | `housecast-app-*` and `dl-commander-app-*` backups | Still count towards the 2 kept; new ones are `houseparty-app-*` |
 | `dl-commander-config`, `-os`, `-terminal`, `-api-key` | Settings from before #164: taken over once, or removed |

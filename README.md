@@ -223,7 +223,7 @@ curl -fsSL https://deno.land/install.sh | sh
     ```
 
 ## 🤝 Contributing
-Bug reports and ideas are welcome as [issues](https://github.com/PhilipLeiva/housecast/issues). Code contributions are not accepted at the moment; see [CONTRIBUTING](CONTRIBUTING.md).
+Bug reports and ideas are welcome as [issues](https://github.com/PhilipLeiva/houseparty/issues). Code contributions are not accepted at the moment; see [CONTRIBUTING](CONTRIBUTING.md).
 
 ## 📜 License
 
