@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PlayerBar from '../components/PlayerBar';
 import { trackFromFile, usePlayer } from '../hooks/usePlayer';
+import { breaks } from './breaks';
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  localStorage.clear();
 });
 
 const Harness = () => {
@@ -34,7 +36,11 @@ describe('play anyway', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).startsWith('/api/media')) return json({}, 206);
         if (String(url).startsWith('/api/convert')) {
+          // Asked once when the file fails: is there a conversion from before?
+          if (!init?.method) return json({}, 404);
+          if (init.method === 'GET' && !calls.length) return json({ state: 'none', percent: 0 });
           calls.push(`${init?.method} ${url}`);
           return answers.shift()!;
         }
@@ -45,8 +51,8 @@ describe('play anyway', () => {
     render(<Harness />);
     await userEvent.click(screen.getByText('start'));
     expect(media().getAttribute('src')).toBe('/api/media?path=old%2Fclip.mkv');
-    fireEvent.error(media());
-    expect(screen.getByRole('alert').textContent).toMatch(/cannot play this file/);
+    await breaks(media);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/cannot play this file/);
 
     await userEvent.click(screen.getByRole('button', { name: 'Play anyway' }));
     expect(calls[0]).toBe('POST /api/convert?path=old%2Fclip.mkv');
@@ -58,8 +64,8 @@ describe('play anyway', () => {
     expect(screen.queryByRole('alert')).toBeNull();
 
     // if even that fails, it says so and points at the download
-    fireEvent.error(media());
-    expect(screen.getByRole('alert').textContent).toMatch(/Even the converted copy/);
+    await breaks(media);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Even the converted copy/);
     expect(screen.queryByRole('button', { name: 'Play anyway' })).toBeNull();
     expect(screen.getByRole('link', { name: /download it/i })).toBeTruthy();
   }, 15_000);
@@ -68,15 +74,17 @@ describe('play anyway', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
-        String(url).startsWith('/api/convert')
-          ? json({ error: 'Another file is being converted. Try again when it is done.' }, 429)
-          : json({}, 404),
+        String(url).startsWith('/api/media')
+          ? json({}, 206)
+          : String(url).startsWith('/api/convert')
+            ? json({ error: 'Another file is being converted. Try again when it is done.' }, 429)
+            : json({}, 404),
       ),
     );
     render(<Harness />);
     await userEvent.click(screen.getByText('start'));
-    fireEvent.error(media());
-    await userEvent.click(screen.getByRole('button', { name: 'Play anyway' }));
+    await breaks(media);
+    await userEvent.click(await screen.findByRole('button', { name: 'Play anyway' }));
     expect(await screen.findByText(/Another file is being converted/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try converting again' })).toBeTruthy();
   });

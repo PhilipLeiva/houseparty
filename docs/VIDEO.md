@@ -129,7 +129,7 @@ What Cloudflare says:
 
 ## The Library player
 
-Found while planning, for sound and video alike (#241):
+Found while planning, for sound and video alike, and fixed since (#241, see ARCHITECTURE.md):
 
 - **A server restart looks like a broken file.** Any error shows "Your browser cannot play this file" and offers to convert it. It should tell "cannot reach the server" from "cannot play", wait, and go on at the same second.
 - **The queue is lost when the page is reloaded.** Only the place in files of 5 minutes or more is kept, per browser.

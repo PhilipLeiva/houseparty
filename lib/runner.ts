@@ -334,7 +334,7 @@ export interface ConvertStatus {
 const convertCall = async (path: string, method: 'GET' | 'POST' | 'DELETE'): Promise<ConvertStatus> => {
   const res = await fetch(`/api/convert?path=${encodeURIComponent(path)}`, { method });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data.error ?? `HTTP ${res.status}`), { status: res.status });
   return data;
 };
 /** "Play anyway": have the container convert a file the browser cannot play. Resolves at once with how it stands. */

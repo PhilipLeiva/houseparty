@@ -20,15 +20,17 @@ import {
 } from 'react-icons/hi2';
 import type { Player } from '../hooks/usePlayer';
 import { nextIndex, previousIndex } from '../lib/queue';
+import { loadConverting, loadPlace, savePlace } from '../lib/queueStore';
 import { resumeAt, savePosition } from '../lib/resume';
 import { clock } from '../lib/clock';
 import { loadAutoLyrics, saveAutoLyrics } from '../lib/lyricsPref';
 import { loadVolume, saveVolume } from '../lib/volumePref';
 import { chooseWords, parseSidecar } from '../lib/lyrics';
-import { getMediaInfo, getSidecar, saveTags } from '../lib/runner';
+import { convertStatus, getMediaInfo, getSidecar, saveTags } from '../lib/runner';
 import type { Sidecar } from '../lib/lyrics';
 import type { MediaInfo } from '../lib/tags';
 import { useConvert } from '../hooks/useConvert';
+import { useRecovery } from '../hooks/useRecovery';
 import { convertedUrl } from '../lib/runner';
 import Artwork, { useArtwork } from './Artwork';
 import FullControls from './FullControls';
@@ -76,7 +78,6 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const { queue, repeat, current } = player;
   const mediaRef = useRef<HTMLMediaElement | null>(null);
   const lastSave = useRef(0);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   /** "Play anyway": a file the browser could not play, converted by the container. */
   const convert = useConvert(current?.file);
   const [speed, setSpeed] = useState(1);
@@ -90,8 +91,6 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Tags of the last file read; `info` is null if reading failed. */
   const [loaded, setLoaded] = useState<{ file: string; info: MediaInfo | null } | null>(null);
-  /** Where to carry on after the file under the player was rewritten. */
-  const reloadAt = useRef<{ src: string; at: number } | null>(null);
 
   const showPanel = (which: Panel | null) => {
     clearTimeout(closeTimer.current);
@@ -106,6 +105,19 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   const file = current?.file;
+  /** Bumped when the server is back, to fetch what could not be fetched while it was away. */
+  const [revived, setRevived] = useState(0);
+  const playingConverted = convert.ready && Boolean(file);
+  const src = current && (playingConverted ? convertedUrl(file!) : current.src);
+  /** Where to carry on after the file under the player was rewritten, or could not be reached. */
+  const reloadAt = useRef<{ src: string; at: number } | null>(null);
+  const { trouble, failed, stalled, want } = useRecovery(mediaRef, src, {
+    onReload: (at) => {
+      // Zero: it never loaded, so the place it was going to start at still holds.
+      if (src && at > 0) reloadAt.current = { src, at };
+    },
+    onBack: () => setRevived((n) => n + 1),
+  });
   useEffect(() => {
     if (!file) return;
     let live = true;
@@ -115,7 +127,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     return () => {
       live = false;
     };
-  }, [file]);
+  }, [file, revived]);
   const pending = Boolean(file) && loaded?.file !== file;
   const info = (!pending && file && loaded?.info) || undefined;
   const title = info?.tags.title || current?.title || '';
@@ -135,7 +147,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     return () => {
       live = false;
     };
-  }, [file]);
+  }, [file, revived]);
   /** A `.lrc` file was just written beside the track: read it again. */
   const refreshSidecar = () => {
     if (file) void getSidecar(file).then((found) => setSidecar({ file, found }));
@@ -164,15 +176,53 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const autoShown = useRef<string>('');
   useEffect(() => {
     // Never over the minimized player: it was made small to be out of the way.
-    if (size === 'mini' || !autoLyrics || !lyrics || !file || autoShown.current === file) return;
+    if (size === 'mini' || player.held || !autoLyrics || !lyrics || !file || autoShown.current === file) return;
     autoShown.current = file;
     setPanel((open) => open ?? 'lyrics');
-  }, [autoLyrics, lyrics, file, size]);
+  }, [autoLyrics, lyrics, file, size, player.held]);
 
   // A paused reload switches autoplay off; a new track must have it on again.
   useEffect(() => {
-    if (mediaRef.current) mediaRef.current.autoplay = true;
-  }, [current?.src]);
+    if (mediaRef.current) mediaRef.current.autoplay = !player.held;
+    want(!player.held);
+  }, [current?.src, player.held, want]);
+  // A queue brought back by a reload waits; choosing the track it stopped on starts it.
+  const wasHeld = useRef(player.held);
+  useEffect(() => {
+    if (wasHeld.current && !player.held) void mediaRef.current?.play()?.catch(() => undefined);
+    wasHeld.current = player.held;
+  }, [player.held]);
+
+  // A file the browser cannot play, converted before the page was reloaded or the server restarted: carry on with that.
+  const cannot = trouble === 'cannot' && !playingConverted;
+  const startConverting = convert.start;
+  useEffect(() => {
+    if (!cannot || !file) return;
+    if (loadConverting() === file) return void startConverting();
+    let live = true;
+    convertStatus(file)
+      .then((s) => live && (s.state === 'running' || s.state === 'done') && void startConverting())
+      .catch(() => undefined); // only a shortcut: "Play anyway" is still there
+    return () => {
+      live = false;
+    };
+  }, [cannot, file, startConverting]);
+  // The converted copy is kept in a cache that is trimmed: if it is gone, make it again.
+  const copyGone = trouble === 'gone' && playingConverted;
+  useEffect(() => {
+    if (copyGone) void startConverting();
+  }, [copyGone, startConverting]);
+
+  // The page can be closed or reloaded at any moment.
+  const trackId = current?.file;
+  useEffect(() => {
+    const keep = () => {
+      const el = mediaRef.current;
+      if (trackId && el && el.duration > 0) savePlace(trackId, el.currentTime);
+    };
+    window.addEventListener('pagehide', keep);
+    return () => window.removeEventListener('pagehide', keep);
+  }, [trackId]);
 
   const previous = previousIndex(queue, repeat);
   const next = nextIndex(queue, repeat);
@@ -181,7 +231,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     const el = mediaRef.current;
     if (!el) return;
     el.currentTime = 0;
-    void el.play();
+    void el.play()?.catch(() => undefined);
   };
   /** Moving to an entry with the same source would not reload the element, so start it again by hand. */
   const goTo = (index: number | null) => {
@@ -254,15 +304,16 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const covered = covering || panelOpen;
   useEffect(syncStripColor, [covered, palette]);
 
-  if (!current) return null;
-  const playingConverted = convert.ready && Boolean(current.file);
-  const src = playingConverted ? convertedUrl(current.file!) : current.src;
+  if (!current || !src) return null;
   const mini = size === 'mini';
   const full = size === 'full';
 
   const remember = (el: HTMLMediaElement) => {
     lastSave.current = Date.now();
+    // Nothing is known of a file that is being loaded again, so it must not replace the place that was.
+    if (!(el.duration > 0)) return;
     savePosition(current.id, el.currentTime, el.duration);
+    if (current.file) savePlace(current.file, el.ended ? 0 : el.currentTime);
   };
   const mediaProps = {
     ref: (el: HTMLMediaElement | null) => {
@@ -270,11 +321,17 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     },
     src,
     controls: current.video && size !== 'mini',
-    autoPlay: true,
+    autoPlay: !player.held,
     preload: 'metadata' as const,
     'aria-label': `Playing ${title}`,
-    onError: () => setFailedSrc(src),
-    onPlay: () => setStatus((v) => ({ ...v, paused: false })),
+    onError: () => void failed(),
+    onWaiting: stalled,
+    onStalled: stalled,
+    onPlay: () => {
+      want(true);
+      player.release();
+      setStatus((v) => ({ ...v, paused: false }));
+    },
     onEmptied: () => setStatus((v) => ({ ...v, paused: true, time: 0, duration: 0 })),
     onDurationChange: (e: React.SyntheticEvent<HTMLMediaElement>) => {
       const { duration } = e.currentTarget;
@@ -288,9 +345,10 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
       const el = e.currentTarget;
       el.defaultPlaybackRate = el.playbackRate = speed;
       el.volume = volume; // a new element (sound after video, or back) starts at full
-      const reload = reloadAt.current?.src === current.src ? reloadAt.current.at : 0;
+      const reload = reloadAt.current?.src === src ? reloadAt.current.at : 0;
       reloadAt.current = null;
-      const at = reload || resumeAt(current.id);
+      const kept = player.held && current.file ? loadPlace(current.file) : 0;
+      const at = reload || kept || resumeAt(current.id);
       if (at > 0 && at < el.duration) el.currentTime = at;
     },
     onTimeUpdate: (e: React.SyntheticEvent<HTMLMediaElement>) => {
@@ -299,6 +357,8 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
       if (Date.now() - lastSave.current >= SAVE_EVERY_MS) remember(e.currentTarget);
     },
     onPause: (e: React.SyntheticEvent<HTMLMediaElement>) => {
+      // A browser also pauses by itself when it gives up on a file or loads it again: that is not the listener's wish.
+      if (e.currentTarget.readyState > 0 && !e.currentTarget.error) want(false);
       setStatus((v) => ({ ...v, paused: true }));
       remember(e.currentTarget);
     },
@@ -312,7 +372,11 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const cover = full && !current.video;
   // While the next track is read, its predecessor's form stays (inert) so the open panel does not collapse.
   const details = file && loaded?.info ? { file: loaded.file, info: loaded.info } : undefined;
-  const playPause = () => (status.paused ? void mediaRef.current?.play() : mediaRef.current?.pause());
+  const playPause = () => {
+    if (!status.paused) return mediaRef.current?.pause();
+    want(true); // also while the server is away: then it starts once it is back
+    void mediaRef.current?.play()?.catch(() => undefined);
+  };
   const seek = (time: number) => {
     if (mediaRef.current) mediaRef.current.currentTime = time;
     setStatus((v) => ({ ...v, time }));
@@ -373,7 +437,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     if (file) setLoaded({ file, info: saved });
     const el = mediaRef.current;
     if (!el) return;
-    reloadAt.current = { src: current.src, at: el.currentTime };
+    reloadAt.current = { src, at: el.currentTime };
     el.autoplay = !el.paused;
     el.load();
   };
@@ -603,7 +667,16 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
           ) : (
             <audio {...mediaProps} className="hidden" />
           )}
-          {failedSrc === src && (
+          {trouble && trouble !== 'cannot' && !copyGone && (
+            <p role="status" className={`mt-2 text-amber-300 ${tall ? 'order-last col-span-2' : ''}`}>
+              {trouble === 'away'
+                ? 'Cannot reach HouseParty. It goes on here when the server is back.'
+                : trouble === 'signedOut'
+                  ? 'You are signed out. Sign in to go on.'
+                  : 'This file is no longer in the library.'}
+            </p>
+          )}
+          {trouble === 'cannot' && (
             <div role="alert" className={`mt-2 text-amber-300 ${tall ? 'order-last col-span-2' : ''}`}>
               {playingConverted ? (
                 <p>Even the converted copy would not play here.</p>
@@ -614,7 +687,11 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                 <p className="mt-1 flex flex-wrap items-center gap-2">
                   {convert.status?.state === 'running' ? (
                     <>
-                      <span aria-live="polite">Converting so it plays here… {convert.status.percent}%</span>
+                      <span aria-live="polite">
+                        {convert.status.waiting
+                          ? 'Cannot reach HouseParty. Converting goes on when the server is back.'
+                          : `Converting so it plays here… ${convert.status.percent}%`}
+                      </span>
                       <button type="button" onClick={convert.cancel} className={BUTTON}>
                         Cancel
                       </button>

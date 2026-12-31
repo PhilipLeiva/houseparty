@@ -259,7 +259,7 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 
 ## P1: live video
 
-Planned 2026-12-30, asked for by the owner: a live show that can be watched, and goes on after a restart like the sound does. Design, traps, measurements and what "done" means for each item are in [VIDEO.md](VIDEO.md). Order: #229 and #230, then #231 and #234, #239, #232 and #233, #235 to #237, #238, #242, #240. #241 can be done at any time.
+Planned 2026-12-30, asked for by the owner: a live show that can be watched, and goes on after a restart like the sound does. Design, traps, measurements and what "done" means for each item are in [VIDEO.md](VIDEO.md). Order: #229 and #230, then #231 and #234, #239, #232 and #233, #235 to #237, #238, #242, #240.
 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
@@ -275,7 +275,7 @@ Planned 2026-12-30, asked for by the owner: a live show that can be watched, and
 | 238 | Live video: a second quality, and automatic choice | M | sonnet | Needs #235. 720p and 360p; about one core for both in a first measurement. |
 | 239 | Live video: a script that watches and measures | M | sonnet | Needs #234, and comes before #232 and #233, which it has to prove. `scripts/check-video.mjs`, like `check-stream.mjs`. |
 | 240 | Live video: 8-hour run and a real reboot | S | haiku | Last, with the owner. Also shows whether the sound comes back after a reboot of the computer, which depends on Docker Desktop starting. |
-| 241 | Library player: survive a restart of the server | M | sonnet | Added 2026-12-30, found while planning video. Needs nothing else; sound and video. Today a restart shows "Your browser cannot play this file". Wait and go on at the same second, keep the queue over a reload, and start a cut-off conversion again. |
+| 241 | ✅ Library player: survive a restart of the server | M | — | Done 2026-12-30: it waits for the server and goes on at the same second, the queue comes back paused after a reload, and a cut-off conversion starts again. Checked in Chromium on a test server that was stopped and started again, during playback, a track change and a conversion. Not checked in Firefox or on an iPhone, or behind the tunnel. |
 | 242 | Live video: correctness and security review | M | opus | After #231 to #238, before it is offered as finished. Races, limits on memory and disk, everything on the listen port. |
 
 ## P2: simpler Download page

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
+import { breaks } from './breaks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { forgetTrackTags } from '../lib/trackInfo';
@@ -73,8 +74,12 @@ describe('PlayerBar', () => {
     fireEvent.ended(audio);
     expect(media()).toBe(audio);
     expect(audio.getAttribute('src')).toBe('/api/media?path=a%2Ftwo.mp3');
-    fireEvent.error(audio);
-    expect(screen.getByRole('link', { name: /download it/i }).getAttribute('href')).toBe('/api/file?path=a%2Ftwo.mp3');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response('{}', { status: String(url).startsWith('/api/media') ? 206 : 404 })),
+    );
+    await breaks(media);
+    expect((await screen.findByRole('link', { name: /download it/i })).getAttribute('href')).toBe('/api/file?path=a%2Ftwo.mp3');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(media().tagName).toBe('VIDEO');
     expect(screen.queryByRole('alert')).toBeNull();

@@ -15,6 +15,8 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ### Fixed
 - **Reset saved settings and reload**, on the page shown after an error, resets the settings again.
+- **The player survives a restart of the server.** It no longer says that the browser cannot play the file: it waits and goes on at the same second. A conversion for **Play anyway** that was cut off starts again by itself.
+- **A reload keeps the queue**: the player comes back paused where it was, with shuffle and repeat as they were.
 
 ## [0.3.0] - 2026-12-30
 
