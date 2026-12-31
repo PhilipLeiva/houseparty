@@ -267,6 +267,7 @@ There are two kinds of backup. Each keeps its **2 newest**, verifies every copie
 | Folder | `%USERPROFILE%\dl-commander-backups\dl-commander-<date>-<time>` | `BACKUP_DIR` (default `./backups`), `houseparty-app-<date>-<time>` |
 | History (links and uploads), job history, downloads (and the old `notes.json`) | yes | yes |
 | `.env*` files (secrets) | yes | no |
+| `private\` (git-ignored notes) | yes | no |
 | Browser settings | no | yes (`settings.json`) |
 
 ```powershell
@@ -282,7 +283,7 @@ powershell -ExecutionPolicy Bypass -File scripts\schedule-backup.ps1
 
 Restore, from the repo folder, with `<backup>` being one of the dated folders:
 
-1. Copy the files in `<backup>\env` back into the repo folder and the contents of `<backup>\downloads` into the downloads folder.
+1. Copy the files in `<backup>\env` back into the repo folder, `<backup>\private` to `private`, and the contents of `<backup>\downloads` into the downloads folder.
 2. `docker compose up -d`, then `docker compose stop`.
 3. `docker compose cp <backup>\data\. app:/data`
 4. `docker compose run --rm --no-deps --user root --cap-add CHOWN app chown -R node:node /data`, so the server can still write the restored files.

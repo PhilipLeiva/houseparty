@@ -3,7 +3,7 @@
   Back up what a self-hosted HouseParty install cannot rebuild, and verify the copy.
 .DESCRIPTION
   Creates a dated folder holding the container's /data (history and job history), the
-  git-ignored .env files and the downloads folder. Every copied file is compared with
+  git-ignored .env files, the private notes folder and the downloads folder. Every copied file is compared with
   its source by SHA-256, and only a verified backup is kept; then older ones are removed.
   Each run adds a line to backup.log in the destination.
   The backup contains secrets (.env), so keep it private.
@@ -103,6 +103,14 @@ try {
     Get-ChildItem -LiteralPath $repo -File -Force |
         Where-Object { $_.Name -like '.env*' -and $_.Name -ne '.env.example' } |
         ForEach-Object { $manifest += Copy-Verified $_.FullName $work (Join-Path 'env' $_.Name) }
+
+    # Notes kept out of the public repository, so no git backup has them.
+    $private = Join-Path $repo 'private'
+    if (Test-Path -LiteralPath $private) {
+        $base = (Get-Item -LiteralPath $private -Force).FullName.TrimEnd('\')
+        Get-ChildItem -LiteralPath $base -Recurse -File -Force |
+            ForEach-Object { $manifest += Copy-Verified $_.FullName $work (Join-Path 'private' $_.FullName.Substring($base.Length + 1)) }
+    }
 
     if (-not $SkipDownloads) {
         if (Test-Path -LiteralPath $downloads) {

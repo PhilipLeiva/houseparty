@@ -36,6 +36,9 @@ downloads
 backups/*
 !backups/.gitkeep
 
+# Notes kept out of the public repository; scripts/backup.ps1 copies them
+private/
+
 # Cookie files are credentials
 cookies/*
 !cookies/.gitkeep
