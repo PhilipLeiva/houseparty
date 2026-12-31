@@ -16,7 +16,7 @@ input[type=range]{touch-action:pan-y}
 @property --t2{syntax:'<color>';inherits:true;initial-value:#a78bfa}
 @property --a1{syntax:'<color>';inherits:true;initial-value:#a855f7}
 @property --a2{syntax:'<color>';inherits:true;initial-value:#6366f1}
-body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e9e5ff;background:linear-gradient(to bottom right,var(--c1,#1b1033),var(--c2,#2a1458) 55%,var(--c3,#4c1d95)) var(--c1,#1b1033);transition:--c1 1.6s,--c2 1.6s,--c3 1.6s,--t1 1.6s,--t2 1.6s,--a1 1.6s,--a2 1.6s}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e9e5ff;background:linear-gradient(135deg,var(--c1,#1b1033),var(--c2,#2a1458) 55%,var(--c3,#4c1d95)) var(--c1,#1b1033);transition:--c1 1.6s,--c2 1.6s,--c3 1.6s,--t1 1.6s,--t2 1.6s,--a1 1.6s,--a2 1.6s}
 main{display:flex;flex-direction:column;width:100%;max-width:480px;height:100%;max-height:880px;padding:12px 0 6px;text-align:center}
 header{flex:none;display:flex;justify-content:center;align-items:center;min-height:44px;padding:0 64px}
 #screens{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none}
