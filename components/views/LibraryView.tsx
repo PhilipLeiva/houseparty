@@ -1,8 +1,9 @@
 import React, { Fragment, useEffect, useRef, useState } from 'react';
-import { HiPlus, HiTag } from 'react-icons/hi2';
+import { HiMicrophone, HiPlus, HiTag } from 'react-icons/hi2';
 import type { BatchLookup } from '../../hooks/useBatchLookup';
 import type { Files } from '../../hooks/useFiles';
 import type { LocalFiles } from '../../hooks/useLocalFiles';
+import type { LyricsBatch } from '../../hooks/useLyricsBatch';
 import type { Player } from '../../hooks/usePlayer';
 import { usePlaylistAddons, type PlaylistPlugin } from '../../hooks/usePlaylistAddons';
 import { usePlaylists } from '../../hooks/usePlaylists';
@@ -17,6 +18,7 @@ import FileList from '../FileList';
 import LibraryPlaylists from '../LibraryPlaylists';
 import LibraryTabs, { type LibraryPlace } from '../LibraryTabs';
 import LocalLibrary from '../LocalLibrary';
+import LyricsBatchPanel from '../LyricsBatchPanel';
 import SearchField from '../SearchField';
 import SourceButton, { type ShownSource } from '../SourceButton';
 import UploadPanel from '../UploadPanel';
@@ -30,6 +32,7 @@ interface Props {
   localFiles: LocalFiles;
   uploads: Uploads;
   batch: BatchLookup;
+  lyrics: LyricsBatch;
   /** What plugins offer to put files here. */
   sources?: readonly ShownSource[];
   /** Files asked to be shown: they come first and are marked. */
@@ -53,6 +56,7 @@ const Library: React.FC<Omit<Props, 'health' | 'localFiles'>> = ({
   files: library,
   uploads,
   batch,
+  lyrics,
   sources = [],
   shown,
   hideLrc,
@@ -124,6 +128,8 @@ const Library: React.FC<Omit<Props, 'health' | 'localFiles'>> = ({
   const withPlaylists = playlists.available || playlists.loading;
   const inPlaylists = withPlaylists && place.part === 'playlists';
   const showTagging = tagging || batch.phase !== 'idle';
+  const [lyricing, setLyricing] = useState(false);
+  const showLyricing = lyricing || lyrics.phase !== 'idle';
 
   return (
     <section
@@ -153,6 +159,19 @@ const Library: React.FC<Omit<Props, 'health' | 'localFiles'>> = ({
               className={button('secondary', 'md')}
             >
               <HiTag aria-hidden="true" className="w-4 h-4" /> <span className="hidden sm:inline">Tags</span>
+            </button>
+          )}
+          {!inPlaylists && songs.length > 0 && (
+            <button
+              type="button"
+              // As for tags: a run that has started is ended from its own panel.
+              onClick={() => lyrics.phase === 'idle' && setLyricing(!lyricing)}
+              aria-expanded={showLyricing}
+              aria-label="Look up lyrics"
+              title="Look up lyrics for the tracks listed"
+              className={button('secondary', 'md')}
+            >
+              <HiMicrophone aria-hidden="true" className="w-4 h-4" /> <span className="hidden sm:inline">Lyrics</span>
             </button>
           )}
           {sources.map((source) => (
@@ -242,6 +261,7 @@ const Library: React.FC<Omit<Props, 'health' | 'localFiles'>> = ({
             />
           </div>
           {showTagging && <BatchLookupPanel batch={batch} paths={songs} onClose={() => setTagging(false)} />}
+          {showLyricing && <LyricsBatchPanel batch={lyrics} paths={songs} onClose={() => setLyricing(false)} />}
           <FileList files={listed} marked={first} player={player} playlists={ownPlaylists} onDelete={trash} />
         </>
       )}

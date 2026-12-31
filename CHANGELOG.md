@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Library: look up lyrics for many tracks at once, with the **Lyrics** button beside **Tags**. Tracks that already have lyrics are skipped; for the rest the review lists a timed `.lrc` file and/or the lyrics tag, and only what you tick is saved.
 - **Templates for smart playlists**: **Start from** in the form of a new smart playlist fills in the rules, order and a name, such as New this month, Listener favorites, The 80s or No artist or title. Change anything before you create it. Help lists them all.
 
 ## [0.3.0] - 2026-12-30

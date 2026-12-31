@@ -15,6 +15,7 @@ import { useTabTint } from './hooks/useCoverTint';
 import { useFiles } from './hooks/useFiles';
 import { useHealth } from './hooks/useHealth';
 import { useLocalFiles } from './hooks/useLocalFiles';
+import { useLyricsBatch } from './hooks/useLyricsBatch';
 import { usePlayer } from './hooks/usePlayer';
 import { usePluginPage } from './hooks/usePluginPage';
 import { useSettings } from './hooks/useSettings';
@@ -64,6 +65,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
   const files = useFiles();
   const uploads = useUploads(settings.keepUploads);
   const batch = useBatchLookup();
+  const lyrics = useLyricsBatch();
   const host = { health, reloadHealth, player, show, showFiles };
   // eslint-disable-next-line react-hooks/rules-of-hooks -- always the same plugins, in the same order
   const plugins = installed.map((plugin) => usePluginPage(plugin, host, pluginSettings, updatePlugin));
@@ -163,6 +165,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               localFiles={localFiles}
               uploads={uploads}
               batch={batch}
+              lyrics={lyrics}
               plugins={plugins}
               sources={sources}
               shown={shownFiles}
