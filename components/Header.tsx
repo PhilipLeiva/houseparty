@@ -22,20 +22,20 @@ interface HeaderProps {
  */
 const TABS = [
   {
-    view: 'help',
-    label: 'Help',
-    short: 'Help',
-    Icon: HiQuestionMarkCircle,
-    hover: 'hover:text-emerald-300 hover:border-emerald-400/60 hover:bg-emerald-500/15',
-    on: 'bg-emerald-500 border-emerald-400 text-slate-950',
-  },
-  {
     view: 'history',
     label: 'History',
     short: 'History',
     Icon: HiClock,
     hover: 'hover:text-amber-300 hover:border-amber-400/60 hover:bg-amber-500/15',
     on: 'bg-amber-500 border-amber-400 text-slate-950',
+  },
+  {
+    view: 'help',
+    label: 'Help',
+    short: 'Help',
+    Icon: HiQuestionMarkCircle,
+    hover: 'hover:text-emerald-300 hover:border-emerald-400/60 hover:bg-emerald-500/15',
+    on: 'bg-emerald-500 border-emerald-400 text-slate-950',
   },
   {
     view: 'settings',
