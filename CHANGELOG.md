@@ -8,6 +8,14 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Library: look up lyrics for many tracks at once, with the **Lyrics** button beside **Tags**. Tracks that already have lyrics are skipped; for the rest the review lists a timed `.lrc` file and/or the lyrics tag, and only what you tick is saved.
 - **Templates for smart playlists**: **Start from** in the form of a new smart playlist fills in the rules, order and a name, such as New this month, Listener favorites, The 80s or No artist or title. Change anything before you create it. Help lists them all.
 
+### Changed
+- The name **HouseParty** is now used everywhere, not only in the app. Settings, history, playlists and playback positions kept in your browser move over by themselves, and settings files and backups made under the earlier names still work. The Docker image is now `houseparty`: update with `docker compose up --build -d`.
+- Scheduled tasks for Windows have new names. Run the `scripts/schedule-*.ps1` files you use once more: each replaces its old task.
+- The Firefox extension is now "Send to HouseParty" (1.0.2). The install button looks for `public/send-to-houseparty.xpi`, so it stays hidden until a newly signed file is there.
+
+### Fixed
+- **Reset saved settings and reload**, on the page shown after an error, resets the settings again.
+
 ## [0.3.0] - 2026-12-30
 
 **Before you update:** Downloading is now a plugin that is left out unless you ask for it. To keep downloading, put `PLUGINS=download` in `.env` next to `compose.yaml`, then run `docker compose up --build -d`. Without it the image has neither `yt-dlp` nor `deno`. Your files, history and settings stay either way, and Settings shows the line to add.

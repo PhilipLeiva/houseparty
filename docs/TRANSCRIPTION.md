@@ -129,7 +129,7 @@ Its two addresses:
 - `/api/health` gets `transcribe: boolean`. The answer is remembered for a short time, so a transcriber that is down does not slow the page.
 - **A draft** is kept in `DATA_DIR/transcripts/`, so closing the page loses nothing. It goes when it is discarded, or after 30 days.
 - What comes back is text from outside: checked with `parseLrc` and `SIDECAR_MAX_BYTES`, and drawn as text only.
-- The `.lrc` starts with `[re:Housecast transcription]`, which `parseLrc` already skips, so a transcribed file can be told from one written by people.
+- The `.lrc` starts with `[re:HouseParty transcription]`, which `parseLrc` already skips, so a transcribed file can be told from one written by people.
 - `TRANSCRIBE_MAX_MINUTES`, 20 by default: a song, not a mix of two hours.
 - `hooks/useTranscribe.ts` follows a job like `useConvert`. `TrackDetails.tsx` is long already, so the card is a component of its own.
 

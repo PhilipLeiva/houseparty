@@ -39,7 +39,7 @@ Measured on one machine, at home, with Chrome. Not yet on a real phone or throug
 - **To see it:** compare both clocks inside the container. They should agree within a few ms; a difference of hundreds is the fault. It comes and goes.
 
   ```
-  docker exec housecast-app node -e "const a=Date.now(),b=performance.now();setTimeout(()=>console.log('wall',Date.now()-a,'mono',Math.round(performance.now()-b)),30000)"
+  docker exec house-party-app node -e "const a=Date.now(),b=performance.now();setTimeout(()=>console.log('wall',Date.now()-a,'mono',Math.round(performance.now()-b)),30000)"
   ```
 - **Watch out:** `setTimeout`, `performance.now()` and ffmpeg all follow the slow clock. That is fine for "wait a little and look again", and wrong for "how much music is due".
 
@@ -98,7 +98,7 @@ The same moments are shown to the host: the Party tab has a health line (`compon
 - **Problems** of this show, the last 5, each text once with a count; the same one within 30 s is one problem that lasts. They are cleared at the next start. To report a new kind, call `note()` in `server/stream.ts` with words that a host understands and no path.
 - A file that the host skips before it sounds is neither a problem nor a failed file. It used to count as failed, so a few quick skips ended the show.
 
-Every recovery writes a line starting with `Stream` to the container's log: `docker logs housecast-app`. None of them should be there on a normal day.
+Every recovery writes a line starting with `Stream` to the container's log: `docker logs house-party-app`. None of them should be there on a normal day.
 
 ## Crossfade
 

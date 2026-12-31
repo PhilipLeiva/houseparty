@@ -7,7 +7,7 @@ Status: #50 built (2026-12-11) #51 and #56 (2026-12-13); #52 and #53 built (2026
 | Piece | Today |
 |-------|-------|
 | Files | The container saves to `/downloads` (bind mount). `GET /api/files` lists them and `GET /api/file?path=` sends one as `application/octet-stream` with `Content-Disposition: attachment`, so a browser will download it but not play it. No Range support, so no seeking. |
-| History | "Recent": 25 entries of URL, command text and copy/run, in `localStorage` (`dl-commander-history`). No titles, no thumbnails, no options. |
+| History | "Recent": 25 entries of URL, command text and copy/run, in `localStorage` (`houseparty-history`). No titles, no thumbnails, no options. |
 | Job history | Container only: 50 jobs and their last 300 log lines in `/data/jobs.json`. |
 | Static page | No file access at all. Copy mode only builds command text. |
 | Policy | [POSITIONING.md](POSITIONING.md): no hosted downloader, no proxying or re-hosting of media. Whatever we add must play the user's own files, not stream from sites through our server. |

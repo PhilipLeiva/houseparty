@@ -12,7 +12,7 @@ Three people need different answers, and each gets them in a different place:
 |---|---|---|
 | **Host**, who runs the show | Did people come, stay and like it? What do I play next time? | The host's own container |
 | **Listener** ("user"), who has the link | What was that song? What have I heard? What does the host see about me? | The listener's own device |
-| **Creator**, who makes Housecast | Is it used, does the radio hold up, what should be built next? | GitHub's numbers, and reports a host chooses to send |
+| **Creator**, who makes HouseParty | Is it used, does the radio hold up, what should be built next? | GitHub's numbers, and reports a host chooses to send |
 
 No data moves from one to the next by itself. That keeps "No accounts and no telemetry" (README) true.
 
@@ -188,7 +188,7 @@ Signed in only.
 
 - **Party tab, On air card:** the audience line and the notice about people turned away.
 - **Party tab, "Past shows" card** below the listeners: the last 5, then all. A row opens the report.
-- **Settings, Housecast:** keep statistics (on or off), delete all, copy a report.
+- **Settings, HouseParty:** keep statistics (on or off), delete all, copy a report.
 - **Listener page, settings panel:** "What the host sees" and "Your listening". The panel now says "These are kept on this device only"; the switch to be left out has to reach the server, so that line must move to the parts it is still true for.
 
 Charts are drawn as SVG by hand, with no library, and each has the same numbers as a table.

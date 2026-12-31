@@ -1,6 +1,6 @@
 # Style guide
 
-How Housecast looks, and which shared piece to use for what. It describes the app as it is; the code behind it is [`components/ui.ts`](../components/ui.ts), a few small components, and the color rules in [`index.css`](../index.css). Use a shared piece before writing classes, and when a new kind of element is needed twice, add it to `ui.ts` and to this page in the same change.
+How HouseParty looks, and which shared piece to use for what. It describes the app as it is; the code behind it is [`components/ui.ts`](../components/ui.ts), a few small components, and the color rules in [`index.css`](../index.css). Use a shared piece before writing classes, and when a new kind of element is needed twice, add it to `ui.ts` and to this page in the same change.
 
 The listener page ([`server/listener-page.ts`](../server/listener-page.ts)) is one document with CSS of its own. It follows the same ideas (round buttons, tints of the cover, white titles), but none of the classes below reach it.
 

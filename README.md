@@ -1,18 +1,18 @@
 <div align="center">
   <br />
-  <h1 align="center">Housecast 🚀</h1>
+  <h1 align="center">HouseParty 🚀</h1>
   <p align="center">
     Your house, your friends, your music. A self-hosted music library and private radio in one container.
   </p>
   <br />
 </div>
 <p align="center">
-  <img src="docs/screenshot.png" alt="Housecast Screenshot" width="700">
+  <img src="docs/screenshot.png" alt="HouseParty Screenshot" width="700">
 </p>
 
 ## 📋 Table of Contents
 
-* [Why Housecast?](#why-housecast)
+* [Why HouseParty?](#why-houseparty)
 * [Key Features](#-key-features)
 * [Responsible use](#️-responsible-use)
 * [Roadmap](#️-roadmap)
@@ -24,11 +24,11 @@
 
 ## ⚖️ Responsible use
 
-Housecast writes a `yt-dlp` command for you to review and run in your own terminal or, if you choose, in a container you build and run on your own machine. This project does not download anything for you, and it does not host, store or distribute any media or any copy of `yt-dlp`. Use it only for content you have the right to download: your own uploads, public-domain or Creative Commons material, or material the law and the site's terms allow you to save. What you download and how you use it is your responsibility. This is an independent project, not affiliated with `yt-dlp`, YouTube or any other site, provided as is with no warranty (see [LICENSE](LICENSE)). Why the project is shaped this way, and what it will not become, is in [docs/POSITIONING.md](docs/POSITIONING.md).
+HouseParty writes a `yt-dlp` command for you to review and run in your own terminal or, if you choose, in a container you build and run on your own machine. This project does not download anything for you, and it does not host, store or distribute any media or any copy of `yt-dlp`. Use it only for content you have the right to download: your own uploads, public-domain or Creative Commons material, or material the law and the site's terms allow you to save. What you download and how you use it is your responsibility. This is an independent project, not affiliated with `yt-dlp`, YouTube or any other site, provided as is with no warranty (see [LICENSE](LICENSE)). Why the project is shaped this way, and what it will not become, is in [docs/POSITIONING.md](docs/POSITIONING.md).
 
-## 🤔 Why Housecast?
+## 🤔 Why HouseParty?
 
-**Housecast** started as a way to write `yt-dlp` commands without memorising its options, and has grown into a small home for your own audio: a library you can play, tag and put in playlists, and a private radio for friends.
+**HouseParty** started as a way to write `yt-dlp` commands without memorising its options, and has grown into a small home for your own audio: a library you can play, tag and put in playlists, and a private radio for friends.
 
 * **Library:** play and search your files in the browser, edit tags and cover art, find lyrics, keep playlists and export them as M3U8.
 * **Radio:** go live from a playlist and share a secret listen link. Listeners need no account and get chat, reactions, requests for a track (tap Like again after liking; you choose whether it plays next) and a choice of sound quality. It runs from your own machine and is for people you invite.
@@ -68,7 +68,7 @@ Built with React and Vite, with a small Node server in the container. No account
 
 The working list is [docs/BACKLOG.md](docs/BACKLOG.md). What is next:
 
-* **A public demo**, so people can try it and tell me what they need. Housecast has no telemetry, so stars, issues and discussions are the only way to learn what is wanted.
+* **A public demo**, so people can try it and tell me what they need. HouseParty has no telemetry, so stars, issues and discussions are the only way to learn what is wanted.
 * **One-click Firefox extension install:** the button is built and appears once a Mozilla-signed copy of the extension is in `public/`.
 * **Testing the radio on more devices:** in particular a phone switching between wifi and mobile data while listening, and the lowest sound quality for long sessions.
 
@@ -100,7 +100,7 @@ Use any of the three on their own.
 2. On the **Party** tab, pick the playlist and press **Go live**, or plan a start time. Copy the **listen link** and send it to the people you want to listen; they need no account.
 3. Watch who is listening and which tracks they like, chat as host and play a requested track next or decline it. Stop the stream when you are done. **New link** (under Link options) makes a fresh listen link and cuts off the old one, if it has gone further than you meant.
 
-> **Music licences are up to you.** When you go live, you are the broadcaster. Playing music to other people can need licences, even through a private link, and Housecast does not include any. In the US, for example, a station playing commercial music usually needs one for the songwriters' rights (from organisations such as ASCAP or BMI) and one for the recordings (through SoundExchange); a show that is only your own talk needs neither. Other countries have their own rules. Send the listen link only to people you invite, and do not post it publicly or list it in a radio directory. This is general information, not legal advice.
+> **Music licences are up to you.** When you go live, you are the broadcaster. Playing music to other people can need licences, even through a private link, and HouseParty does not include any. In the US, for example, a station playing commercial music usually needs one for the songwriters' rights (from organisations such as ASCAP or BMI) and one for the recordings (through SoundExchange); a show that is only your own talk needs neither. Other countries have their own rules. Send the listen link only to people you invite, and do not post it publicly or list it in a radio directory. This is general information, not legal advice.
 
 ## 🐳 Run with Docker
 
@@ -145,16 +145,16 @@ The app fills the URL box from its own address, `http://localhost:8080/#url=<enc
 javascript:(()=>{window.open('http://localhost:8080/#url='+encodeURIComponent(location.href),'_blank','noopener')})()
 ```
 
-**Firefox extension** (`extension/`, Firefox 140 or newer): a toolbar button and `Alt+Shift+D` send the current page, and right-clicking a page, link, video or audio offers "Send to Housecast". Set a different server address in the add-on's preferences. It reads a page's address only when you use it, and collects nothing.
+**Firefox extension** (`extension/`, Firefox 140 or newer): a toolbar button and `Alt+Shift+D` send the current page, and right-clicking a page, link, video or audio offers "Send to HouseParty". Set a different server address in the add-on's preferences. It reads a page's address only when you use it, and collects nothing.
 
 * **Try it:** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick `extension/manifest.json`. It is removed when Firefox restarts.
 * **Keep it:** regular Firefox installs only signed add-ons. Zip the folder, then submit it at [addons.mozilla.org/developers](https://addons.mozilla.org/developers/) as "On your own" (not listed publicly), download the signed `.xpi` and open it in Firefox.
 
 * **Bookmark instead:** the Help page also has a drag-to-bookmarks-bar button that works in any desktop browser (no install; sends the current page only).
-* **Install button:** save the signed file as `public/send-to-housecast.xpi` and rebuild. The Help page then shows "Install extension" in Firefox.
+* **Install button:** save the signed file as `public/send-to-houseparty.xpi` and rebuild. The Help page then shows "Install extension" in Firefox.
 
 ```powershell
-New-Item -ItemType Directory -Force dist-extension | Out-Null; Compress-Archive -Path extension\* -DestinationPath dist-extension\send-to-housecast.zip -Force
+New-Item -ItemType Directory -Force dist-extension | Out-Null; Compress-Archive -Path extension\* -DestinationPath dist-extension\send-to-houseparty.zip -Force
 ```
 
 ## 🛠️ Local Setup
