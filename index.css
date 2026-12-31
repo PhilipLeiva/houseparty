@@ -313,7 +313,12 @@ details[open]::details-content {
 
 /* The player: the colors of its own cover (data-own, set on it), otherwise those of the page. */
 .player-surface {
-  background: linear-gradient(135deg, var(--cover-c1), var(--cover-c2) 55%, var(--cover-c3));
+  background: linear-gradient(var(--player-angle, 135deg), var(--cover-c1), var(--cover-c2) 55%, var(--cover-c3));
+}
+
+/* Filling the window, the colors run from one corner of the screen to the other, on a tall phone too. */
+.player-full {
+  --player-angle: to bottom right;
 }
 
 .player-surface[data-own] {
@@ -330,7 +335,7 @@ details[open]::details-content {
 /* A tab's colors are dimmed by the Dark theme, as the page behind is. */
 :root[data-cover='tab']:has(.cover-dim) .player-surface:not([data-own]) {
   background: linear-gradient(
-    135deg,
+    var(--player-angle, 135deg),
     color-mix(in srgb, var(--cover-c1) 40%, #1e152e),
     color-mix(in srgb, var(--cover-c2) 40%, #1e152e) 55%,
     color-mix(in srgb, var(--cover-c3) 40%, #1e152e)
