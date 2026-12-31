@@ -95,7 +95,7 @@ describe('running a link from History', () => {
 
   it('has no Run here without a container', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    localStorage.setItem('dl-commander-notes', LINK);
+    localStorage.setItem('houseparty-notes', LINK);
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'History' }));
     await screen.findByRole('button', { name: `Use again ${LINK}` });

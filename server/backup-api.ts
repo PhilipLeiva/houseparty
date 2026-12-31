@@ -5,8 +5,8 @@ import { readJson } from './json.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
 
-/** What the page exports (lib/settings.ts), now and before #164: a page left open can still be the older one. */
-const SETTINGS_FORMATS = ['housecast-settings', 'dl-commander-settings'];
+/** What the page exports (lib/settings.ts), now and under the app's earlier names: a page left open can still be the older one. */
+const SETTINGS_FORMATS = ['houseparty-settings', 'housecast-settings', 'dl-commander-settings'];
 
 export const createBackupApi = (cfg: ServerConfig) => {
   let backingUp = false;

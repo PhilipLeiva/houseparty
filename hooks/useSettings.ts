@@ -20,7 +20,7 @@ const memoryStore = (): KeyValueStore => {
 const browserStore = (name: 'localStorage' | 'sessionStorage'): KeyValueStore => {
   try {
     const store = window[name];
-    store.getItem('dl-commander-probe');
+    store.getItem('houseparty-probe');
     return store;
   } catch {
     return memoryStore();

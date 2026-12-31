@@ -42,7 +42,7 @@ describe('Firefox extension', () => {
   it('toolbar button sends the page; the menu prefers a link over the page', async () => {
     const { api, on } = await loadBackground({ server: 'https://dl.example.com' });
     await on.button({ url: 'https://example.com/page', index: 2 });
-    on.menu({ menuItemId: 'send-to-download-commander', linkUrl: 'https://example.com/link', pageUrl: 'https://example.com/page' });
+    on.menu({ menuItemId: 'send-to-houseparty', linkUrl: 'https://example.com/link', pageUrl: 'https://example.com/page' });
     await vi.waitFor(() => expect(api.tabs.create).toHaveBeenCalledTimes(2));
     expect(api.tabs.create.mock.calls[0][0]).toEqual({ url: buildTarget('https://dl.example.com', 'https://example.com/page'), index: 3 });
     expect(api.tabs.create.mock.calls[1][0]).toEqual({ url: buildTarget('https://dl.example.com', 'https://example.com/link') });

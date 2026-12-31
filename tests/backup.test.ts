@@ -24,7 +24,7 @@ const run = (minute: number) =>
     backupDir: dir('out'),
     dataDir: dir('data'),
     downloadDir: dir('downloads'),
-    settings: '{"format":"housecast-settings"}',
+    settings: '{"format":"houseparty-settings"}',
     now: new Date(Date.UTC(2026, 0, 1, 0, minute)),
   });
 
@@ -45,11 +45,11 @@ describe('runBackup', () => {
     expect(readdirSync(dir('out')).sort()).toEqual([names[1], names[2], 'mine']);
   });
 
-  it('counts backups made under the old app name, oldest first by date', async () => {
-    const old = ['dl-commander-app-20260101-000000000', 'dl-commander-app-20270101-000000000'];
+  it('counts backups made under the old app names, oldest first by date', async () => {
+    const old = ['dl-commander-app-20260101-000000000', 'housecast-app-20270101-000000000'];
     for (const n of old) mkdirSync(dir(`out/${n}`), { recursive: true });
     const { name } = await run(1);
-    expect(name).toMatch(/^housecast-app-/);
+    expect(name).toMatch(/^houseparty-app-/);
     expect(readdirSync(dir('out')).sort()).toEqual([old[1], name]);
   });
 

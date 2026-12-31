@@ -353,12 +353,12 @@ describe('PlayerBar', () => {
     await userEvent.click(screen.getByText('start'));
     fireEvent.change(screen.getByRole('slider', { name: 'Volume' }), { target: { value: '0.4' } });
     expect(media().volume).toBe(0.4);
-    expect(window.localStorage.getItem('dl-commander-volume')).toBe('0.4');
+    expect(window.localStorage.getItem('houseparty-volume')).toBe('0.4');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.loadedMetadata(media());
     expect(media().volume).toBe(0.4);
-    window.localStorage.removeItem('dl-commander-volume');
+    window.localStorage.removeItem('houseparty-volume');
   });
   it('seeks by the ring around the play button', async () => {
     render(<Harness />);
@@ -724,7 +724,7 @@ describe('download mode', () => {
           : new Response('[]', { headers: { 'content-type': 'application/json' } }),
       ),
     );
-  const stored = () => JSON.parse(localStorage.getItem('housecast-settings')!).plugins.download;
+  const stored = () => JSON.parse(localStorage.getItem('houseparty-settings')!).plugins.download;
 
   it('shows only Run here at first, shows only the command after the switch, and remembers the choice', async () => {
     serve();
@@ -776,7 +776,7 @@ describe('download mode', () => {
 });
 
 describe('user agent setting', () => {
-  const stored = () => JSON.parse(localStorage.getItem('housecast-settings')!).plugins.download;
+  const stored = () => JSON.parse(localStorage.getItem('houseparty-settings')!).plugins.download;
   const open = async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -818,14 +818,14 @@ describe('user agent setting', () => {
 
 describe('History tab', () => {
   it('brings the links of the old notes into the failed ones and puts one back in the URL box', async () => {
-    localStorage.setItem('dl-commander-notes', 'later: https://example.com/v');
+    localStorage.setItem('houseparty-notes', 'later: https://example.com/v');
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'History' }));
     await userEvent.click(await screen.findByRole('radio', { name: 'Failed 1' }));
     expect(screen.getByText('From your notes', { exact: false })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Use again https://example.com/v' }));
     expect(screen.getByDisplayValue('https://example.com/v')).toBeTruthy();
-    expect(localStorage.getItem('dl-commander-notes')).toBe('later: https://example.com/v');
+    expect(localStorage.getItem('houseparty-notes')).toBe('later: https://example.com/v');
   });
 });
 
@@ -861,7 +861,7 @@ describe('extension install button', () => {
     vi.stubGlobal('fetch', reply('application/x-xpinstall'));
     render(<InstallExtension />);
     const link = await screen.findByRole('link', { name: 'Install extension' });
-    expect(link.getAttribute('href')).toBe('/send-to-housecast.xpi');
+    expect(link.getAttribute('href')).toBe('/send-to-houseparty.xpi');
   });
   it('stays hidden without the file, or in another browser', async () => {
     const other = reply('application/x-xpinstall');
@@ -878,7 +878,7 @@ describe('extension install button', () => {
   it('always offers the bookmark, built for this address', async () => {
     vi.stubGlobal('fetch', reply('text/html'));
     render(<InstallExtension />);
-    const link = await screen.findByText('Send to Housecast');
+    const link = await screen.findByText('Send to HouseParty');
     const href = link.getAttribute('href') ?? '';
     expect(href.startsWith('javascript:')).toBe(true);
     expect(href).toContain(JSON.stringify(window.location.origin));

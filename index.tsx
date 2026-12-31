@@ -3,7 +3,10 @@ import ReactDOM from 'react-dom/client';
 import './index.css'; // Assuming your css file is here
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
+import { renameStoredKeys } from './lib/oldNames';
 import { pagePlugins } from './plugins/page';
+
+renameStoredKeys(); // before anything reads what is stored
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

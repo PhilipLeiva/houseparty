@@ -3,7 +3,7 @@
 import { THEMES, type AppSettings, type Theme } from '../types';
 import { DEFAULT_TITLE_LOOK, readTitleLook } from './titleLook';
 
-export const STORAGE_KEY = 'housecast-settings';
+export const STORAGE_KEY = 'houseparty-settings';
 /** Before the parts (#164): the app's settings and those for downloading in one object. Read once, and left for going back a version. */
 export const OLD_STORAGE_KEY = 'dl-commander-config';
 const OLD_OS_KEY = 'dl-commander-os';
@@ -105,7 +105,10 @@ export const forgetApiKey = (...stores: KeyValueStore[]): void => {
   }
 };
 
-export const EXPORT_FORMAT = 'housecast-settings';
+export const EXPORT_FORMAT = 'houseparty-settings';
+/** The same file from when the app was called Housecast. */
+const HOUSECAST_EXPORT_FORMAT = 'housecast-settings';
+/** From before the parts (#164). */
 const OLD_EXPORT_FORMAT = 'dl-commander-settings';
 
 const withoutLocal = (part: unknown): unknown => {
@@ -124,7 +127,8 @@ export const exportSettings = (s: Settings): string => {
 export const importSettings = (text: string, current: Settings): Settings => {
   const raw = safeParse(text);
   const old = isRecord(raw) && raw.format === OLD_EXPORT_FORMAT;
-  if (!isRecord(raw) || (!old && raw.format !== EXPORT_FORMAT)) throw new Error('This is not a HouseParty settings file.');
+  if (!isRecord(raw) || (!old && raw.format !== EXPORT_FORMAT && raw.format !== HOUSECAST_EXPORT_FORMAT))
+    throw new Error('This is not a HouseParty settings file.');
   const next = old ? fromOld(raw) : { app: appSettings(raw.app), plugins: isRecord(raw.plugins) ? raw.plugins : {} };
   const plugins = { ...current.plugins };
   for (const [id, part] of Object.entries(next.plugins)) {

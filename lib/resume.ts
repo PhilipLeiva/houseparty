@@ -1,5 +1,5 @@
 // Where playback stopped in long files, kept in this browser. Storage may be disabled, so every access is guarded.
-export const POSITIONS_KEY = 'dl-commander-positions';
+export const POSITIONS_KEY = 'houseparty-positions';
 /** Shorter files (songs) always start from the beginning. */
 export const RESUME_MIN_DURATION = 300;
 const EDGE_SECONDS = 15;

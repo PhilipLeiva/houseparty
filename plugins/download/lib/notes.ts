@@ -1,5 +1,5 @@
 // The old Notes tab's text. Only read now, to bring its links into the history.
-export const NOTES_KEY = 'dl-commander-notes';
+export const NOTES_KEY = 'houseparty-notes';
 
 /** Web links in the text, in order of first appearance. Trailing sentence punctuation is not part of a link. */
 export const findLinks = (text: string): string[] => {

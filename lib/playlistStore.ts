@@ -8,7 +8,7 @@ export interface PlaylistStorage {
   save: (next: Playlists) => Promise<Playlists | null>;
 }
 
-export const PLAYLISTS_KEY = 'dl-commander-playlists';
+export const PLAYLISTS_KEY = 'houseparty-playlists';
 
 export const serverStorage: PlaylistStorage = { load: getPlaylists, save: savePlaylists };
 

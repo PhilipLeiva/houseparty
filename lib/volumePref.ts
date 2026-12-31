@@ -1,5 +1,5 @@
 /** The player's volume (0 to 1), kept in this browser. */
-const KEY = 'dl-commander-volume';
+const KEY = 'houseparty-volume';
 
 export const loadVolume = (): number => {
   try {

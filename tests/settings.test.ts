@@ -205,6 +205,10 @@ describe('export and import', () => {
     const s = importSettings(JSON.stringify(file), settings({ url: 'https://keep.me/' }));
     expect([s.app.theme, download(s).config.videoQuality, download(s).config.url]).toEqual(['dark', '480', 'https://keep.me/']);
   });
+  it('takes a file from when the app was called Housecast', () => {
+    const text = exportSettings(settings({ videoQuality: '720' })).replace(EXPORT_FORMAT, 'housecast-settings');
+    expect(download(importSettings(text, settings({}))).config.videoQuality).toBe('720');
+  });
   it('leaves a plugin alone that is not in the file', () => {
     const s = importSettings(JSON.stringify({ format: EXPORT_FORMAT, version: 1, app }), settings({ videoQuality: '480' }));
     expect(download(s).config.videoQuality).toBe('480');

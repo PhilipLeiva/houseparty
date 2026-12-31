@@ -63,7 +63,7 @@ export interface HistoryEntry {
   attempts?: Attempt[];
 }
 
-export const HISTORY_KEY = 'dl-commander-history';
+export const HISTORY_KEY = 'houseparty-history';
 /** Recent links that are not pinned. */
 export const HISTORY_LIMIT = 25;
 export const PINNED_LIMIT = 100;

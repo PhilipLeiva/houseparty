@@ -8,9 +8,9 @@ import { CONVERTED_DIR } from './playback.ts';
 import { EDIT_PREFIX } from './tags.ts';
 
 export const BACKUPS_KEPT = 2;
-const PREFIX = 'housecast-app-';
-// Backups made before the app was renamed carry the old prefix and still count towards the ones kept.
-const NAME = /^(?:housecast|dl-commander)-app-(\d{8}-\d{9})$/;
+const PREFIX = 'houseparty-app-';
+// Backups made before the app was renamed carry an old prefix and still count towards the ones kept.
+const NAME = /^(?:houseparty|housecast|dl-commander)-app-(\d{8}-\d{9})$/;
 const stampOf = (name: string) => NAME.exec(name)?.[1] ?? '';
 
 export interface BackupResult {

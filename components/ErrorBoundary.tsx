@@ -1,4 +1,5 @@
 import React from 'react';
+import { OLD_STORAGE_KEY, STORAGE_KEY } from '../lib/settings';
 import { button, CARD, CARD_TITLE } from './ui';
 
 interface State {
@@ -26,7 +27,8 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
             </button>
             <button
               onClick={() => {
-                localStorage.removeItem('dl-commander-config');
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(OLD_STORAGE_KEY); // else it would be taken over again
                 location.reload();
               }}
               className={button('quietDanger', 'md')}

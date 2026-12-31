@@ -83,7 +83,7 @@ describe('the menus of Settings and Help', () => {
 
   it('reset only their own settings', async () => {
     render(<App />);
-    const stored = () => JSON.parse(localStorage.getItem('housecast-settings')!);
+    const stored = () => JSON.parse(localStorage.getItem('houseparty-settings')!);
     await userEvent.click(button('Settings'));
     await userEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     await userEvent.click(menu('Settings').getByRole('button', { name: /^Download/ }));
@@ -152,7 +152,7 @@ describe('the page without a plugin', () => {
 });
 
 it('shows a plugin by its contract alone, and gives it its own part of the settings', async () => {
-  localStorage.setItem('housecast-settings', JSON.stringify({ app: {}, plugins: { notes: { n: 1 }, other: { n: 9 } } }));
+  localStorage.setItem('houseparty-settings', JSON.stringify({ app: {}, plugins: { notes: { n: 1 }, other: { n: 9 } } }));
   const notes: PagePlugin = {
     id: 'notes',
     name: 'Notes',
@@ -176,7 +176,7 @@ it('shows a plugin by its contract alone, and gives it its own part of the setti
   await userEvent.click(await screen.findByRole('button', { name: 'n is 1' }));
   expect(button('n is 2')).toBeTruthy();
   await waitFor(() =>
-    expect(JSON.parse(localStorage.getItem('housecast-settings')!).plugins).toEqual({ notes: { n: 2 }, other: { n: 9 } }),
+    expect(JSON.parse(localStorage.getItem('houseparty-settings')!).plugins).toEqual({ notes: { n: 2 }, other: { n: 9 } }),
   );
   await userEvent.click(button('Help'));
   await userEvent.click(menu('Help').getByRole('button', { name: /^Notes/ }));
