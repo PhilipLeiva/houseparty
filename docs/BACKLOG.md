@@ -263,11 +263,11 @@ Planned 2026-12-30, asked for by the owner: a live show that can be watched, and
 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
-| 229 | Live video: prove the design with a prototype | M | opus | First. One hour with real files and a kill, outside the app. Decides between the picture following the sound and the fallback, the kind of pieces, and hls.js or not. |
+| 229 | Live video: prove the design with a prototype | M | haiku | Passed 2027-01-02, **only an iPhone is left** (with the owner): one hour with two restarts, picture and sound within 53 ms. Decided: the picture follows the sound, fMP4 pieces, hls.js where it runs. Results in [VIDEO.md](VIDEO.md#the-prototype-229). |
 | 230 | Live video: decide how it reaches people away from home | S | opus | Owner's decision, before #235. Terms read 2026-12-30: video through the tunnel is not allowed on Free, Pro or Business, and mostly-audio use is named too. Five choices in [VIDEO.md](VIDEO.md#reaching-people-away-from-home). Recommended: at home only now, R2 later. |
-| 231 | Live video: the engine | L | opus | Needs #229. A second ffmpeg for the picture, paced by the sound sent, one video encoder for the show, pieces in `/data/live`. The sound path stays as it is. |
+| 231 | Live video: the engine | L | opus | Ready to start: #229 proved the design; read what it learned first. A second ffmpeg for the picture, paced by the sound sent, one video encoder for the show, pieces in `/data/live`. The sound path stays as it is. |
 | 232 | Live video: go on after a restart of the app | M | opus | Needs #231 and #239. Same file, same place, numbering goes on, and viewers do not press play again. Same limits as the sound (#110). |
-| 233 | Live video: survive failures without touching the sound | M | opus | Needs #231 and #239. Hung files, a lost encoder, a slow computer, a full disk. In the end video gives way to sound only. |
+| 233 | Live video: survive failures without touching the sound | M | opus | Needs #231 and #239. Hung files, a lost encoder, a slow computer, a full disk. In the end video gives way to sound only, at once when the sound has less than 4 s sent ahead: on a starved computer low priority did not protect it. |
 | 234 | Live video: serve it on the listen port | M | sonnet | Needs #231. Under the secret address only. Viewers are counted by their requests, with their own limit, and a new link cuts them off. |
 | 235 | Listener page: Watch, with reconnect and fallback to sound | L | opus | Needs #230 and #234. Goes on by itself after a restart or a change of network; titles and lyrics fit the picture. |
 | 236 | Listener page: the video screen | M | sonnet | Needs #235. Full screen, portrait and landscape, all widths, right-to-left. |

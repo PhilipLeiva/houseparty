@@ -1,6 +1,6 @@
 # Live video: plan
 
-Status: planned, nothing built. Written 2026-12-30. Backlog items #229 to #242 track the work.
+Status: the prototype (#229) passed on 2027-01-02, except for an iPhone, which was not at hand; nothing is in the app yet. Written 2026-12-30. Backlog items #229 to #242 track the work.
 
 The live show sends sound only: a video in a playlist is heard, not seen. The goal is a show that can be **watched**, and that is as hard to break as the sound is today: after a restart it goes on in the same file at the same place, a part that fails is replaced while people keep watching, and nobody has to press play again. How the sound does this is in [STREAMING.md](STREAMING.md); its rules hold here too.
 
@@ -23,7 +23,7 @@ Measured 2026-12-30 with the ffmpeg of the image (5.1, has `libx264` and `aac`),
 | Decode, scale to 720p, send as raw frames, encode 720p at 2.5 Mbit/s into 2 s pieces | 47 s | 0.8 |
 | Decode and encode 720p and 360p in one ffmpeg | 57 s | 0.95 |
 
-So about one core for two qualities, against 4% of one for the sound. A test picture is not a film: #229 measures real files. The Library had two videos at the time, both AV1, which many devices cannot play: everything has to be encoded to H.264 anyway.
+So about one core for two qualities, against 4% of one for the sound. (Hard pictures take twice that, see [the prototype](#the-prototype-229).) A test picture is not a film: #229 measures real files. The Library had two videos at the time, both AV1, which many devices cannot play: everything has to be encoded to H.264 anyway.
 
 ## The design
 
@@ -51,12 +51,52 @@ file ─ ffmpeg (picture) ─ raw frames, when due ─────────�
 | WebRTC | Under a second of delay, which a show does not need. Another server, open UDP ports, and a restart cuts everybody off |
 | Sound and picture from one ffmpeg | **A trap.** `loudnorm` holds back 3 s and crossfade up to 9 s of sound, so as many raw frames would pile up: at 41 MB a second, up to 500 MB. Two processes need no such store |
 
+### The prototype (#229)
+
+Run 2027-01-02 in a container of the app's own image (ffmpeg 5.1) with its own Icecast: one process that does the sound as `server/stream.ts` does and the picture as above. Test files with a white flash and a beep every 4 s, in the shapes that downloads have: H.264 at 30, 60, 29.97 and 23.976 frames, AV1, 10-bit HEVC (not HDR), portrait, 853 x 479, variable frame rate, sound that begins 0.6 s late, and a song with a cover. Plus the two videos in the Library. The code is not in the repository; it goes once the iPhone has been tried.
+
+**The design holds. Build it as planned, with the changes below.**
+
+| One hour, five players, an encoder killed, one frozen, an orderly restart and a crash | Measured | Target |
+|---|---|---|
+| Picture against sound: 454 flashes, all with their beep | within 53 ms, most within 25, no drift | 0.1 s |
+| First picture after Watch | 0.2 to 0.4 s | 3 s |
+| hls.js in Chrome and Firefox, 4 pages | one stop of 0.4 s at the start, none after | none |
+| Chrome's own player | 4 stops, 0.7 to 2.5 s | none |
+| Pieces missing, numbers going back | 0 | 0 |
+| The sound (`check-stream`), 29 and 9 minutes | never dry; 7.1 to 9.9 s in hand, but once 1.4 s | as before |
+| Processor: easy pictures / 1080p at 60 frames with noise | 0.8 / 2 cores | about 1 |
+| Memory: the container / Node | up to 660 MB / 190 MB, steady | |
+| Slower computer: 0.5 cores / 0.25 cores, easy pictures | kept up / sound down to 0.9 s in hand | sound untouched |
+
+**One thing not explained:** after 25 minutes everything in the container stood still for 6 s, the web answers too, and the sound's reserve fell to 1.4 s. It did not come again, and the same song passed the second time. The clock of the virtual machine is the suspect (8% slow that evening, set right in steps of 2.8 s every half minute, and a few times set back by 1 s), but that is not proven. Look for it in the long run (#240).
+
+**Decided**
+
+- **Pieces: fMP4**, made by ffmpeg's `hls` muxer, with a list of our own. Both kinds played everywhere they were tried; fMP4 is 5% smaller, and hls.js need not convert it. Each new encoder needs its own first file (`EXT-X-MAP`) after the break mark.
+- **hls.js wherever it runs** (the light build of 1.7.5, 390 KB, Apache 2.0), the browser's own player only where it does not (iPhone). Chrome has a player of its own now and says "maybe" to HLS, so **ask `Hls.isSupported()` first**: its own player stood still for 1 to 2 s at each lost encoder and crash, hls.js did not.
+- **The encoder:** `libx264 -preset veryfast -threads 4`, 2.5 Mbit/s, a key frame every 60 frames and none at scene changes, so that every piece is exactly 2 s. Without a limit on threads it takes one per core, and holds back as many frames.
+
+**Learned, for #231 to #235**
+
+- **Ask for frames by number, not in order.** Frame *n* of the show belongs to the sound at *n* / 30 s; from that and the place where the file began follows which picture of the file it is. A late decoder then skips pictures instead of shifting everything after it. The raw pipe has no times, so a frame that is left out must be replaced by the last one, never skipped.
+- **Sound that begins later than the picture** (`start_time` in ffprobe) is a trap: raw sound has no times, so the gap is lost and the picture would be late by it for the whole file. Start the picture at that offset.
+- **Waiting for a picture needs a limit** (1.5 s), and after that no more waiting in this file until the decoder has caught up.
+- **The sound that the lost encoder had not finished must go in again**, or every restart costs viewers 2 to 4 s of what they have in hand, and Chrome's own player stops.
+- **The queue limit must be larger than what is given again after a restart** (12 s and 15 s in the prototype: on a starved computer each new encoder was killed at once).
+- **Each restart puts viewers further behind.** The pacer begins with 8 s ahead once more, and a player keeps that as extra in hand: 19 s after three restarts. #235 has to bring it back, by playing slightly faster (`maxLiveSyncPlaybackRate`) or a jump.
+- **The numbers of the pieces may never start again**, also not in a new show: pages that were left open from an earlier show stuttered for minutes.
+- **A hung picture stays still until the end of the file.** #233 should start a new decoder at the present place.
+
+**Not shown:** an iPhone (#235 needs one before anything is built for it), crossfade with a picture, HDR colours, and real moving footage: both videos in the Library are still pictures with music.
+
+
 ### After a restart
 
 What is kept, next to today's `onair.json`: the number of the next piece, the count of breaks, and the pieces themselves (the last minute). They must be in `/data`: `/tmp` is memory and is gone after a restart.
 
 1. The app closes, crashes or the computer restarts. Viewers play what they have in hand.
-2. The app starts, reads `onair.json` and starts the sound as today, with `-ss` at the place that was sent. The picture starts at the same place.
+2. The app starts, reads `onair.json` and starts the sound as today. After an orderly stop it goes on at the place that was sent, and the last piece was finished first. After a crash, with video on, it goes on at the **end of the last finished piece**, not at the place that was sent: viewers would miss what was in the piece that was lost. Listeners of the sound hear those few seconds twice, as today.
 3. The playlist is served again at once with the old pieces; the new ones follow after a break mark (`EXT-X-DISCONTINUITY`), and numbers go up, never back.
 4. The page keeps asking while the server is away, and goes on by itself.
 
@@ -81,9 +121,9 @@ The limits of the sound hold: not after Stop, not after more than 10 minutes, no
 
 | Failure | What happens |
 |---|---|
-| The picture of a file hangs or cannot be read | Last frame, then the cover; the sound goes on |
-| The video encoder ends or takes no data | Started again after 0.5, 1, 2 ... s, with a break mark. Given up after 12 tries in a row: sound only, and the host is told |
-| The computer is too slow | Frames are left out before anything waits; then the higher quality is dropped; then video goes off. The sound never waits for a frame |
+| The picture of a file hangs or cannot be read | Last frame, and after some seconds a new decoder at the present place; then the cover; the sound goes on |
+| The video encoder ends, or takes no frame for 3 s | Started again after 0.5, 1, 2 ... s, with a break mark, from the end of the last finished piece (the last 15 s of sound are kept for it, and the picture stands still for that part). Given up after 12 tries in a row: sound only, and the host is told |
+| The computer is too slow | The last picture is sent again instead of waiting for a new one; then the higher quality is dropped; then video goes off. **Off at once when the sound has less than 4 s sent ahead:** low priority alone did not protect it (see the prototype) |
 | The disk is full | Video goes off, the sound goes on |
 | The viewer's connection is slow | Lower quality, then sound only |
 | The viewer changes network, or the server is away | The page asks again and jumps to the present if it fell too far behind |
@@ -152,7 +192,7 @@ Found while planning, for sound and video alike, and fixed since (#241, see ARCH
 
 ## What done means
 
-- **#229 Prototype.** Outside the app, thrown away after. One hour with real files (AV1, H.264, portrait, variable frame rate, a song with a cover), track changes, one kill and restart. Passes if picture and sound stay within 0.1 s, the sound to Icecast is as before by `check-stream`, and it plays in Chrome, Firefox and on an iPhone. Also settles the kind of pieces (fMP4 or MPEG-TS), and hls.js or the browser's own. If it fails: the option with one ffmpeg per file.
+- **#229 Prototype.** Passed 2027-01-02 but for the iPhone. Outside the app, thrown away after. One hour with real files (AV1, H.264, portrait, variable frame rate, a song with a cover), track changes, one kill and restart. Passes if picture and sound stay within 0.1 s, the sound to Icecast is as before by `check-stream`, and it plays in Chrome, Firefox and on an iPhone. Also settles the kind of pieces (fMP4 or MPEG-TS), and hls.js or the browser's own. If it fails: the option with one ffmpeg per file.
 - **#231 Engine.** `server/video.ts` with the frame feed, encoder and playlist, taking only "sound sent" and "file begins, ends, was cut" from `stream.ts`. With video off, the bytes to the sound encoder are the same as before (test). Tests with one color per file, as `stream-crossfade.test.ts` does with tones.
 - **#232 Restart.** Tests through the whole app: orderly stop, kill, kill during a track change, a half-written piece, pieces missing, host pressed Stop, over 10 minutes. Numbers never go back.
 - **#233 Failures.** Every row of the table above has a test, and leaves the sound untouched.
