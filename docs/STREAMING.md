@@ -83,7 +83,7 @@ Measured on one machine, at home, with Chrome. Not yet on a real phone or throug
 
 While a show is on, `DATA_DIR/onair.json` holds the playlist as it is being played (with edits and requests put in), which file is on and how far it had been *sent*. It is written at the start, every 5 s, and once more when the app closes in an orderly way. `createApp` reads it and goes on from there.
 
-- **From what was sent, not what was heard:** listeners still play the 8 s they have in hand, and then get what follows. After a crash, up to 5 s are heard twice.
+- **From what was sent, not what was heard:** listeners still play the 8 s they have in hand, and then get what follows. After a crash, up to 5 s are heard twice. With live video on it goes on where the finished pieces of the picture end, which is some seconds earlier after a crash and may be in the file before ([VIDEO.md](VIDEO.md#as-built-232)).
 - **It does not start by itself when** the host stopped the show (the file is removed), the app was away for more than 10 minutes, or the show was started this way 3 times without running for a minute (it may be what brings the app down).
 - **The host is told:** "The app was restarted, and the show went on by itself" in the health line.
 - **Not kept:** recently played, chat and requests. They are in memory.
@@ -113,7 +113,7 @@ Every recovery writes a line starting with `Stream` to the container's log: `doc
 - **Late or missing next track:** with less than 2 s sent ahead, `lookAfter` sends the tail as it is, bit by bit, and silence only after that. What is left when the track comes is blended.
 - **`starved` is not `hungry`:** `hungry` is the time since a file gave anything (stuck files), `starved` the time since anything was sent (silence). A slow file can give audio that is all held back. An emergency send must not reset `starved`: it did at first, so only the first quarter of a second of the tail was sent and then nothing.
 - **Pages** change halfway through the fade (`shownAfter`), but `startedAt` stays the true beginning, so timed lyrics fit.
-- **Restart:** `onair.json` counts what was sent. A restart during a fade goes on in the new song; what was left of the old one's end is lost.
+- **Restart:** `onair.json` counts what was sent. A restart during a fade goes on in the new song; what was left of the old one's end is lost. (With live video on, in whichever the finished pieces of the picture end.)
 
 `tests/stream-crossfade.test.ts` records the stream with one tone per track and measures how loud each one is at a given second. Use the same way to look into any fault at a track change.
 

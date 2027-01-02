@@ -1,6 +1,6 @@
 # Live video: plan
 
-Status: the prototype (#229) passed on 2027-01-02, except for an iPhone, which was not at hand. The engine (#231) is in the app since the same day, off by default, and the listen port serves its pieces (#234), but no page shows them yet. Written 2026-12-30. Backlog items #229 to #242 track the work.
+Status: the prototype (#229) passed on 2027-01-02, except for an iPhone, which was not at hand. The engine (#231) is in the app since the same day, off by default; the listen port serves its pieces (#234) and it goes on after a restart (#232), but no page shows them yet. Written 2026-12-30. Backlog items #229 to #242 track the work.
 
 The live show sends sound only: a video in a playlist is heard, not seen. The goal is a show that can be **watched**, and that is as hard to break as the sound is today: after a restart it goes on in the same file at the same place, a part that fails is replaced while people keep watching, and nobody has to press play again. How the sound does this is in [STREAMING.md](STREAMING.md); its rules hold here too.
 
@@ -92,15 +92,16 @@ Run 2027-01-02 in a container of the app's own image (ffmpeg 5.1) with its own I
 
 ### The engine as built (#231)
 
-`server/video.ts`, switched on with `STREAM_VIDEO=on` (not in `compose.yaml`: until #235 it costs a core and only a player given the address can see it). `createVideo` gives the station five calls; `server/stream.ts` makes them and never looks at the answer:
+`server/video.ts`, switched on with `STREAM_VIDEO=on` (not in `compose.yaml`: until #235 it costs a core and only a player given the address can see it). `createVideo` gives the station six calls; `server/stream.ts` makes them and never looks at the answer:
 
 | Call | When |
 |---|---|
 | `begin(goesOn)` | A show starts. `goesOn` after a restart: the pieces from before stay in the list |
-| `open(file, from)` | The decoder of a file is started. Its picture waits until the file is heard |
+| `left()` | Before `begin` after a restart: in which play of which file the finished pieces end, and where ([below](#as-built-232)) |
+| `open(file, from, key)` | The decoder of a file is started. Its picture waits until the file is heard. `key` names this play of it |
 | `sound(data, begins)` | Sound was sent. `begins` marks the first sound of the file that was opened last |
 | `silence(data)` | Silence was sent: the picture stands still for as long, and goes on at its place |
-| `end(keep)` | The show is over, or (`keep`) only the app |
+| `end(keep)` | The show is over, or (`keep`) only the app: then it answers once the last piece is finished |
 
 For [serving](#serving-it-as-built-234) there are `list()` (the `.m3u8`), `path(name)` (only names that are in the list or have just left it) and `status()`.
 
@@ -112,7 +113,7 @@ For [serving](#serving-it-as-built-234) there are `list()` (the `.m3u8`), `path(
 
 Measured 2027-01-02 in the image on a station of its own, 6 minutes over nine kinds of files, with the encoder killed, a crossfade of 6 s and a crash of the app: 107 flashes, all with their beep, 51 ms apart at most; no number missing or used twice; the sound never below 7.5 s in hand; 0.98 cores and 280 MB. With video on or off, the sound that Icecast gets is the same to the byte (test).
 
-**Not done here, on purpose:** finishing the last piece at an orderly stop and going on at the end of the last piece after a crash (#232); switching off when the sound runs low, a new decoder for a hung picture, telling the host (#233). Until #233 a computer that is too slow for video can harm the sound.
+**Not done here, on purpose:** switching off when the sound runs low, a new decoder for a hung picture, telling the host (#233). Until #233 a computer that is too slow for video can harm the sound.
 
 ### Serving it, as built (#234)
 
@@ -146,6 +147,19 @@ What is kept, next to today's `onair.json`: the number of the next piece, the co
 The limits of the sound hold: not after Stop, not after more than 10 minutes, not after 3 tries. A piece half written in a crash is deleted, never listed.
 
 **A restart of the whole computer** also depends on what is outside the app: Docker Desktop normally starts only after someone signs in to Windows. If that takes more than 10 minutes, the show is over, for the sound too. #240 tries it for real and records what the owner has to set.
+
+#### As built (#232)
+
+- **Where the pieces end** is kept with them: `left` in `pieces.json`, a place in a file and the `key` of that play of it (random, one per call of `play` in `server/stream.ts`). It is worked out from the bytes of sound in the finished pieces, so it is exact. `onair.json` has the `key` of the file on now and `before`, the one before it. `goOnAt` in `server/onair.ts` puts both together.
+- **The pieces may still be in the file before**, because the sound is up to 8 s ahead. Then the show goes back to that one (`back` in `server/order.ts`) and plays its end again. Not if the host skipped it or chose another track: then the new track begins, and the last seconds of the old one are not seen.
+- **Orderly stop:** the encoder gets the pictures that are still due and then the end of both inputs, and writes a last, shorter piece. This may take 2 s (`FINISH`; `server/index.ts` ends the app after 3). If it takes longer, it is as after a crash.
+- **More than 12 s behind** (`BACK_MAX`: no encoder, or given up), `left` is deleted, and the show goes on where the sound was. Otherwise listeners would hear a long part twice because of a picture that was lost anyway.
+- **Without video nothing changes:** the place is the one in `onair.json`, as before.
+- **Outside a container** the encoder outlives a crash of the app for a moment and may write one more piece under a number that is used again. In the container everything ends together (`init: true`, and the app is its only child).
+
+Measured 2027-01-02 on a station of its own in the image, watched by a script for 72 s with one `docker restart` and one `docker kill`: the list was back after 1.5 s both times; no piece missing, no number going back; the viewer never ran dry (2 s in hand at the least, 9 s behind the newest piece or less); 22 flashes with their beep within 40 ms, and their rhythm of 4 s went on over both restarts to one picture (34 ms). The sound had 7.1 s in hand or more. Not tried: a page (#235), and the reboot of a computer (#240).
+
+**Tests on a busy computer:** "leaves pictures out when a decoder is late" in `tests/video.test.ts` fails now and then while the processor is fully used (blue comes 1.5 to 3 s late). It did so before #232 too. Run it alone before looking for a fault.
 
 ### Targets
 
@@ -237,7 +251,7 @@ Found while planning, for sound and video alike, and fixed since (#241, see ARCH
 
 - **#229 Prototype.** Passed 2027-01-02 but for the iPhone. Outside the app, thrown away after. One hour with real files (AV1, H.264, portrait, variable frame rate, a song with a cover), track changes, one kill and restart. Passes if picture and sound stay within 0.1 s, the sound to Icecast is as before by `check-stream`, and it plays in Chrome, Firefox and on an iPhone. Also settles the kind of pieces (fMP4 or MPEG-TS), and hls.js or the browser's own. If it fails: the option with one ffmpeg per file.
 - **#231 Engine.** Done 2027-01-02, see [the engine as built](#the-engine-as-built-231). `server/video.ts` with the frame feed, encoder and playlist, taking only "sound sent" and "file begins, ends, was cut" from `stream.ts`. With video off, the bytes to the sound encoder are the same as before (test). Tests with one color per file, as `stream-crossfade.test.ts` does with tones.
-- **#232 Restart.** Tests through the whole app: orderly stop, kill, kill during a track change, a half-written piece, pieces missing, host pressed Stop, over 10 minutes. Numbers never go back.
+- **#232 Restart.** Done 2027-01-02, see [as built](#as-built-232). Tests through the whole app: orderly stop, kill, kill during a track change, a half-written piece, pieces missing, host pressed Stop, over 10 minutes. Numbers never go back.
 - **#233 Failures.** Every row of the table above has a test, and leaves the sound untouched.
 - **#234 Serving.** Done 2027-01-02, see [serving it](#serving-it-as-built-234). Only under the secret address, only names from the list (no paths), `no-store`. Viewers counted by their recent requests, own limit, a new link ends access within one piece.
 - **#235 Player.** Watch and Listen, each going on where the other was. Reconnects after a restart without a tap, falls back to sound. Titles and lyrics fit the picture. Every lesson in STREAMING.md on browser events checked again.

@@ -8,7 +8,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Library: look up lyrics for many tracks at once, with the **Lyrics** button beside **Tags**. Tracks that already have lyrics are skipped; for the rest the review lists a timed `.lrc` file and/or the lyrics tag, and only what you tick is saved.
 - **Each show now records its audience**, as numbers: how many listened, stayed, joined and left during each track, for how long, and how many were turned away because the stream was full. No names, messages or addresses are kept, and when each listener came and went is deleted after 30 days. There is no screen for it yet.
 - Listeners whose browser sends Global Privacy Control are left out of that record.
-- Groundwork for live video: the server can make a picture to go with the sound of a show. It is off, and there is no way to watch it yet.
+- Groundwork for live video: the server can make a picture to go with the sound of a show, and goes on with it after a restart. It is off, and there is no way to watch it yet.
 - **Templates for smart playlists**: **Start from** in the form of a new smart playlist fills in the rules, order and a name, such as New this month, Listener favorites, The 80s or No artist or title. Change anything before you create it. Help lists them all.
 
 ### Changed
