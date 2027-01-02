@@ -28,6 +28,7 @@ Measured on one machine, at home, with Chrome. Not yet on a real phone or throug
 8. **Test for minutes, not seconds, and against the clock of the host.** The worst bug was invisible for the first minute.
 
 9. **ffmpeg gets one thread for its filters (`-filter_threads 1`).** Otherwise it starts one for every core and quality level: the encoder had 241 on a 48-core computer, all waiting. The sound is the same, byte for byte.
+10. **Nothing beside the sound may hold it up.** The picture of the show (`server/video.ts`, off by default) is told what was sent and is never waited for; its faults are caught before they reach the station. A test compares what Icecast gets with and without it, byte for byte. See [VIDEO.md](VIDEO.md#the-engine-as-built-231).
 
 ## Lessons: four faults found in real use
 

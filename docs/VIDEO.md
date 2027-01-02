@@ -1,6 +1,6 @@
 # Live video: plan
 
-Status: the prototype (#229) passed on 2027-01-02, except for an iPhone, which was not at hand; nothing is in the app yet. Written 2026-12-30. Backlog items #229 to #242 track the work.
+Status: the prototype (#229) passed on 2027-01-02, except for an iPhone, which was not at hand. The engine (#231) is in the app since the same day, off by default, and nothing serves its pieces yet. Written 2026-12-30. Backlog items #229 to #242 track the work.
 
 The live show sends sound only: a video in a playlist is heard, not seen. The goal is a show that can be **watched**, and that is as hard to break as the sound is today: after a restart it goes on in the same file at the same place, a part that fails is replaced while people keep watching, and nobody has to press play again. How the sound does this is in [STREAMING.md](STREAMING.md); its rules hold here too.
 
@@ -90,6 +90,29 @@ Run 2027-01-02 in a container of the app's own image (ffmpeg 5.1) with its own I
 
 **Not shown:** an iPhone (#235 needs one before anything is built for it), crossfade with a picture, HDR colours, and real moving footage: both videos in the Library are still pictures with music.
 
+### The engine as built (#231)
+
+`server/video.ts`, switched on with `STREAM_VIDEO=on` (not in `compose.yaml`: until #234 it costs a core and nobody can see it). `createVideo` gives the station five calls; `server/stream.ts` makes them and never looks at the answer:
+
+| Call | When |
+|---|---|
+| `begin(goesOn)` | A show starts. `goesOn` after a restart: the pieces from before stay in the list |
+| `open(file, from)` | The decoder of a file is started. Its picture waits until the file is heard |
+| `sound(data, begins)` | Sound was sent. `begins` marks the first sound of the file that was opened last |
+| `silence(data)` | Silence was sent: the picture stands still for as long, and goes on at its place |
+| `end(keep)` | The show is over, or (`keep`) only the app |
+
+For #234 there are `list()` (the `.m3u8`), `path(name)` (only names that are in the list or have just left it) and `status()`.
+
+- **Files in `DATA_DIR/live`:** `<n>.m4s` pieces, `<run>.mp4` the first file of each encoder, `<run>.m3u8` ffmpeg's own list (read every 250 ms to learn what is finished, never served), `pieces.json` the numbers and the list. 30 pieces are kept (about 20 MB), 15 are listed. Everything else in the folder is deleted when an encoder starts. Neither backup includes it.
+- **Numbers** come from `pieces.json`. If that is lost they start at half the Unix time in seconds: one piece takes 2 s, so that is always above what was used before. Both the pieces and the encoders count up for ever.
+- **Skip and jump need no call:** the next file is opened at once, and the change comes with its first sound.
+- **Given up after 12 tries** (about 85 s): `list()` is empty and the decoders are stopped. The next show tries again.
+- **Exceptions** are caught at every entrance and logged at most every 30 s, so a fault here cannot reach the sound.
+
+Measured 2027-01-02 in the image on a station of its own, 6 minutes over nine kinds of files, with the encoder killed, a crossfade of 6 s and a crash of the app: 107 flashes, all with their beep, 51 ms apart at most; no number missing or used twice; the sound never below 7.5 s in hand; 0.98 cores and 280 MB. With video on or off, the sound that Icecast gets is the same to the byte (test).
+
+**Not done here, on purpose:** finishing the last piece at an orderly stop and going on at the end of the last piece after a crash (#232); switching off when the sound runs low, a new decoder for a hung picture, telling the host (#233). Until #233 a computer that is too slow for video can harm the sound.
 
 ### After a restart
 
@@ -193,7 +216,7 @@ Found while planning, for sound and video alike, and fixed since (#241, see ARCH
 ## What done means
 
 - **#229 Prototype.** Passed 2027-01-02 but for the iPhone. Outside the app, thrown away after. One hour with real files (AV1, H.264, portrait, variable frame rate, a song with a cover), track changes, one kill and restart. Passes if picture and sound stay within 0.1 s, the sound to Icecast is as before by `check-stream`, and it plays in Chrome, Firefox and on an iPhone. Also settles the kind of pieces (fMP4 or MPEG-TS), and hls.js or the browser's own. If it fails: the option with one ffmpeg per file.
-- **#231 Engine.** `server/video.ts` with the frame feed, encoder and playlist, taking only "sound sent" and "file begins, ends, was cut" from `stream.ts`. With video off, the bytes to the sound encoder are the same as before (test). Tests with one color per file, as `stream-crossfade.test.ts` does with tones.
+- **#231 Engine.** Done 2027-01-02, see [the engine as built](#the-engine-as-built-231). `server/video.ts` with the frame feed, encoder and playlist, taking only "sound sent" and "file begins, ends, was cut" from `stream.ts`. With video off, the bytes to the sound encoder are the same as before (test). Tests with one color per file, as `stream-crossfade.test.ts` does with tones.
 - **#232 Restart.** Tests through the whole app: orderly stop, kill, kill during a track change, a half-written piece, pieces missing, host pressed Stop, over 10 minutes. Numbers never go back.
 - **#233 Failures.** Every row of the table above has a test, and leaves the sound untouched.
 - **#234 Serving.** Only under the secret address, only names from the list (no paths), `no-store`. Viewers counted by their recent requests, own limit, a new link ends access within one piece.
