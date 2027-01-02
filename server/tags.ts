@@ -23,13 +23,14 @@ const STREAM_TAGGED = ['.ogg', '.oga', '.opus'];
 
 interface Stream {
   index: number;
+  start_time?: string;
   codec_type?: string;
   disposition?: { attached_pic?: number };
   tags?: Record<string, string>;
 }
 interface Probe {
   streams: Stream[];
-  format?: { tags?: Record<string, string>; duration?: string };
+  format?: { tags?: Record<string, string>; duration?: string; start_time?: string };
 }
 
 /** `low` lets the live stream go first, for work nobody is waiting for. */
@@ -76,6 +77,17 @@ export const hasMedia = async (tools: Tools, file: string): Promise<boolean> => 
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw e; // no ffprobe: not the file's fault
     return false;
   }
+};
+
+/** For the live picture: whether there is a moving one, and how many seconds after the beginning of the file its sound begins. */
+export const readPicture = async (tools: Tools, file: string): Promise<{ video: boolean; soundAt: number }> => {
+  const p = await probe(tools, file, [], true);
+  const cover = pictureStream(p);
+  const sound = Number(p.streams.find((s) => s.codec_type === 'audio')?.start_time) || 0;
+  return {
+    video: p.streams.some((s) => s.codec_type === 'video' && s !== cover && s.disposition?.attached_pic !== 1),
+    soundAt: Math.max(0, sound - (Number(p.format?.start_time) || 0)),
+  };
 };
 
 const pictureStream = (p: Probe) =>
