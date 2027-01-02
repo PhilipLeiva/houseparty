@@ -6,6 +6,8 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ### Added
 - Library: look up lyrics for many tracks at once, with the **Lyrics** button beside **Tags**. Tracks that already have lyrics are skipped; for the rest the review lists a timed `.lrc` file and/or the lyrics tag, and only what you tick is saved.
+- **Each show now records its audience**, as numbers: how many listened, stayed, joined and left during each track, for how long, and how many were turned away because the stream was full. No names, messages or addresses are kept, and when each listener came and went is deleted after 30 days. There is no screen for it yet.
+- **What the host sees**, in the settings of the listener page, says this to listeners and has a switch to be left out. Browsers that send Global Privacy Control are left out by themselves.
 - **Templates for smart playlists**: **Start from** in the form of a new smart playlist fills in the rules, order and a name, such as New this month, Listener favorites, The 80s or No artist or title. Change anything before you create it. Help lists them all.
 
 ### Changed

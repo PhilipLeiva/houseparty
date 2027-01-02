@@ -1,10 +1,27 @@
 # Listener analytics: plan
 
-Status: the record of shows and tracks (#188) and the creator's numbers and report (#195) are built, the rest is planned. Written 2026-12-25. Backlog items #188 to #196 track the work.
+Status: the record of shows and tracks (#188), of their audience (#189) and the creator's numbers and report (#195) are built, the rest is planned. Written 2026-12-25. Backlog items #188 to #196 track the work.
 
-**Built in #188** (`server/shows.ts`, tests `tests/shows.test.ts`): one file per show with its name, playlist, start, end and why, and each track heard with title, artist, album, label, time, length, seconds on air, why it ended (`finished`, `skipped`, `jumped`, `failed`, `show-ended`) and whether a listener asked for it. No ISRC yet: the tag reader does not give it. Nothing about listeners (#189). A show in which nothing was heard leaves no file. There is no switch to turn it off until #190.
+**Built in #188** (`server/shows.ts`, tests `tests/shows.test.ts`): one file per show with its name, playlist, start, end and why, and each track heard with title, artist, album, label, time, length, seconds on air, why it ended (`finished`, `skipped`, `jumped`, `failed`, `show-ended`) and whether a listener asked for it. No ISRC yet: the tag reader does not give it. A show in which nothing was heard leaves no file. There is no switch to turn it off until #190.
 
-**Built in #195.** `scripts/github-numbers.mjs` writes stars, clones, cloners, visitors and outside issues per week into the log in [MARKET.md](MARKET.md), run weekly by `scripts/schedule-github-numbers.ps1` (log: `github-numbers.log`). It runs on the owner's PC because the traffic numbers need push access, which the token of a GitHub workflow does not have. A week that GitHub only has part of is marked, and never replaces a fuller row. **Copy a report** is in Settings: `GET /api/report` (`server/report.ts`, signed in only) gives version, plugins, library size in ranges, and for the last 30 days shows, hours and tracks in ranges, shows that ended badly and stream trouble by kind. For that, a show's file now has `trouble`: `[{at, kind}]`, at most 200. The audience is not in the report until #189 records it: add it to `server/report.ts` then. Tests: `tests/report.test.ts`, `tests/github-numbers.test.ts`, `tests/report-ui.test.tsx`.
+**Built in #189** (`server/audience.ts`, tests `tests/audience.test.ts` and, over the real addresses, `tests/audience-live.test.ts`). `shows.ts` owns the file and passes on what happens; `audience.ts` keeps who is who in memory and works the numbers out anew from the stretches of listening at each save, so a reconnect or a wish to be left out corrects earlier tracks too. What was settled while building, where the plan was open or differs:
+
+- **Listening is measured by data taken** (bytes written to the connection, looked at every 250 ms), not by open connections. A phone out of reach stops counting when it stops taking. A gap of up to 10 s is bridged, a longer one is kept in the session's `away` and is not listening time.
+- **Per track:** `start + joined - left` is always the number there at the end plus those the app cut off. Whoever connects in the first 10 s of a show was there at its start: they were waiting for it. Somebody who joins and leaves within one track counts in both.
+- **Cut off is not leaving:** Stop, New link, a lost stream and a restart mark the session `cut`. It counts as neither stayed nor left, unless the listener is back within 2 minutes.
+- **A restart does not count people twice**, as the plan had accepted. Nothing on disk says who they were, so whoever connects in the 2 minutes after it is taken for one of those who were there. A newcomer in that time takes the number of somebody who did not come back.
+- **Other players** are in `others` and `otherSeconds` and have sessions with `page: false`. They are in no number per track, nor in the peak. Each of their connections counts as one.
+- **Turned away** counts pages only: another player that tries again cannot be told from a new one.
+- **Likes** count for the last play of the file in the show, or the next one if it has not been on yet.
+- **Returning** travels on the address of the audio (`b=1`), not with `.events`, so that a page left open over two shows says it right.
+- **Left out:** the page sends `out=1` with both, and the server also takes the browser's `Sec-GPC` header for it. Changing the switch opens the event channel anew: the browser reconnects by itself with the address it first had, which would bring the old choice back. All that is known of the listener in this show goes, also likes, messages and requests from the counts. The live number of listeners still includes them, and the page says what the host sees. Shows that are over cannot be changed, as nothing says who was who.
+- **Parts of a day-long show** number their listeners anew, in random order.
+- **Limits:** 1000 people a show (the first 1000 count), 1000 visits remembered. A full day with 25 places taken by somebody new every half hour stays under 300 KB and takes some 30 ms to work out.
+- `sessions` go 30 days after the show, at the start of the app and once a day. Backups made before then still have them, which the page says.
+
+There is no screen for any of it until #190, and no switch for the host to turn recording off.
+
+**Built in #195.** `scripts/github-numbers.mjs` writes stars, clones, cloners, visitors and outside issues per week into the log in [MARKET.md](MARKET.md), run weekly by `scripts/schedule-github-numbers.ps1` (log: `github-numbers.log`). It runs on the owner's PC because the traffic numbers need push access, which the token of a GitHub workflow does not have. A week that GitHub only has part of is marked, and never replaces a fuller row. **Copy a report** is in Settings: `GET /api/report` (`server/report.ts`, signed in only) gives version, plugins, library size in ranges, and for the last 30 days shows, hours and tracks in ranges, shows that ended badly and stream trouble by kind. For that, a show's file now has `trouble`: `[{at, kind}]`, at most 200. Since #189 it also gives the largest number of listeners in a show and how many were turned away, in ranges. Tests: `tests/report.test.ts`, `tests/github-numbers.test.ts`, `tests/report-ui.test.tsx`.
 
 Three people need different answers, and each gets them in a different place:
 
@@ -123,12 +140,13 @@ With at most 25 listeners a file should stay in the tens of kilobytes. Measure t
     "at": 0, "length": 0, "heard": 0,
     "end": "finished",         // finished | skipped | jumped | failed | show-ended
     "request": false,
-    "start": 0, "stayed": 0, "joined": 0, "left": 0, "peak": 0,
+    "start": 0, "stayed": 0, "joined": 0, "left": 0, "peak": 0, // missing before #189 and for a file without sound
     "seconds": 0,              // listening time of everybody together
     "up": 0, "down": 0         // choices made during this show
   }],
-  "sessions": [{ "who": 1, "from": 0, "to": 0, "levels": [128], "page": true, "returning": false }],
-  "totals": { "listeners": 0, "others": 0, "peak": 0, "seconds": 0, "turnedAway": 0, "requests": 0, "messages": 0, "reactions": 0 },
+  "sessions": [{ "who": 1, "from": 0, "to": 0, "levels": [128], "page": true, "returning": false,
+    "away": [[0, 0]], "cut": true, "open": true }], // the last three only where they apply
+  "totals": { "listeners": 0, "peak": 0, "seconds": 0, "requests": 0, "messages": 0, "reactions": 0, "turnedAway": 0, "others": 0, "otherSeconds": 0 },
   "trouble": [{ "at": 0, "kind": "encoder-lost" }],
   "quality": { "starts": 0, "startMs": [], "stops": 0, "dropped": 0 }
 }
@@ -155,7 +173,7 @@ The page's key goes only to `.events` and `.say`; the audio address has none. Do
 
 Instead the page makes a **visit number** on each load, and sends it with `.events` (beside the key) and on the audio address (`?r=...&v=<visit>`). The server matches the two in memory. In the file the listener is only `who: 1, 2, 3`, counted anew for each show.
 
-After a restart in mid-show the match is lost, so somebody may be counted twice. Accepted: the other way is to keep keys on disk.
+After a restart in mid-show the match is lost. Keeping keys on disk is not an option; see "Built in #189" for what is done instead.
 
 **New or returning** is worked out on the device, from whether it has listened before, and sent as yes or no. The server cannot link two shows and does not need to.
 
