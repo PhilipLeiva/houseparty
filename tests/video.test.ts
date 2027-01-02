@@ -1,7 +1,7 @@
 // The picture beside the sound, with real files: one colour and one tone per track, so that the finished pieces show
 // which of both belong together.
 import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -394,6 +394,9 @@ describe.skipIf(!hasFfmpeg)('the picture after a restart of the app', () => {
     await until(() => existsSync(join(dir, 'onair.json')) && kept().index === 1 && Boolean(kept().key) && listed().length > 0, 40);
     expect(listed().length).toBeLessThan(3);
     await crash();
+    // ffmpeg may have finished a third piece that was not listed yet: a restart would count it and go on in lime.
+    // Without ffmpeg's own list the crash leaves only the listed pieces.
+    for (const name of readdirSync(join(dir, 'live'))) if (name.endsWith('.m3u8')) unlinkSync(join(dir, 'live', name));
     expect(kept()).toMatchObject({ index: 1, before: { item: 'red.mp4', key: numbers().left.key } });
     await again();
     expect(station!.status()).toMatchObject({ index: 0, item: 'red.mp4' });

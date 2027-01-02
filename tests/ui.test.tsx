@@ -486,7 +486,8 @@ const openMenu = async (tab: 'Settings' | 'Help') => {
 };
 
 /** With a container the panel is closed until it is asked for. */
-const openPanel = async () => userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+// The first of the buttons of that name: an empty Library shows a second one once its list of files has arrived.
+const openPanel = async () => userEvent.click((await screen.findAllByRole('button', { name: 'Download' }))[0]);
 
 describe('App', () => {
   it('builds a command when a URL is pasted without any .env defaults', async () => {
