@@ -30,6 +30,10 @@ describe('the report', () => {
       shows: [
         show(HOUR, {
           end: 'failed',
+          totals: {
+            ...{ listeners: 12, peak: 9, seconds: 100, others: 0, otherSeconds: 0 },
+            ...{ requests: 0, messages: 0, reactions: 0, turnedAway: 3 },
+          },
           trouble: [
             { at: NOW, kind: 'encoder-lost' },
             { at: NOW, kind: 'encoder-lost' },
@@ -44,6 +48,7 @@ describe('the report', () => {
     expect(text).toContain('Shows ended by a failure: 1, by a crash: 0');
     expect(text).toContain('- connection to the streaming server lost: 2');
     expect(text).not.toContain('silence');
+    expect(text).toContain('Listeners in a show: at most 10-99, turned away 1-9');
     expect(text).not.toMatch(/Secret|Some|private|abcdef|notes/);
   });
 
@@ -51,7 +56,7 @@ describe('the report', () => {
     const text = buildReport({ version: '1', plugins: [], files: [], shows: [], now: NOW });
     expect(text).toContain('Plugins: none\nLibrary: audio files none, video files none');
     expect(text).toContain('Shows: none, hours on air none, tracks none');
-    expect(text).toContain('- none recorded');
+    expect(text).toContain('- none recorded\nListeners: none recorded');
   });
 
   it('counts the trouble that a show records, also before it is saved', () => {

@@ -42,6 +42,9 @@ export const buildReport = ({ version, plugins, files, shows, now }: ReportFacts
   const tracks = recent.reduce((sum, show) => sum + show.tracks.length, 0);
   const trouble = new Map<TroubleKind, number>();
   for (const show of recent) for (const { kind } of show.trouble ?? []) trouble.set(kind, (trouble.get(kind) ?? 0) + 1);
+  const counted = recent.flatMap(({ totals }) => totals ?? []);
+  const most = Math.max(0, ...counted.map(({ listeners }) => listeners));
+  const turnedAway = counted.reduce((sum, t) => sum + t.turnedAway, 0);
   const cut = (why: ShowRecord['end']) => recent.filter((show) => show.end === why).length;
   return [
     `HouseParty report, ${new Date(now).toISOString().slice(0, 10)}`,
@@ -54,6 +57,6 @@ export const buildReport = ({ version, plugins, files, shows, now }: ReportFacts
     `Shows ended by a failure: ${cut('failed')}, by a crash: ${cut('interrupted')}`,
     'Stream trouble:',
     ...(trouble.size ? [...trouble].map(([kind, times]) => `- ${TROUBLE[kind] ?? 'other'}: ${times}`) : ['- none recorded']),
-    'Listeners: not recorded by this version',
+    counted.length ? `Listeners in a show: at most ${range(most)}, turned away ${range(turnedAway)}` : 'Listeners: none recorded',
   ].join('\n');
 };
