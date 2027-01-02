@@ -22,6 +22,7 @@ import { createPacer, type Pacer } from './pace.ts';
 import { leftOut, VISIT, type Party } from './party.ts';
 import type { HeardTrack, Shows, TrackEnd, TroubleKind } from './shows.ts';
 import type { Video } from './video.ts';
+import { createViewers } from './viewers.ts';
 
 /** A phone that finds no icon in the page asks for one of the root addresses, and shows a letter without it. */
 const PNG_ICONS = ['/listen/icon.png', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png', '/favicon.ico'];
@@ -152,6 +153,8 @@ export interface StationStatus {
   /** What plays after the file on now, with the playlist entries, for the host only. */
   next: (Song & { item: string })[];
   listeners: number;
+  /** Who watches the picture, counted apart from the listeners. */
+  viewers: number;
   health: StreamHealth | null;
   /** Path of the audio itself, at the best level, on the listener port (for players such as VLC). */
   path: string;
@@ -297,6 +300,7 @@ export const createStation = (opts: StationOptions) => {
   let recent: { song: Listed; endedAt: number }[] = [];
   let { token, crossfade } = readKept(opts.tokenFile);
   const listeners = new Map<ServerResponse, Level>();
+  const viewers = createViewers(opts.video);
   const showFile = createShowFile(opts.showFile ?? '');
   const save = (current: Show) => {
     current.savedAt = performance.now();
@@ -339,6 +343,7 @@ export const createStation = (opts: StationOptions) => {
     token = randomBytes(18).toString('base64url');
     opts.shows?.cutOff();
     for (const l of listeners.keys()) l.destroy(); // whoever had the old link is cut off
+    viewers.clear(); // and gets no further piece of the picture
     opts.party?.reset();
     recent = [];
     keep();
@@ -479,6 +484,7 @@ export const createStation = (opts: StationOptions) => {
     opts.video?.end(how === 'suspended');
     for (const l of listeners.keys()) l.end();
     listeners.clear();
+    viewers.clear();
     opts.party?.stationChanged();
     if (how !== 'suspended') opts.ended?.();
   };
@@ -852,6 +858,7 @@ export const createStation = (opts: StationOptions) => {
       count: show?.items.length ?? 0,
       item: show?.items[show.index] ?? '',
       listeners: listeners.size,
+      viewers: viewers.count(),
       health: health(),
       path: `/listen/${token}.mp3`,
       pagePath: `/listen/${token}`,
@@ -942,6 +949,10 @@ export const createStation = (opts: StationOptions) => {
       if (path === `/listen/${token}.probe`) {
         const head = { ...noindex, 'Content-Type': 'application/octet-stream', 'Content-Length': PROBE.length };
         return res.writeHead(200, head).end(req.method === 'HEAD' ? undefined : PROBE);
+      }
+      if (path.startsWith(`/listen/${token}/`)) {
+        if (!show) return refuse(503, 'The stream is off');
+        return void viewers.serve(req, res, path.slice(`/listen/${token}/`.length), noindex);
       }
       const wanted = SOURCES.find((s) => path === `/listen/${token}${s.suffix}`);
       if (!wanted) return refuse(404, 'Not found');

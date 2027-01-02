@@ -1,14 +1,17 @@
 // The picture beside the sound, with real files: one colour and one tone per track, so that the finished pieces show
 // which of both belong together.
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
+import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createStation, type Station, type StationOptions } from '../server/stream';
+import { createListenServer, createStation, type Station, type StationOptions } from '../server/stream';
 import { readArtwork, readPicture } from '../server/tags';
 import { createVideo, type Video, type VideoOptions } from '../server/video';
+import { VIEWER_GONE, VIEWERS_MAX } from '../server/viewers';
 import { fakeIcecast, listen, port, until } from './fixtures/fake-icecast';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
@@ -20,6 +23,7 @@ let dir = '';
 let ice: ReturnType<typeof fakeIcecast> | undefined;
 let station: Station | undefined;
 let video: Video | undefined;
+let door: Server | undefined;
 /** Everything the video started, by what it is for. */
 let started: { encoder: boolean; child: ChildProcess }[] = [];
 
@@ -27,7 +31,9 @@ afterEach(async () => {
   station?.stop();
   video?.end(false);
   ice?.close();
-  [station, video, ice, started] = [undefined, undefined, undefined, []];
+  door?.closeAllConnections();
+  door?.close();
+  [station, video, ice, door, started] = [undefined, undefined, undefined, undefined, []];
   vi.restoreAllMocks();
   await rm(dir, { recursive: true, force: true, maxRetries: 30, retryDelay: 200 });
 });
@@ -423,4 +429,144 @@ describe('the list of pieces', () => {
     const { next } = JSON.parse(readFileSync(join(dir, 'live', 'pieces.json'), 'utf8'));
     expect(Math.abs(next - Date.now() / 2000)).toBeLessThan(5);
   });
+});
+
+describe.skipIf(!hasFfmpeg)('the picture on the listen port', () => {
+  /** The station behind its door; the address of the listener page. */
+  const enter = async () => {
+    door = createListenServer(station!);
+    await listen(door);
+    return () => `http://127.0.0.1:${port(door!)}${station!.status().pagePath}`;
+  };
+
+  it('plays from the secret address, and from no other', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 30);
+    await open();
+    const page = await enter();
+    expect((await fetch(`${page()}/video.m3u8`)).status).toBe(503); // no show
+    station!.start('Mix', ['red.mp4']);
+    const early = await fetch(`${page()}/video.m3u8`);
+    expect([early.status, await early.text()]).toEqual([503, 'The picture is starting. Try again.']);
+    await soon(() => seconds() >= 4);
+
+    const list = await fetch(`${page()}/video.m3u8`);
+    expect([list.status, list.headers.get('content-type'), list.headers.get('cache-control'), list.headers.get('x-robots-tag')]).toEqual([
+      200,
+      'application/vnd.apple.mpegurl',
+      'no-store',
+      'noindex',
+    ]);
+    const [{ first, n }] = listed(await list.text());
+    for (const name of [first, `${n}.m4s`]) {
+      const answer = await fetch(`${page()}/${name}`);
+      const body = Buffer.from(await answer.arrayBuffer());
+      expect([answer.status, answer.headers.get('content-type'), answer.headers.get('cache-control')]).toEqual([
+        200,
+        'video/mp4',
+        'no-store',
+      ]);
+      expect(body.equals(readFileSync(join(dir, 'live', name)))).toBe(true);
+      expect(Number(answer.headers.get('content-length'))).toBe(body.length);
+      const head = await fetch(`${page()}/${name}`, { method: 'HEAD' });
+      expect([head.status, head.headers.get('content-length')]).toEqual([200, String(body.length)]);
+    }
+
+    // A player follows the list by itself: picture and sound. Not waited for in one piece, or the station would stand still.
+    const probe = ['-v', 'error', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', `${page()}/video.m3u8`];
+    const { stdout } = await promisify(execFile)('ffprobe', probe, { timeout: 30_000 });
+    expect(new Set(stdout.split(/\s+/).filter(Boolean))).toEqual(new Set(['h264', 'aac']));
+
+    const wrong = `http://127.0.0.1:${port(door!)}/listen/wrong`;
+    for (const url of [
+      `${wrong}/video.m3u8`,
+      `${wrong}/${n}.m4s`,
+      `${page()}/pieces.json`,
+      `${page()}/..%2Fstream.json`,
+      `${page()}/%2E%2E%2Fstream.json`,
+      `${page()}/`,
+    ])
+      expect([url, (await fetch(url)).status]).toEqual([url, 404]);
+    expect((await fetch(`${page()}/video.m3u8`, { method: 'POST' })).status).toBe(404);
+  }, 60_000);
+
+  /** Serving and counting need no real picture. */
+  const pretend = () => {
+    const state = { list: '#EXTM3U\n' as string | undefined, as: 'good' as ReturnType<Video['status']>['state'] };
+    writeFileSync(join(dir, '1.m4s'), 'piece');
+    const stub: Video = {
+      ...{ begin: () => undefined, open: () => undefined, sound: () => undefined, silence: () => undefined, end: () => undefined },
+      list: () => state.list,
+      path: (name) => (name === '1.m4s' ? join(dir, name) : undefined),
+      status: () => ({ state: state.as, frames: 0, repeated: 0, restarts: 0 }),
+    };
+    return { state, stub };
+  };
+  const visit = (i: number) => i.toString(16).padStart(16, '0');
+
+  it('counts viewers by what they ask for, up to their own limit, and lets them go', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 30);
+    const { stub } = pretend();
+    await open(false, { video: stub });
+    const page = await enter();
+    station!.start('Mix', ['red.mp4']);
+    const ask = async (v: string, agent = 'test') =>
+      (await fetch(`${page()}/video.m3u8?v=${v}`, { headers: { 'User-Agent': agent } })).status;
+
+    await fetch(`${page()}/video.m3u8?v=${visit(0)}`, { method: 'HEAD' }); // watches nothing
+    await fetch(`${page()}/1.m4s`); // a piece alone does not count either
+    expect(station!.status().viewers).toBe(0);
+    for (let i = 0; i < VIEWERS_MAX - 1; i++) expect(await ask(visit(i))).toBe(200);
+    // Without a number the address and the kind of player stand for one.
+    expect([await ask(''), await ask('not a number')]).toEqual([200, 200]);
+    expect(station!.status()).toMatchObject({ viewers: VIEWERS_MAX, listeners: 0 });
+    expect([await ask(visit(99)), await ask('', 'another')]).toEqual([503, 503]);
+    expect([await ask(visit(0)), await ask('')]).toEqual([200, 200]); // those who are in stay in
+
+    const now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(now + VIEWER_GONE - 1000);
+    expect(await ask(visit(0))).toBe(200);
+    clock.mockReturnValue(now + VIEWER_GONE + 1000);
+    expect(station!.status().viewers).toBe(1);
+    expect(await ask(visit(99))).toBe(200);
+    clock.mockRestore();
+    station!.stop();
+    expect(station!.status().viewers).toBe(0);
+    expect(await ask(visit(0))).toBe(503);
+  }, 60_000);
+
+  it('cuts viewers off with a new link, and says whether waiting is of any use', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 30);
+    const { state, stub } = pretend();
+    await open(false, { video: stub });
+    const page = await enter();
+    station!.start('Mix', ['red.mp4']);
+    const status = async (url: string) => (await fetch(url)).status;
+    const old = page();
+    expect([await status(`${old}/video.m3u8`), await status(`${old}/1.m4s`)]).toEqual([200, 200]);
+    station!.newLink();
+    expect(station!.status().viewers).toBe(0);
+    expect([await status(`${old}/video.m3u8`), await status(`${old}/1.m4s`)]).toEqual([404, 404]);
+    expect(await status(`${page()}/video.m3u8`)).toBe(200);
+    state.list = undefined;
+    for (const [as, code] of [
+      ['starting', 503],
+      ['down', 503],
+      ['given-up', 404],
+    ] as const) {
+      state.as = as;
+      expect(await status(`${page()}/video.m3u8`)).toBe(code);
+    }
+  }, 60_000);
+
+  it('has nothing to show when the picture is not switched on', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 30);
+    await open(false);
+    const page = await enter();
+    station!.start('Mix', ['red.mp4']);
+    expect((await fetch(`${page()}/video.m3u8`)).status).toBe(404);
+  }, 60_000);
 });

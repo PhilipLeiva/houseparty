@@ -31,7 +31,7 @@ export interface ServerConfig {
   /** Listener-only port, and the address it has for people elsewhere (empty: this computer). */
   streamPort: number;
   streamPublicUrl: string;
-  /** Make a picture to go with the live sound (server/video.ts). Nothing serves it yet, so this is for development only. */
+  /** Make a picture to go with the live sound (server/video.ts). The listen port serves it, but no page shows it yet, so this is for development only. */
   streamVideo?: boolean;
 }
 
