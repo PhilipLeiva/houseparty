@@ -1,6 +1,6 @@
 # Live video: plan
 
-Status: the prototype (#229) passed on 2027-01-02, except for an iPhone, which was not at hand. The engine (#231) is in the app since the same day, off by default, and nothing serves its pieces yet. Written 2026-12-30. Backlog items #229 to #242 track the work.
+Status: the prototype (#229) passed on 2027-01-02, except for an iPhone, which was not at hand. The engine (#231) is in the app since the same day, off by default, and the listen port serves its pieces (#234), but no page shows them yet. Written 2026-12-30. Backlog items #229 to #242 track the work.
 
 The live show sends sound only: a video in a playlist is heard, not seen. The goal is a show that can be **watched**, and that is as hard to break as the sound is today: after a restart it goes on in the same file at the same place, a part that fails is replaced while people keep watching, and nobody has to press play again. How the sound does this is in [STREAMING.md](STREAMING.md); its rules hold here too.
 
@@ -92,7 +92,7 @@ Run 2027-01-02 in a container of the app's own image (ffmpeg 5.1) with its own I
 
 ### The engine as built (#231)
 
-`server/video.ts`, switched on with `STREAM_VIDEO=on` (not in `compose.yaml`: until #234 it costs a core and nobody can see it). `createVideo` gives the station five calls; `server/stream.ts` makes them and never looks at the answer:
+`server/video.ts`, switched on with `STREAM_VIDEO=on` (not in `compose.yaml`: until #235 it costs a core and only a player given the address can see it). `createVideo` gives the station five calls; `server/stream.ts` makes them and never looks at the answer:
 
 | Call | When |
 |---|---|
@@ -102,7 +102,7 @@ Run 2027-01-02 in a container of the app's own image (ffmpeg 5.1) with its own I
 | `silence(data)` | Silence was sent: the picture stands still for as long, and goes on at its place |
 | `end(keep)` | The show is over, or (`keep`) only the app |
 
-For #234 there are `list()` (the `.m3u8`), `path(name)` (only names that are in the list or have just left it) and `status()`.
+For [serving](#serving-it-as-built-234) there are `list()` (the `.m3u8`), `path(name)` (only names that are in the list or have just left it) and `status()`.
 
 - **Files in `DATA_DIR/live`:** `<n>.m4s` pieces, `<run>.mp4` the first file of each encoder, `<run>.m3u8` ffmpeg's own list (read every 250 ms to learn what is finished, never served), `pieces.json` the numbers and the list. 30 pieces are kept (about 20 MB), 15 are listed. Everything else in the folder is deleted when an encoder starts. Neither backup includes it.
 - **Numbers** come from `pieces.json`. If that is lost they start at half the Unix time in seconds: one piece takes 2 s, so that is always above what was used before. Both the pieces and the encoders count up for ever.
@@ -113,6 +113,26 @@ For #234 there are `list()` (the `.m3u8`), `path(name)` (only names that are in 
 Measured 2027-01-02 in the image on a station of its own, 6 minutes over nine kinds of files, with the encoder killed, a crossfade of 6 s and a crash of the app: 107 flashes, all with their beep, 51 ms apart at most; no number missing or used twice; the sound never below 7.5 s in hand; 0.98 cores and 280 MB. With video on or off, the sound that Icecast gets is the same to the byte (test).
 
 **Not done here, on purpose:** finishing the last piece at an orderly stop and going on at the end of the last piece after a crash (#232); switching off when the sound runs low, a new decoder for a hung picture, telling the host (#233). Until #233 a computer that is too slow for video can harm the sound.
+
+### Serving it, as built (#234)
+
+`server/viewers.ts`, reached through the listen port in `server/stream.ts`. `GET` and `HEAD` only:
+
+| Address | Answer |
+|---|---|
+| `<token>/video.m3u8` | The list. 503 while there is no show or the picture is starting (ask again), 404 when video is off or given up (do not) |
+| `<token>/<n>.m4s`, `<token>/<run>.mp4` | A piece, or the first file of an encoder, as `video/mp4`. 404 for any name that `path()` does not know |
+
+- **A folder under the token**, not `<token>.something` like the other addresses: the names in the list are relative, so a player asks for them beside it, with no rewriting.
+- Every answer has `no-store`, `nosniff`, `no-referrer` and `noindex`.
+- **A viewer is someone who asked for the list in the last 15 s.** Pieces do not count, and `HEAD` does not either. Who is who: `?v=<16 hex>` on the list's address (the number the listener page already has), else the network address and the kind of player. #235 must send `v`: behind a tunnel everybody has one address.
+- **At most 10** (`VIEWERS_MAX`), apart from the 25 listeners: 10 at 2.5 Mbit/s are 25 Mbit/s of upload. Who comes after gets 503 instead of the list. This guards the upload against players, not against someone with the link who writes their own program: pieces are not refused to who is not counted, because after a restart a page asks for the pieces it knows before it asks for the list.
+- A new link, or the end of the show, empties the count; the old link answers 404 at once. A piece that is being sent is finished.
+- A viewer who takes no data for 30 s is let go. Files are read as they are sent, not kept in memory.
+- `status()` of the station has `viewers` for the host; the Party tab shows it with #237.
+- **Not done:** viewers are not in the record of the show (`server/audience.ts`), which counts listeners of the sound.
+
+Checked 2027-01-02: `ffprobe` and Chrome's own player (20 s without a stop, 1280 x 720) on a test station in the app's image; the list was served again after a restart of the container.
 
 ### After a restart
 
@@ -157,7 +177,7 @@ The limits of the sound hold: not after Stop, not after more than 10 minutes, no
 - **Two pipes into one ffmpeg can lock each other:** it waits for one while Node waits for the other. Each needs its own limit and must be fed on its own.
 - **Raw 720p at 30 frames is 41 MB a second through Node.** Pass buffers on, do not join or copy them, and check that the sound stays on time.
 - **What the page shows is timed for the sound.** `.json` says what is on now at 8 s of delay. Viewers are further behind, so titles, lyrics and progress need the time of the piece they see (`EXT-X-PROGRAM-DATE-TIME`).
-- **Viewers have no lasting connection.** Counting them, the limit of 25 and cutting them off with a new link all work on connections today, and need another way.
+- **Viewers have no lasting connection.** Listeners are counted, limited and cut off by their connections; viewers by [what they ask for](#serving-it-as-built-234).
 - **The page allows no foreign code** (hashes in its CSP). A player library (hls.js, for browsers without HLS) must come from our own listen port, and needs `blob:` for media.
 - **Variable frame rates, portrait videos, odd sizes and HDR** occur in downloads. Everything is brought to one size with bars, 30 frames a second and `yuv420p`, or the encoder stops at a file change.
 
@@ -219,7 +239,7 @@ Found while planning, for sound and video alike, and fixed since (#241, see ARCH
 - **#231 Engine.** Done 2027-01-02, see [the engine as built](#the-engine-as-built-231). `server/video.ts` with the frame feed, encoder and playlist, taking only "sound sent" and "file begins, ends, was cut" from `stream.ts`. With video off, the bytes to the sound encoder are the same as before (test). Tests with one color per file, as `stream-crossfade.test.ts` does with tones.
 - **#232 Restart.** Tests through the whole app: orderly stop, kill, kill during a track change, a half-written piece, pieces missing, host pressed Stop, over 10 minutes. Numbers never go back.
 - **#233 Failures.** Every row of the table above has a test, and leaves the sound untouched.
-- **#234 Serving.** Only under the secret address, only names from the list (no paths), `no-store`. Viewers counted by their recent requests, own limit, a new link ends access within one piece.
+- **#234 Serving.** Done 2027-01-02, see [serving it](#serving-it-as-built-234). Only under the secret address, only names from the list (no paths), `no-store`. Viewers counted by their recent requests, own limit, a new link ends access within one piece.
 - **#235 Player.** Watch and Listen, each going on where the other was. Reconnects after a restart without a tap, falls back to sound. Titles and lyrics fit the picture. Every lesson in STREAMING.md on browser events checked again.
 - **#236 Screen.** Full screen, portrait and landscape, at 320, 390, 768 and 1100 px, with long and right-to-left titles.
 - **#237 Party tab.** A switch, off by default; state of the video in the health line; viewers beside listeners; the notice on licences covers video.
