@@ -6,9 +6,13 @@ import { LISTENER_PAGE } from '../server/listener-page';
 
 /** Runs the page's own script against stubbed answers, so a mistake in it shows up here and not on a phone. */
 let clocks: ReturnType<typeof setInterval>[] = [];
+let hearing = new AbortController();
 const open = async (status: Record<string, unknown>, synced?: [number, string][]) => {
   clocks.forEach(clearInterval); // the page opened before this one would go on writing to the same document
   clocks = [];
+  hearing.abort(); // nor may it go on listening to the window
+  hearing = new AbortController();
+  const { signal } = hearing;
   document.documentElement.innerHTML = LISTENER_PAGE.replace(/<script>[\s\S]*<\/script>/, '').replace(
     /^<!doctype html>\s*<html[^>]*>/i,
     '',
@@ -29,7 +33,8 @@ const open = async (status: Record<string, unknown>, synced?: [number, string][]
     clocks.push(id);
     return id;
   };
-  new Function('setInterval', script)(page);
+  const hear = (type: string, run: EventListener) => window.addEventListener(type, run, { signal });
+  new Function('setInterval', 'addEventListener', script)(page, hear);
   await vi.waitFor(() => expect(document.getElementById('status')!.textContent).not.toBe('Checking...'));
 };
 const text = (id: string) => document.getElementById(id)!.textContent;
@@ -610,6 +615,97 @@ describe('listener page, settings', () => {
     expect(localStorage.getItem('pref-calm')).toBe('0');
   });
 
+  describe('the record of the show', () => {
+    let streams: { url: string; closed: boolean }[] = [];
+    const events = () => streams.filter((s) => !s.closed).map((s) => new URLSearchParams(s.url.split('?')[1]));
+    const choose = (on: boolean) => {
+      box('count-me').checked = on;
+      box('count-me').dispatchEvent(new Event('change'));
+    };
+    /** The address of the audio once play is pressed. */
+    const listen = async () => {
+      const audio = document.getElementById('audio') as HTMLAudioElement;
+      vi.spyOn(audio, 'play').mockResolvedValue();
+      document.getElementById('play')!.click();
+      await vi.waitFor(() => expect(audio.getAttribute('src')).toBeTruthy());
+      return new URLSearchParams(audio.getAttribute('src')!.split('?')[1]);
+    };
+    beforeEach(() => {
+      streams = [];
+      vi.stubGlobal(
+        'EventSource',
+        class {
+          closed = false;
+          readyState = 1;
+          url: string;
+          constructor(url: string) {
+            this.url = url;
+            streams.push(this);
+          }
+          addEventListener() {}
+          close() {
+            this.closed = true;
+          }
+        },
+      );
+    });
+
+    it('says what the host sees, and ties the audio to the page without the key of the listener', async () => {
+      await open(live);
+      expect(panel().textContent).toMatch(
+        /What the host sees.*came and went.*listened before.*no names or addresses.*deleted after 30 days/s,
+      );
+      expect(panel().textContent).not.toMatch(/anonym/i);
+      expect(box('count-me').checked).toBe(true);
+      const audio = await listen();
+      const [page] = events();
+      expect(audio.get('v')).toMatch(/^[0-9a-f]{16}$/);
+      expect(page.get('v')).toBe(audio.get('v'));
+      expect(audio.toString()).not.toContain(page.get('k')!);
+      expect([audio.get('out'), audio.get('b'), page.get('out')]).toEqual([null, null, null]);
+
+      // Known on the device only: the next visit says that it is not the first.
+      document.getElementById('audio')!.dispatchEvent(new Event('playing'));
+      await open(live);
+      const again = await listen();
+      expect(again.get('b')).toBe('1');
+      expect(again.get('v')).not.toBe(audio.get('v'));
+    });
+
+    it('tells the server at once when the listener asks to be left out, and keeps that choice', async () => {
+      await open(live);
+      choose(false);
+      expect(events().map((e) => e.get('out'))).toEqual(['1']); // one channel, opened anew
+      expect(text('counted')).toMatch(/left out/);
+      expect((await listen()).get('out')).toBe('1');
+      document.getElementById('audio')!.dispatchEvent(new Event('playing'));
+      expect(localStorage.getItem('listened')).toBeNull();
+
+      document.getElementById('forget')!.click();
+      expect(text('forgot')).toMatch(/still left out/);
+      streams = [];
+      await open(live);
+      expect(box('count-me').checked).toBe(false);
+      expect(events().map((e) => e.get('out'))).toEqual(['1']);
+
+      choose(true);
+      expect(events().map((e) => e.get('out'))).toEqual([null]);
+      localStorage.setItem('pref-count', '0'); // in another tab
+      window.dispatchEvent(new StorageEvent('storage', { key: 'pref-count' }));
+      expect(box('count-me').checked).toBe(false);
+      expect(events().at(-1)!.get('out')).toBe('1');
+    });
+
+    it('takes a browser at its word that asks not to be counted', async () => {
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
+      await open(live);
+      expect([box('count-me').checked, box('count-me').disabled]).toEqual([false, true]);
+      expect(document.getElementById('count-asked')!.hidden).toBe(false);
+      expect(events().map((e) => e.get('out'))).toEqual(['1']);
+      Reflect.deleteProperty(navigator, 'globalPrivacyControl');
+    });
+  });
+
   it('forgets the nickname and every setting on this device, and says what to do next', async () => {
     for (const [k, v] of Object.entries({
       keepAwake: '1',
@@ -618,6 +714,7 @@ describe('listener page, settings', () => {
       'pref-colours': '0',
       'pref-calm': '1',
       listenerKey: 'a'.repeat(32),
+      listened: '1',
       other: 'x',
     }))
       localStorage.setItem(k, v);

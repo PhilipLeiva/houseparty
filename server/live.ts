@@ -39,7 +39,7 @@ export const createLive = (
   const listening = createListening(ratings, shows, () => Boolean(station?.status().live));
   const party: Party | undefined =
     cfg.icecastUrl && cfg.icecastPassword
-      ? createParty(inData('party.json'), ratings, (): ListedTrack[] => station?.listed() ?? [])
+      ? createParty(inData('party.json'), ratings, (): ListedTrack[] => station?.listed() ?? [], shows)
       : undefined;
   const station =
     cfg.icecastUrl && cfg.icecastPassword
@@ -178,7 +178,12 @@ export const createLive = (
     return send(res, 200, party.status());
   };
 
+  /** The listener page promises that it goes after a while, also in an app that is never restarted. */
+  const tidying = setInterval(shows.tidy, 24 * 3600_000);
+  tidying.unref();
+
   const close = () => {
+    clearInterval(tidying);
     station?.suspend();
     party?.close();
     schedule?.close();

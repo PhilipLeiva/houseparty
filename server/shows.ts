@@ -1,9 +1,11 @@
-// A record of each live show and of what was heard in it: one JSON file per show in DATA_DIR/shows/. Host only, and about
-// the show, never about who listened. stream.ts says what happened; this never calls back into it. A failure to record
-// is logged and ignored: it never touches the music. See docs/ANALYTICS.md.
+// A record of each live show, of what was heard in it and by how many: one JSON file per show in DATA_DIR/shows/. Host
+// only, and about the show, never about who listened (audience.ts). stream.ts and party.ts say what happened; this never
+// calls back into them. A failure to record is logged and ignored: it never touches the music. See docs/ANALYTICS.md.
 import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createAudience, type Arrival, type AudienceTotals, type Deed, type Session, type TrackAudience } from './audience.ts';
+import type { Vote } from './ratings.ts';
 import { saveJson } from './json.ts';
 
 export type TrackEnd = 'finished' | 'skipped' | 'jumped' | 'failed' | 'show-ended';
@@ -20,7 +22,8 @@ export interface HeardTrack {
   request: boolean;
 }
 
-export interface ShowTrack extends HeardTrack {
+/** The numbers of its audience are missing in shows from before they were counted, and for a file that gave no sound. */
+export interface ShowTrack extends HeardTrack, Partial<TrackAudience> {
   /** When it was first heard (ms since epoch). */
   at: number;
   /** Its length in seconds; 0 if not known. */
@@ -44,6 +47,10 @@ export interface ShowRecord {
   tracks: ShowTrack[];
   /** What went wrong with the stream; missing in shows where nothing did. */
   trouble?: { at: number; kind: TroubleKind }[];
+  /** The audience; missing in shows from before it was counted. */
+  totals?: AudienceTotals;
+  /** Each stretch of listening. Deleted 30 days after the show; the totals and the numbers per track stay. */
+  sessions?: Session[];
 }
 
 /** How often a file has been on air, and when last. */
@@ -61,6 +68,9 @@ const TROUBLE_KEPT = 200;
 const PLAYED_SECONDS = 240;
 /** For a track whose length is not known. */
 const PLAYED_UNKNOWN_SECONDS = 30;
+/** How long it is kept when each listener came and went. The listener page says so too. */
+export const SESSIONS_DAYS = 30;
+const DAY_MS = 24 * 3600_000;
 const ID = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 
 export const counts = ({ heard, length, end }: ShowTrack): boolean =>
@@ -83,6 +93,19 @@ export const createShows = (dir: string) => {
   let on: { since: number; before: number } | undefined;
   let saved = 0;
   const plays = new Map<string, Plays>();
+  const audience = createAudience();
+  /** Counting people must never stop the music or the chat, whatever goes wrong in it. */
+  let warned = 0;
+  const safely = <T>(count: () => T): T | undefined => {
+    try {
+      return count();
+    } catch (e) {
+      if (Date.now() - warned < SAVE_EVERY) return undefined; // the beat comes four times a second
+      warned = Date.now();
+      console.error('Could not count the audience:', (e as Error).message);
+      return undefined;
+    }
+  };
 
   const fileOf = (id: string) => join(dir, `${id}.json`);
   const count = (track: ShowTrack) => {
@@ -142,26 +165,46 @@ export const createShows = (dir: string) => {
     count(track);
   };
 
-  const end = (why: ShowEnd, trackEnd: TrackEnd = 'show-ended') => {
+  const end = (why: ShowEnd, trackEnd: TrackEnd = 'show-ended', now = Date.now()) => {
     if (!show) return;
-    const now = Date.now();
+    const record = show;
     closeTrack(trackEnd, now);
-    show.end = why;
-    show.endedAt = now;
-    save(show);
+    record.end = why;
+    record.endedAt = now;
+    safely(() => {
+      if (why !== 'split') audience.cutOff(now); // the app ends the show: nobody has left
+      audience.write(record, now);
+      if (why !== 'split') audience.begin(); // who they were is no longer needed
+    });
+    save(record);
     show = undefined;
   };
 
-  const begin = (name: string, playlistId: string): string => {
+  const begin = (name: string, playlistId: string, newAudience = audience.begin): string => {
     const now = Date.now();
     show = { v: 1, id: newId(now), name, playlistId, startedAt: now, tracks: [] };
     saved = now;
+    safely(newAudience);
     return show.id;
   };
 
+  /** Forget when each listener came and went, once that is long enough ago. */
+  const tidy = () => {
+    const old = Date.now() - SESSIONS_DAYS * DAY_MS;
+    for (const id of ids()) {
+      // The name tells when it began: most need no reading.
+      const [, y, m, d] = /^(\d{4})(\d{2})(\d{2})/.exec(id)!;
+      if (id === show?.id || Date.UTC(Number(y), Number(m) - 1, Number(d)) > old) continue;
+      const record = read(id);
+      if (!record?.sessions || !record.end || (record.endedAt ?? record.startedAt) > old) continue;
+      delete record.sessions;
+      save(record);
+    }
+  };
+
   return {
-    begin,
-    end,
+    begin: (name: string, playlistId: string) => begin(name, playlistId),
+    end: (why: ShowEnd, trackEnd?: TrackEnd) => end(why, trackEnd),
     /** Go on with the record of a show that a restart interrupted. False if there is none. */
     resume: (id: string | undefined): boolean => {
       const record = id && dir && ID.test(id) && existsSync(fileOf(id)) ? read(id) : undefined;
@@ -169,6 +212,7 @@ export const createShows = (dir: string) => {
       show = record;
       on = undefined;
       saved = Date.now();
+      safely(() => audience.restore(record, saved));
       return true;
     },
     /** A track is being heard for the first time; the one before it is over, for the reason given. */
@@ -184,6 +228,8 @@ export const createShows = (dir: string) => {
       closeTrack(on ? before : 'show-ended', now);
       show.tracks.push({ ...track, at: now, length: 0, heard: 0 });
       on = { since: now, before: 0 };
+      const began = show.tracks.at(-1)!;
+      safely(() => audience.began(began));
     },
     /** The length of the track on now, once it is known. */
     length: (item: string, seconds: number) => {
@@ -204,6 +250,8 @@ export const createShows = (dir: string) => {
     },
     /** Every recorded show, the one on as it is now. */
     all: (): ShowRecord[] => {
+      const record = show;
+      if (record) safely(() => audience.write(record, Date.now()));
       const onDisk = ids()
         .filter((id) => id !== show?.id)
         .map(read);
@@ -213,11 +261,12 @@ export const createShows = (dir: string) => {
     beat: (): string | undefined => {
       if (!show) return undefined;
       const now = Date.now();
+      safely(() => audience.beat(now));
       if (now - show.startedAt >= PART_MS) {
         const { name, playlistId } = show;
         const track = show.tracks.at(-1);
-        end('split');
-        const id = begin(name, playlistId);
+        end('split', 'show-ended', now);
+        const id = begin(name, playlistId, () => audience.split(now)); // who is listening goes along
         // What is on goes on in the new part.
         if (track) {
           const { item, title, artist, album, label, request, length } = track;
@@ -227,7 +276,9 @@ export const createShows = (dir: string) => {
         return id;
       }
       if (now - saved >= SAVE_EVERY) {
+        const record = show;
         hear(now);
+        safely(() => audience.write(record, now));
         save(show);
       }
       return undefined;
@@ -235,8 +286,14 @@ export const createShows = (dir: string) => {
     /** The app is closing and the show will go on: keep its record open. */
     suspend: () => {
       if (!show) return;
-      hear(Date.now());
-      save(show);
+      const [record, now] = [show, Date.now()];
+      hear(now);
+      safely(() => {
+        audience.write(record, now);
+        audience.cutOff(now);
+        audience.begin();
+      });
+      save(record);
       show = undefined;
       on = undefined;
     },
@@ -254,10 +311,30 @@ export const createShows = (dir: string) => {
           if (last && !last.end) last.end = 'show-ended';
           record.end = 'interrupted';
           record.endedAt = last ? last.at + last.heard * 1000 : record.startedAt;
+          for (const session of record.sessions ?? []) delete session.open;
           save(record);
         }
         for (const track of record.tracks) if (track.end) count(track);
       }
+      tidy();
+    },
+    tidy,
+    /** Somebody opened the audio. Call the answer when it closes, and say if the app closed it. */
+    listen: (arrival: Arrival): ((byUs: boolean) => void) => {
+      const left = safely(() => audience.connect(arrival));
+      return (byUs) => safely(() => left?.(byUs));
+    },
+    /** A page tells which person it belongs to, and whether they want to be counted. */
+    link: (visit: string, key: string, out: boolean) => void safely(() => audience.link(visit, key, out)),
+    /** The link was replaced: everybody is cut off. */
+    cutOff: () => void safely(() => audience.cutOff(Date.now())),
+    turnedAway: (visit: string | undefined, out: boolean) => void (show && safely(() => audience.turnedAway(visit, out))),
+    /** A listener asked for a song, wrote or reacted. Counted, without what it was. */
+    did: (key: string, deed: Deed) => void (show && safely(() => audience.did(key, deed))),
+    /** A listener liked or disliked a track, or took that back (0). */
+    rated: (key: string, item: string, vote: Vote | 0) => {
+      const track = show?.tracks.filter((t) => t.item === item && t.end !== 'failed').at(-1);
+      if (show) safely(() => audience.rated(key, item, vote, track));
     },
     /** How often each file has been on air, by its path. */
     plays: (): ReadonlyMap<string, Plays> => plays,

@@ -16,6 +16,7 @@ import {
 } from '../lib/party.ts';
 import { readJson, saveJson } from './json.ts';
 import { createRatings, type Ratings, type Vote } from './ratings.ts';
+import type { Shows } from './shows.ts';
 
 /** Pages open at once. A little above the 25 who can listen: a page can be open without playing. */
 export const PAGES_MAX = 100;
@@ -48,6 +49,11 @@ interface RatingLine {
   who: Map<string, { name: string; vote: Vote }>;
 }
 
+/** The number a page gives itself when it is loaded: it ties the audio to the person, without the person's key in an address. */
+export const VISIT = /^[0-9a-f]{16}$/;
+/** Wants to be left out of the record of the show: chosen on the page, or asked of every site by the browser (Global Privacy Control). */
+export const leftOut = (req: IncomingMessage, params: URLSearchParams) => params.get('out') === '1' || req.headers['sec-gpc'] === '1';
+
 /** At most `count` in `ms`. Each person has their own, and one more for everyone together stops many fake people. */
 const limiter = (count: number, ms: number) => {
   const hits: number[] = [];
@@ -66,6 +72,8 @@ interface Person {
   name: string;
   pages: Set<ServerResponse>;
   seen: number;
+  /** Not to be counted. */
+  out: boolean;
   mayTalk: () => boolean;
   mayRename: () => boolean;
   mayAsk: () => boolean;
@@ -129,8 +137,16 @@ const ratingText = (line: RatingLine, total: { up: number; down: number }) => {
   return { text, detail: detail.filter(Boolean).join('. ') };
 };
 
-/** An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now. */
-export const createParty = (settingsFile: string, ratingsFile: string | Ratings = '', listed: () => ListedTrack[] = () => []) => {
+/**
+ * An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now, and
+ * `shows` counts what they do.
+ */
+export const createParty = (
+  settingsFile: string,
+  ratingsFile: string | Ratings = '',
+  listed: () => ListedTrack[] = () => [],
+  shows?: Pick<Shows, 'link' | 'did' | 'rated'>,
+) => {
   const ratings = typeof ratingsFile === 'string' ? createRatings(ratingsFile) : ratingsFile;
   /** By file, the one rated by somebody new last at the end. */
   const ratingLines = new Map<string, RatingLine>();
@@ -213,8 +229,13 @@ export const createParty = (settingsFile: string, ratingsFile: string | Ratings 
   const events = (req: IncomingMessage, res: ServerResponse, headers: Record<string, string>) => {
     const refuse = (code: number, text: string) => res.writeHead(code, { ...headers, 'Content-Type': 'text/plain' }).end(text);
     // A random value the page made up for itself: it keeps the name and limits across a dropped connection.
-    const key = new URL(req.url ?? '/', 'http://x').searchParams.get('k') ?? '';
+    const { searchParams } = new URL(req.url ?? '/', 'http://x');
+    const key = searchParams.get('k') ?? '';
     if (!/^[0-9a-f]{32}$/.test(key)) return refuse(400, 'Bad request');
+    const out = leftOut(req, searchParams);
+    const visit = searchParams.get('v') ?? '';
+    // Before any refusal: a wish to be left out counts also when there is no room for the page.
+    if (VISIT.test(visit)) shows?.link(visit, key, out);
     if (here().reduce((n, p) => n + p.pages.size, 0) >= PAGES_MAX) return refuse(503, 'Too many people');
     let person = people.get(key);
     if (!person) {
@@ -226,9 +247,10 @@ export const createParty = (settingsFile: string, ratingsFile: string | Ratings 
         mayReact: limiter(8, 5000),
         mayRate: limiter(10, 10_000),
       };
-      person = { guest: ++guests, name: '', pages: new Set(), seen: Date.now(), reactedAt: 0, ...limits };
+      person = { guest: ++guests, name: '', pages: new Set(), seen: Date.now(), out, reactedAt: 0, ...limits };
       people.set(key, person);
     }
+    person.out = out;
     if (person.pages.size >= PAGES_PER_PERSON) return refuse(503, 'Open in too many tabs');
     const p = person;
     res.writeHead(200, {
@@ -267,14 +289,16 @@ export const createParty = (settingsFile: string, ratingsFile: string | Ratings 
     if (!text) throw new Refused(400, 'Write something first');
     if (!p.mayTalk() || !everyoneTalks()) throw new Refused(429, 'Slow down a little');
     add(nameOf(p), text, 'person', key);
+    if (!p.out) shows?.did(key, 'messages');
   };
 
-  const react = (p: Person, e: unknown) => {
+  const react = (key: string, p: Person, e: unknown) => {
     if (!Number.isInteger(e) || (e as number) < 0 || (e as number) >= REACTION_COUNT) throw new Refused(400, 'Bad request');
     const now = Date.now();
     if (now - p.reactedAt < REACT_GAP_MS || !p.mayReact() || !everyoneReacts()) throw new Refused(429, 'Slow down a little');
     p.reactedAt = now;
     for (const o of people.values()) for (const page of o.pages) write(page, 'reaction', { e, n: p.name });
+    if (!p.out) shows?.did(key, 'reactions');
   };
 
   const rate = (key: string, p: Person, id: unknown, choice: unknown) => {
@@ -286,6 +310,7 @@ export const createParty = (settingsFile: string, ratingsFile: string | Ratings 
     const before = ratings.mine(track.item, key);
     if ((before ?? 0) === choice) return tellRatings((k) => k === key);
     if (!ratings.vote(track.item, key, choice)) throw new Refused(429, 'This track cannot take more votes');
+    if (!p.out) shows?.rated(key, track.item, choice);
 
     const line = ratingLines.get(track.item) ?? { id: ++lastId, at: 0, title: track.title, who: new Map() };
     const fresh = !line.who.has(key);
@@ -334,6 +359,7 @@ export const createParty = (settingsFile: string, ratingsFile: string | Ratings 
       const drop = new Set(spare.slice(0, Math.max(0, requests.length - REQUESTS_KEPT)));
       requests = requests.filter((r) => !drop.has(r));
     }
+    if (!p.out) shows?.did(key, 'requests');
     tellRoom();
   };
 
@@ -354,7 +380,7 @@ export const createParty = (settingsFile: string, ratingsFile: string | Ratings 
       if (body?.type === 'name') rename(person, body.text);
       else if (body?.type === 'chat') talk(body.k as string, person, body.text);
       else if (body?.type === 'request') ask(body.k as string, person, body.id, body.text);
-      else if (body?.type === 'react') react(person, body.text);
+      else if (body?.type === 'react') react(body.k as string, person, body.text);
       else if (body?.type === 'rate') rate(body.k as string, person, body.id, body.text);
       else throw new Refused(400, 'Bad request');
       return reply(200, { ok: true });

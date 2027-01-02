@@ -19,7 +19,7 @@ import { firstFrame, JOIN_BYTES, SEAM } from './mp3.ts';
 import { createShowFile, type SavedShow } from './onair.ts';
 import { advance, follow, jump, queueNext, type Order } from './order.ts';
 import { createPacer, type Pacer } from './pace.ts';
-import type { Party } from './party.ts';
+import { leftOut, VISIT, type Party } from './party.ts';
 import type { HeardTrack, Shows, TrackEnd, TroubleKind } from './shows.ts';
 
 /** A phone that finds no icon in the page asks for one of the root addresses, and shows a letter without it. */
@@ -334,6 +334,7 @@ export const createStation = (opts: StationOptions) => {
   };
   const newToken = () => {
     token = randomBytes(18).toString('base64url');
+    opts.shows?.cutOff();
     for (const l of listeners.keys()) l.destroy(); // whoever had the old link is cut off
     opts.party?.reset();
     recent = [];
@@ -937,8 +938,17 @@ export const createStation = (opts: StationOptions) => {
       if (!show) return refuse(503, 'The stream is off');
       const headers = { 'Content-Type': wanted.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
       if (req.method === 'HEAD') return res.writeHead(200, headers).end();
-      if (listeners.size >= LISTENERS_MAX) return refuse(503, 'The stream is full');
+      const visit = searchParams.get('v') ?? '';
+      const person = { visit: VISIT.test(visit) ? visit : undefined, out: leftOut(req, searchParams) };
+      if (listeners.size >= LISTENERS_MAX) {
+        opts.shows?.turnedAway(person.visit, person.out);
+        return refuse(503, 'The stream is full');
+      }
       listeners.set(res, wanted.level);
+      // What has left the app, not what waits to: a phone out of reach takes nothing, long before its connection ends.
+      const taken = () => (res.socket ? res.socket.bytesWritten - res.socket.writableLength : 0);
+      const returning = searchParams.get('b') === '1';
+      const left = opts.shows?.listen({ ...person, returning, level: wanted.level.kbps, taken });
       const current = show;
       const icy = req.headers['icy-metadata'];
       let upstream: ClientRequest | undefined;
@@ -974,13 +984,17 @@ export const createStation = (opts: StationOptions) => {
             from.pipe(res, { end: false });
           },
         ));
-        let left = false;
+        let over = false;
         const gone = () => {
-          if (left || res.destroyed || res.writableEnded) return;
-          left = true;
+          if (over || res.destroyed || res.writableEnded) return;
+          over = true;
           up.destroy();
-          if (show === current && performance.now() - missing < HOLD && !(icy && res.headersSent)) again = setTimeout(attach, BEAT);
-          else if (res.headersSent) res.end();
+          if (show === current && performance.now() - missing < HOLD && !(icy && res.headersSent)) {
+            again = setTimeout(attach, BEAT);
+            return;
+          }
+          left?.(true); // the stream is lost: this listener did not choose to go
+          if (res.headersSent) res.end();
           else refuse(503, 'The stream is starting. Try again.');
         };
         up.on('error', gone);
@@ -989,6 +1003,7 @@ export const createStation = (opts: StationOptions) => {
       res.setTimeout(GONE, () => res.destroy());
       res.on('close', () => {
         listeners.delete(res);
+        left?.(false);
         clearTimeout(again);
         upstream?.destroy();
       });

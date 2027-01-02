@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { paletteOf } from '../lib/palette.ts';
 import { LEVELS, OPUS_TYPE, PROBE_BYTES } from './levels.ts';
+import { SESSIONS_DAYS } from './shows.ts';
 
 const STYLE = `
 *{box-sizing:border-box;touch-action:manipulation}
@@ -253,6 +254,10 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 .opt{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid #ffffff14;font-size:14px;cursor:pointer}
 .opt input{margin-top:3px;accent-color:#a855f7}
 .opt small{display:block;color:var(--t1,#c4b5fd);font-size:12px}
+.sees{margin:6px 0 0;padding-inline-start:18px;font-size:14px;line-height:1.4}
+.sees li+li{margin-top:6px}
+.count{margin-top:10px}
+.opt:has(input:disabled){cursor:default}
 .levels{margin:0;padding:0;border:0}
 .levels legend{padding:10px 0 8px;font-size:14px}
 .sheet .keep{justify-content:flex-start;margin:0}
@@ -536,7 +541,7 @@ const connect = async (note) => {
   if (!wanted || !live) return;
   detach();
   text('msg', note || (tries ? 'Reconnecting...' : 'Connecting...'));
-  const src = base + address() + '?r=' + Date.now();
+  const src = base + address() + '?r=' + Date.now() + '&v=' + visit + (cameBack ? '&b=1' : '') + (leftOut() ? '&out=1' : '');
   audio.src = src;
   try { await audio.play(); }
   catch (e) {
@@ -567,7 +572,7 @@ const start = () => {
 };
 
 play.addEventListener('click', () => (wanted ? stop('') : start()));
-audio.addEventListener('playing', () => { hearing = true; tries = 0; opusFails = 0; clearTimeout(stall); stall = 0; text('msg', ''); sync(); });
+audio.addEventListener('playing', () => { if (!leftOut()) store.set('listened', '1'); hearing = true; tries = 0; opusFails = 0; clearTimeout(stall); stall = 0; text('msg', ''); sync(); });
 // Chrome sends one more of these after the music has stopped, so only real progress means it goes on.
 audio.addEventListener('timeupdate', () => { if (audio.currentTime > stoppedAt + 0.5) { clearTimeout(stall); stall = 0; } });
 audio.addEventListener('waiting', async () => {
@@ -880,6 +885,7 @@ const refresh = async () => {
     misses = 0;
     const was = live;
     live = Boolean(s.live);
+    if (was && !live) cameBack = store.get('listened') === '1'; // the next show is another one
     clock = { elapsed: Number(s.elapsed) || 0, length: Number(s.length) || 0, at: performance.now() };
     const before = startsAt;
     startsAt = typeof s.startsIn === 'number' ? performance.now() + s.startsIn * 1000 : 0;
@@ -1062,6 +1068,20 @@ if (!/^[0-9a-f]{32}$/.test(me)) {
   me = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   store.set('listenerKey', me);
 }
+// For the record of the show. The visit number ties the audio to the person for as long as the page is open: the key does
+// not go into the address of the audio, which can be copied and shared. Whether somebody has listened before is known here
+// only, and told as a yes or no.
+const visit = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+let cameBack = store.get('listened') === '1';
+// A browser that asks every site not to collect data is taken at its word, here and on the server.
+const neverCount = Boolean(navigator.globalPrivacyControl);
+let chosenOut = false;
+// Read anew each time: another tab may have changed it. In a private window the choice lasts as long as the page.
+const leftOut = () => {
+  const kept = store.get('pref-count');
+  if (kept) chosenOut = kept === '0';
+  return neverCount || chosenOut;
+};
 const el = (tag, value, cls) => { const n = document.createElement(tag); n.textContent = value; if (cls) n.className = cls; return n; };
 const say = async (type, value, more) => {
   try {
@@ -1191,8 +1211,11 @@ const rise = (i, who) => {
   setTimeout(() => up.remove(), 3200);
 };
 
+let source = null, rejoin = 0;
 const join = () => {
-  const source = new EventSource(base + '.events?k=' + me);
+  clearTimeout(rejoin);
+  if (source) source.close();
+  const mine = source = new EventSource(base + '.events?k=' + me + '&v=' + visit + (leftOut() ? '&out=1' : ''));
   source.addEventListener('open', () => { restored = false; });
   source.addEventListener('room', (e) => showRoom(JSON.parse(e.data)));
   source.addEventListener('station', refresh); // on or off air, or another song
@@ -1200,14 +1223,14 @@ const join = () => {
   source.addEventListener('chat', (e) => showChat(JSON.parse(e.data)));
   // The browser reconnects by itself after a dropped line, but gives up after a refusal (full, or a replaced link).
   source.addEventListener('reaction', (e) => { const r = JSON.parse(e.data); rise(r.e, r.n); });
-  source.addEventListener('error', () => { connected = false; paintSheet(); buttons.forEach((b) => { b.disabled = true; }); if (source.readyState === 2) { $('party').hidden = true; $('no-party').hidden = false; setTimeout(join, 15000); } });
+  source.addEventListener('error', () => { connected = false; paintSheet(); buttons.forEach((b) => { b.disabled = true; }); if (mine === source && mine.readyState === 2) { $('party').hidden = true; $('no-party').hidden = false; rejoin = setTimeout(join, 15000); } });
 };
 if (window.EventSource) join();
 else text('no-party', 'Chat and reactions do not work in this browser.');
 
-// ---- settings: options kept on this device only ----
+// ---- settings: kept on this device only, except for the choice to be left out, which the server has to know ----
 const panel = $('settings'), gear = $('settings-btn');
-const SAVED = ['volume', 'keepAwake', 'nickname', 'pref-quality', 'pref-colours', 'pref-calm', 'listenerKey'];
+const SAVED = ['listened', 'volume', 'keepAwake', 'nickname', 'pref-quality', 'pref-colours', 'pref-calm', 'listenerKey'];
 gear.addEventListener('click', () => {
   if (!panel.hidden) return closeDialog();
   gear.setAttribute('aria-expanded', 'true');
@@ -1250,6 +1273,26 @@ const setCalm = (on) => {
 setCalm(store.get('pref-calm') ? store.get('pref-calm') === '1' : systemCalm);
 calmBox.addEventListener('change', () => { store.set('pref-calm', calmBox.checked ? '1' : '0'); setCalm(calmBox.checked); });
 
+// Everything the page says to the server carries the choice, so telling it means connecting anew. The browser would
+// otherwise go on using the address from before the choice whenever the line drops.
+const countBox = $('count-me');
+const showCount = () => { countBox.checked = !leftOut(); };
+const tellCount = () => {
+  showCount();
+  if (window.EventSource) join();
+  else if (wanted && live) connect();
+};
+countBox.disabled = neverCount;
+$('count-asked').hidden = !neverCount;
+showCount();
+countBox.addEventListener('change', () => {
+  chosenOut = !countBox.checked;
+  store.set('pref-count', chosenOut ? '0' : '1');
+  text('counted', chosenOut ? 'You are left out, also from what was counted of this show.' : 'You are counted from now on.');
+  tellCount();
+});
+addEventListener('storage', (e) => { if (e.key === 'pref-count') { text('counted', ''); tellCount(); } });
+
 $('forget').addEventListener('click', () => {
   try { SAVED.forEach((k) => localStorage.removeItem(k)); } catch { /* private mode */ }
   $('nick').value = '';
@@ -1259,7 +1302,7 @@ $('forget').addEventListener('click', () => {
   coloursBox.checked = true;
   tint(lastPalette);
   setCalm(systemCalm);
-  text('forgot', 'Done. This device has forgotten your nickname and settings. Reload the page to start fresh.');
+  text('forgot', 'Done. This device has forgotten your nickname and settings. Reload the page to start fresh.' + (chosenOut ? ' You are still left out of the record of the show.' : ''));
 });
 `;
 
@@ -1392,7 +1435,7 @@ export const LISTENER_PAGE = `<!doctype html>
 <div id="settings" hidden>
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="sheet-head"><h2 id="settings-title">Settings</h2><button id="settings-close" type="button" aria-label="Close settings">&#x2715;</button></div>
-    <p class="hint">These are kept on this device only.</p>
+    <p class="hint">Sound and look are kept on this device only.</p>
     <h3>Listening</h3>
     <fieldset class="levels"><legend>Sound quality</legend>
       <p id="level-now" class="hint"></p>
@@ -1404,6 +1447,16 @@ ${LEVEL_OPTIONS}
     <h3>Look</h3>
     <label class="opt"><input id="colours" type="checkbox"><span>Colours from the cover<small>The page takes its colours from the picture of the song.</small></span></label>
     <label class="opt"><input id="calm" type="checkbox"><span>Reduce motion<small>Less moving: no floating emoji, fades or slides. Follows your phone until you choose.</small></span></label>
+    <h3>What the host sees</h3>
+    <ul class="sees">
+      <li>How many people are listening, and the nicknames of those who have this page open.</li>
+      <li>Your messages, likes, dislikes and song requests, with your name.</li>
+      <li>A record of each show: when each listener came and went, at which sound quality, whether they have listened before, and how many stayed for each song.</li>
+    </ul>
+    <p class="hint">The record has no names or addresses, only \u201clistener 1, 2, 3\u201d, numbered anew for every show. In a small group the host may still guess who is who. When each listener came and went is deleted after ${SESSIONS_DAYS} days, except in backups the host keeps. The totals stay.</p>
+    <label class="opt count"><input id="count-me" type="checkbox"><span>Count me in the record<small>Turn this off to be left out. You can still listen, chat and like. Shows that are over stay as they are.</small></span></label>
+    <p id="count-asked" class="hint" hidden>Your browser asks websites not to collect data about you, so you are left out.</p>
+    <p id="counted" class="hint" role="status"></p>
     <h3>This device</h3>
     <button id="forget" type="button">Forget my nickname and settings</button>
     <p id="forgot" class="hint" role="status"></p>
