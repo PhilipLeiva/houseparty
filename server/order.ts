@@ -43,6 +43,17 @@ export const advance = ({ items, index, queued, turn, leaving }: Order): Order =
   return { items: left, index: to, queued: Math.max(0, queued - 1), turn: queued > 0 ? turn : left[to], leaving: false };
 };
 
+/** The order as it was while the item before was on, or undefined if that is not known any more. `turn` is the one from then. */
+export const back = (order: Order, before: { item: string; turn: string }): Order | undefined => {
+  const { items, index, queued, turn } = order;
+  const at = (index + items.length - 1) % items.length;
+  if (items[at] !== before.item) return undefined;
+  // The one on now has to come next again: as a request if it was one, or if others wait behind it.
+  const again = turn !== items[index] || queued > 0 ? queued + 1 : 0;
+  if (again && at > index) return undefined; // requests do not go round
+  return { items, index: at, queued: again, turn: before.turn, leaving: false };
+};
+
 /** A request: play this item after the one on now and the requests before it. It is in the show once, so it moves there. */
 export const queueNext = (order: Order, item: string): Order => {
   const { items, index, queued } = order;

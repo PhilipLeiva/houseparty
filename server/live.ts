@@ -192,13 +192,14 @@ export const createLive = (
   const tidying = setInterval(shows.tidy, 24 * 3600_000);
   tidying.unref();
 
-  const close = () => {
+  const close = (): Promise<void> | undefined => {
     clearInterval(tidying);
-    station?.suspend();
+    const suspended = station?.suspend();
     party?.close();
     schedule?.close();
     listener?.closeAllConnections();
     listener?.close();
+    return suspended;
   };
 
   /** Go on with the show from before a restart, in the order its playlist has now. */

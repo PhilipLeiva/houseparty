@@ -16,7 +16,7 @@ import { saveJson } from './json.ts';
 import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES, type Level } from './levels.ts';
 import { LISTENER_PAGE, LISTENER_PAGE_CSP } from './listener-page.ts';
 import { firstFrame, JOIN_BYTES, SEAM } from './mp3.ts';
-import { createShowFile, type SavedShow } from './onair.ts';
+import { createShowFile, goOnAt, type Before, type SavedShow } from './onair.ts';
 import { advance, follow, jump, queueNext, type Order } from './order.ts';
 import { createPacer, type Pacer } from './pace.ts';
 import { leftOut, VISIT, type Party } from './party.ts';
@@ -183,6 +183,8 @@ interface Track {
   length?: number;
   /** Counts the files played, so a page can tell two tracks with the same title apart. */
   seq: number;
+  /** Names this play of the file, also after a restart. */
+  key: string;
   /** Audio of it has been sent. */
   sounded?: boolean;
   /** Why it was cut short, if it was. */
@@ -233,6 +235,8 @@ interface Show extends Order {
   sounded: boolean;
   /** The file on now was ended on purpose: no sound from it is not a fault of the file. */
   cut: boolean;
+  /** The file before, if it was played to its end. */
+  before?: Before;
   /** Where to begin in the next file, in seconds: after a restart, the place where it was. */
   from: number;
   /** When the show began or went on (`performance.now()`), and the tries so far (see `SavedShow`). */
@@ -305,11 +309,12 @@ export const createStation = (opts: StationOptions) => {
   const save = (current: Show) => {
     current.savedAt = performance.now();
     if (current.savedAt - current.begun > SETTLED) current.tries = 0;
-    const { name, playlistId, items, queued, index, turn, tries, record } = current;
+    const { name, playlistId, items, queued, index, turn, tries, record, before } = current;
     const track = current.tracks.at(-1);
     const ahead = current.lostAt ? current.lostAhead - (Date.now() - current.lostAt) / 1000 : current.pacer.ahead();
     const sent = current.heard && track ? Math.max(0, (Date.now() - track.startedAt) / 1000 + ahead) : current.from;
-    showFile.write({ name, playlistId, items, queued, index, turn, position: sent, at: Date.now(), tries, record });
+    const key = current.heard ? track?.key : undefined;
+    showFile.write({ name, playlistId, items, queued, index, turn, position: sent, at: Date.now(), tries, record, key, before });
   };
   /** What went wrong in this show, newest first, for the host. */
   let problems: { text: string; times: number; at: number }[] = [];
@@ -468,9 +473,10 @@ export const createStation = (opts: StationOptions) => {
     current?.decoder?.stdout?.destroy();
   };
 
-  const stop = (why = '', how: 'stopped' | 'replaced' | 'suspended' = 'stopped') => {
+  /** What is given back is of use only to `suspend`: the last piece of the picture is finished. */
+  const stop = (why = '', how: 'stopped' | 'replaced' | 'suspended' = 'stopped'): Promise<void> | undefined => {
     const ending = show;
-    if (!ending) return;
+    if (!ending) return undefined;
     record(ending);
     if (how === 'suspended') opts.shows?.suspend();
     else opts.shows?.end(why ? 'failed' : how, ending.recordedWhy?.why);
@@ -481,12 +487,13 @@ export const createStation = (opts: StationOptions) => {
     clearInterval(ending.beat);
     cut(ending);
     ending.encoder?.kill('SIGKILL');
-    opts.video?.end(how === 'suspended');
+    const finished = opts.video?.end(how === 'suspended');
     for (const l of listeners.keys()) l.end();
     listeners.clear();
     viewers.clear();
     opts.party?.stationChanged();
     if (how !== 'suspended') opts.ended?.();
+    return finished;
   };
 
   /** Tell the pages when listeners hear this file begin. */
@@ -510,6 +517,7 @@ export const createStation = (opts: StationOptions) => {
       const name = () => show === current && current.tracks.at(-1) === track && !track.announced && announceTrack(current);
       if (begins) setTimeout(name, track.shownAfter * 1000).unref();
       else name();
+      if (opts.video) save(current); // the pieces name this play of the file from now on
     }
     current.starved = 0;
     current.pacer.add(data.length);
@@ -583,7 +591,16 @@ export const createStation = (opts: StationOptions) => {
       current.songs.set(item, song);
       void drawCover(song, file);
     }
-    const track: Track = { title: song.title, tags: tags ?? {}, song, startedAt, shownAfter: 0, announced: false, seq };
+    const track: Track = {
+      title: song.title,
+      tags: tags ?? {},
+      song,
+      startedAt,
+      shownAfter: 0,
+      announced: false,
+      seq,
+      key: randomBytes(6).toString('hex'),
+    };
     const heard = onAir(current);
     current.tracks = [...current.tracks.slice(heard ? current.tracks.indexOf(heard) : 0), track];
     current.next = current.next.slice(1); // until the look-up is done
@@ -617,7 +634,7 @@ export const createStation = (opts: StationOptions) => {
         '-nostdin',
         '-protocol_whitelist',
         'file,pipe',
-        ...(from ? ['-ss', from.toFixed(2)] : []),
+        ...(from ? ['-ss', from.toFixed(3)] : []),
         '-i',
         file,
         '-vn',
@@ -628,7 +645,7 @@ export const createStation = (opts: StationOptions) => {
       { stdio: ['ignore', 'pipe', 'ignore'], shell: false },
     );
     current.decoder = decoder;
-    opts.video?.open(file, from);
+    opts.video?.open(file, from, track.key);
     let rest = Buffer.alloc(0);
     let [closed, over] = [false, false];
     /** Send what is ready, at the speed of the clock. When nothing is left, read on, or go on to the next file. */
@@ -699,7 +716,11 @@ export const createStation = (opts: StationOptions) => {
       opts.shows?.failed({ item, title: basename(item, extname(item)), request: opts.requestedBy?.(item) !== undefined });
     }
     current.failed = played ? 0 : current.failed + (current.skipped ? 0 : 1);
-    if (current.failed >= current.items.length) return stop('None of the files in the playlist could be played');
+    if (current.failed >= current.items.length) return void stop('None of the files in the playlist could be played');
+    const over = current.tracks.at(-1);
+    // One that was cut short is not gone back to. After one that gave no sound, the one before it still counts.
+    if (over?.why) current.before = undefined;
+    else if (played && over) current.before = { key: over.key, item: over.song.item, turn: current.turn };
     Object.assign(current, advance(current));
     void play(current);
   };
@@ -781,23 +802,25 @@ export const createStation = (opts: StationOptions) => {
     /** The tracks listeners can see now, by playlist entry. */
     listed: () => listed().map(({ item, title }) => ({ item, title })),
     start: (name: string, items: string[], playlistId = '') => start(name, items, playlistId),
-    stop: () => stop(),
+    stop: () => void stop(),
     /** Go on with the show that was on when the app ended, if that was not long ago. */
     resume: () => {
-      const saved = showFile.read();
-      opts.shows?.load(saved?.record);
-      if (!saved) return showFile.clear();
+      const kept = showFile.read();
+      opts.shows?.load(kept?.record);
+      if (!kept) return showFile.clear();
       console.log('Stream: going on with the show that was on before the restart');
+      const saved = goOnAt(kept, opts.video?.left());
       start(saved.name, saved.items, saved.playlistId, saved);
       note('restarted', 'The app was restarted, and the show went on by itself');
     },
-    /** The app is closing: stop, but remember the show for `resume`. */
-    suspend: () => {
+    /** The app is closing: stop, but remember the show for `resume`. Only the last piece of the picture is waited for. */
+    suspend: async (): Promise<void> => {
       if (!show) return;
       save(show);
       const saved = showFile.read();
-      stop('', 'suspended');
+      const finished = stop('', 'suspended');
       if (saved) showFile.write(saved);
+      await finished;
     },
     skip: () => {
       const on = show?.tracks.at(-1);
@@ -812,6 +835,7 @@ export const createStation = (opts: StationOptions) => {
       if (current.items[current.index] === item) return true;
       const on = current.tracks.at(-1);
       if (on) on.why = 'jumped';
+      current.before = undefined;
       cut(current);
       remember(current);
       current.decoder = undefined;

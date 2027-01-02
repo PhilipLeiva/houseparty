@@ -43,6 +43,10 @@ const STUCK_AT_START = 10_000;
 /** Tries in a row to get the encoder going again, waiting 0.5, 1, 2, 4, 8, 10, 10 ... s. */
 const RESTARTS_MAX = 12;
 const STEADY = 30_000;
+/** How long the app waits for the last piece when it closes. Less than what index.ts gives the whole app. */
+const FINISH = 2000;
+/** With finished pieces this many seconds behind the sound, a restart goes on where the sound was: so much is not heard twice. */
+const BACK_MAX = 12;
 
 /** The parts in which a picture was read: joining them would cost a copy of 41 MB a second. */
 type Frame = Buffer[];
@@ -86,30 +90,44 @@ interface Kept {
   /** Breaks that have left the list. */
   breaks: number;
   pieces: Piece[];
+  /** Where the last of them ends: after a restart the show goes on there. */
+  left?: Place;
+}
+
+/** A place in a file of the show. */
+export interface Place {
+  /** Which play of which file, as named by the station. */
+  key: string;
+  /** Seconds into the file. */
+  at: number;
 }
 
 /** The pictures of one file, by number, counted from its first sound. */
 interface Picture {
   /** `ready` is false while the one asked for may still come; `frame` is then the best there is, if any. */
   at: (i: number) => { frame?: Frame; ready: boolean };
+  /** The place in the file, so many bytes after its first sound. */
+  place: (bytes: number) => Place;
   stop: () => void;
 }
 
-/** From byte `at` of the show on, `picture` belongs to the sound: there it is `offset` bytes into the file. Without an offset it stands still. */
+/** From byte `at` of the show on, `picture` belongs to the sound: there it is `offset` bytes after the file's first sound, or stands still at that. */
 interface Mark {
   at: number;
   picture: Picture;
-  offset?: number;
+  offset: number;
+  still?: boolean;
 }
 
 const whole = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
+const isPlace = (p: Partial<Place> | undefined): p is Place => typeof p?.key === 'string' && Number.isFinite(p.at) && p.at! >= 0;
 
 const readKept = (file: string): Kept => {
   try {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<Kept> | null;
     if (raw && whole(raw.next) && whole(raw.run) && whole(raw.breaks) && Array.isArray(raw.pieces)) {
       const pieces = raw.pieces.filter((p) => whole(p?.n) && whole(p.run) && p.n < raw.next! && typeof p.seconds === 'number');
-      return { next: raw.next, run: raw.run, breaks: raw.breaks, pieces };
+      return { next: raw.next, run: raw.run, breaks: raw.breaks, pieces, ...(isPlace(raw.left) && { left: raw.left }) };
     }
   } catch {
     /* the first time, or not readable */
@@ -127,6 +145,8 @@ export const createVideo = (opts: VideoOptions) => {
   const kept = readKept(keptFile);
 
   let on = false;
+  /** The app closes: the encoder gets what is still due, and then the end of it. */
+  let closing = false;
   let beat: ReturnType<typeof setInterval> | undefined;
   /** Bytes of sound since the show began: the only clock. */
   let sent = 0;
@@ -188,11 +208,21 @@ export const createVideo = (opts: VideoOptions) => {
   const dropPieces = () => {
     kept.breaks += kept.pieces.filter((p) => p.breaks).length;
     kept.pieces = [];
+    kept.left = undefined;
+  };
+  /** Note where the finished pieces end. Before the first file is heard that is where it will begin. */
+  const settle = () => {
+    const mark = markAt(done) ?? marks[0];
+    if (!mark) return;
+    const since = mark.still ? 0 : Math.max(0, Math.min(done, sent) - mark.at);
+    kept.left = mark.picture.place(mark.offset + since);
   };
 
   // ---- the picture of a file ----
 
-  const openPicture = (file: string, from: number): Picture => {
+  const openPicture = (file: string, from: number, key: string): Picture => {
+    /** Raw sound has no times: its first byte is heard at `from`, or where the sound begins if that is later. */
+    let start = from;
     let decoder: ChildProcess | undefined;
     let queue: { i: number; frame: Frame }[] = [];
     let last: { i: number; frame: Frame } | undefined;
@@ -235,9 +265,8 @@ export const createVideo = (opts: VideoOptions) => {
     const begin = async () => {
       const { video, soundAt } = await opts.look(file);
       if (stopped) return;
+      start = Math.max(from, soundAt);
       if (video) {
-        // Raw sound has no times: its first byte is heard at `from`, or where the sound begins if that is later.
-        const start = Math.max(from, soundAt);
         const where = start ? ['-ss', start.toFixed(3)] : [];
         read([
           '-nostdin',
@@ -273,6 +302,7 @@ export const createVideo = (opts: VideoOptions) => {
         // A file without any picture is black; one whose picture is only late is not.
         return { frame: last?.frame ?? (ready ? (queue[0]?.frame ?? BLACK) : undefined), ready };
       },
+      place: (bytes) => ({ key, at: start + bytes / BYTES_PER_SECOND }),
       stop: () => {
         stopped = over = true;
         queue = [];
@@ -286,7 +316,7 @@ export const createVideo = (opts: VideoOptions) => {
   const forget = () => {
     const oldest = sent - SOUND_KEPT * BYTES_PER_SECOND;
     while (recentSound.length && recentSound[0].at + recentSound[0].data.length <= oldest) recentSound.shift();
-    const needed = encoder ? Math.min(oldest, base + (n / FPS) * BYTES_PER_SECOND) : oldest;
+    const needed = encoder ? Math.min(oldest, done, base + (n / FPS) * BYTES_PER_SECOND) : oldest;
     while (marks.length > 1 && marks[1].at <= needed) {
       const { picture } = marks.shift()!;
       if (!marks.some((m) => m.picture === picture)) picture.stop();
@@ -312,16 +342,18 @@ export const createVideo = (opts: VideoOptions) => {
   const collect = () => {
     const file = join(folder, `${kept.run}.m3u8`);
     if (!existsSync(file)) return;
-    let found = false;
+    let found = 0;
     for (const [, seconds, name] of readFileSync(file, 'utf8').matchAll(/#EXTINF:([\d.]+),[^\n]*\n(\d+)\.m4s/g)) {
       if (Number(name) !== kept.next || kept.next < firstPiece) continue;
       kept.pieces.push({ n: kept.next, seconds: Number(seconds), run: kept.run, breaks });
       kept.next++;
       breaks = false;
-      found = true;
+      found += Number(seconds);
       done += Math.round(Number(seconds) * RATE) * SAMPLE;
     }
     if (!found) return;
+    if (marks.length) settle();
+    else if (kept.left) kept.left.at += found; // finished just before a crash, in the same file as far as is known
     const gone = kept.pieces.splice(0, Math.max(0, kept.pieces.length - KEPT));
     kept.breaks += gone.filter((p) => p.breaks).length;
     remember();
@@ -402,7 +434,7 @@ export const createVideo = (opts: VideoOptions) => {
     child.stderr?.on('data', (d: Buffer) => (log = (log + d.toString()).slice(-2000)));
     for (const pipe of [child.stdin, child.stdio[3]]) pipe?.on('error', () => undefined); // reported by 'close'
     const gone = () => {
-      if (encoder !== child) return;
+      if (encoder !== child || closing) return;
       encoder = undefined;
       clearTimeout(later);
       again(log.trim());
@@ -417,16 +449,21 @@ export const createVideo = (opts: VideoOptions) => {
   const feed = () => {
     const pipe = encoder?.stdio[3] as Writable | undefined;
     while (pipe && !full) {
-      if (n >= Math.floor(((sent - base) / BYTES_PER_SECOND) * FPS)) return;
+      const due = ((sent - base) / BYTES_PER_SECOND) * FPS;
+      // At the end a last picture for the rest of the sound, unless that is only a rounding error.
+      if (n >= (closing ? Math.ceil(due - 0.01) : Math.floor(due))) {
+        if (closing) pipe.end();
+        return;
+      }
       const at = base + (n / FPS) * BYTES_PER_SECOND;
       const mark = markAt(at + 1);
       let frame = shown;
-      if (mark && mark.offset !== undefined) {
+      if (mark && !mark.still) {
         const { picture } = mark;
         const answer = picture.at(Math.round(((at - mark.at + mark.offset) / BYTES_PER_SECOND) * FPS));
         if (answer.ready) {
           if (late === picture) late = undefined;
-        } else if (late !== picture) {
+        } else if (late !== picture && !closing) {
           waitingSince ||= performance.now();
           if (performance.now() - waitingSince > patience) late = picture;
           clearTimeout(later);
@@ -460,6 +497,10 @@ export const createVideo = (opts: VideoOptions) => {
   const lookAfter = () => {
     collect();
     feed();
+    if (kept.left && sent - done > BACK_MAX * BYTES_PER_SECOND) {
+      kept.left = undefined;
+      remember();
+    }
     if (!encoder) return;
     const first = n <= 1;
     const stuck = full && performance.now() - movedAt > (first ? STUCK_AT_START : STUCK);
@@ -478,18 +519,34 @@ export const createVideo = (opts: VideoOptions) => {
     feed();
   };
 
-  const end = (keep: boolean) => {
+  /** Let the encoder finish its last piece, so that viewers miss nothing of what was sent. */
+  const finish = (child: ChildProcess) =>
+    new Promise<void>((ok) => {
+      closing = true;
+      const limit = setTimeout(ok, FINISH);
+      child.once('close', () => {
+        clearTimeout(limit);
+        ok();
+      });
+      child.stdin?.end();
+      feed();
+    });
+
+  /** Done at once, unless there is a last piece to wait for. */
+  const end = async (keep: boolean) => {
     if (!on) return;
     on = false;
     clearInterval(beat);
     clearTimeout(retry);
     clearTimeout(later);
+    if (keep && encoder) await finish(encoder);
     const child = encoder;
     encoder = undefined;
+    closing = false;
     child?.kill('SIGKILL');
+    collect();
     dropPictures();
     recentSound = [];
-    collect();
     if (keep) return;
     dropPieces();
     remember();
@@ -502,10 +559,20 @@ export const createVideo = (opts: VideoOptions) => {
     return kept.pieces.at(-1)?.run === kept.run ? 'good' : 'starting';
   };
 
+  const failed = safely((e: unknown) => {
+    throw e;
+  });
+
   return {
+    /** After a restart: where the pieces from before end, if the show can go on there. To be asked before `begin`. */
+    left: (): Place | undefined => {
+      if (!on) safely(collect)();
+      return kept.left;
+    },
     /** A show begins. `goesOn`: after a restart of the app, so the pieces from before stay in the list. */
     begin: safely((goesOn: boolean) => {
-      end(false);
+      if (closing) return; // the app is on its way out
+      end(false).catch(failed);
       mkdirSync(folder, { recursive: true });
       collect(); // what was finished just before a crash, or after the last show: now, or it would be taken for a piece of this one
       if (!goesOn) dropPieces();
@@ -518,11 +585,11 @@ export const createVideo = (opts: VideoOptions) => {
       beat = setInterval(safely(lookAfter), BEAT);
       startEncoder();
     }),
-    /** This file is next, played from `from` seconds on. It is seen once its first sound is sent. */
-    open: safely((file: string, from: number) => {
+    /** This file is next, played from `from` seconds on. It is seen once its first sound is sent. `key` names this play of it, for `left`. */
+    open: safely((file: string, from: number, key: string) => {
       if (!on || lost > RESTARTS_MAX) return;
       coming?.stop(); // that one never sounded
-      coming = openPicture(file, from);
+      coming = openPicture(file, from, key);
     }),
     /** Sound that was sent. `begins`: the first of the file opened last, and for how many bytes it is blended with the one before. */
     sound: safely((data: Buffer, begins?: number) => {
@@ -532,6 +599,10 @@ export const createVideo = (opts: VideoOptions) => {
         const half = Math.floor(begins / 2 / SAMPLE) * SAMPLE;
         marks.push({ at: sent + half, picture: coming, offset: half });
         coming = undefined;
+        if (marks.length === 1) {
+          settle();
+          remember();
+        }
       }
       take(data);
     }),
@@ -540,17 +611,18 @@ export const createVideo = (opts: VideoOptions) => {
       if (!on) return;
       const now = markAt(sent);
       for (const m of marks) if (m.at > sent) m.at += data.length;
-      if (now?.offset !== undefined) {
+      if (now && !now.still) {
+        const here = { picture: now.picture, offset: now.offset + sent - now.at };
         const stands = [
-          { at: sent, picture: now.picture },
-          { at: sent + data.length, picture: now.picture, offset: now.offset + sent - now.at },
+          { ...here, at: sent, still: true },
+          { ...here, at: sent + data.length },
         ];
         marks.splice(marks.indexOf(now) + 1, 0, ...stands);
       }
       take(data);
     }),
-    /** The show is over. `keep`: only because the app closes, so the pieces are needed again. */
-    end: safely(end),
+    /** The show is over. `keep`: only because the app closes, so the pieces are needed again, and the last one is waited for. */
+    end: (keep: boolean): Promise<void> => end(keep).catch(failed),
     /** The playlist for the player (m3u8), or undefined while there is nothing to see. */
     list: (): string | undefined => {
       const before = kept.pieces.slice(0, -LISTED);

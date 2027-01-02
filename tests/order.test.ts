@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, follow, jump, queueNext, type Order } from '../server/order';
+import { advance, back, follow, jump, queueNext, type Order } from '../server/order';
 
 const list = (text: string) => [...text];
 /** A show of single letters, with the letter on now. */
@@ -13,6 +13,19 @@ const plays = (order: Order, count: number) => {
 
 describe('the order of a show', () => {
   it('goes round', () => expect(plays(on('ABC', 'B'), 5)).toBe('BCABC'));
+
+  it('goes back to the item before, and plays on from there as it did', () => {
+    const order = on('ABCD', 'B');
+    expect(back(advance(order), { item: 'B', turn: 'B' })).toEqual(order);
+    expect(plays(back(on('ABC', 'A'), { item: 'C', turn: 'C' })!, 3)).toBe('CAB'); // round
+    expect(plays(back(on('A', 'A'), { item: 'A', turn: 'A' })!, 2)).toBe('AA');
+    const asked = queueNext(queueNext(order, 'X'), 'D');
+    expect(back(advance(asked), { item: 'B', turn: 'B' })).toEqual(asked); // the one on now is a request
+    expect(plays(back(queueNext(advance(order), 'X'), { item: 'B', turn: 'B' })!, 5)).toBe('BCXDA'); // one was made since
+    // Not if the list has changed since, or the requests would be at the other end of it.
+    expect(back(advance(order), { item: 'D', turn: 'D' })).toBeUndefined();
+    expect(back(queueNext(on('ABC', 'A'), 'X'), { item: 'C', turn: 'C' })).toBeUndefined();
+  });
 
   it('follows an edited playlist from the new place of the item on now', () => {
     expect(plays(follow(on('ABCD', 'B'), list('BDCA')), 5)).toBe('BDCAB'); // reordered

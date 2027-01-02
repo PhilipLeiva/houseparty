@@ -2,6 +2,15 @@
 // is there only while a show is on: when the host stops it, or it fails for good, there is nothing to go on with.
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { saveJson } from './json.ts';
+import { back } from './order.ts';
+
+/** The play before the one on now. */
+export interface Before {
+  key: string;
+  item: string;
+  /** See `Order`. */
+  turn: string;
+}
 
 export interface SavedShow {
   name: string;
@@ -14,6 +23,9 @@ export interface SavedShow {
   turn?: string;
   /** Seconds of the file that had been sent. Listeners play those out of what they have in hand. */
   position: number;
+  /** This play of the file, once it gave sound, and the one before if that came to its end: the picture may still be there. */
+  key?: string;
+  before?: Before;
   /** When this was saved (ms since epoch): the show was on until then. */
   at: number;
   /** Times it was started again without then running for a while. */
@@ -27,6 +39,21 @@ const LATE_MS = 10 * 60_000;
 /** After this many tries the show itself may be what brings the app down. */
 const TRIES_MAX = 3;
 
+const isBefore = (b: Partial<Before> | undefined): b is Before => [b?.key, b?.item, b?.turn].every((s) => typeof s === 'string');
+
+/**
+ * Where to go on so that viewers miss nothing: at the end of the last finished piece of the picture (`left`), which is a
+ * few seconds before what was sent. That may be in the file before. Without a picture the show goes on where it was.
+ */
+export const goOnAt = (show: SavedShow, left: { key: string; at: number } | undefined): SavedShow => {
+  if (!left) return show;
+  if (left.key === show.key) return { ...show, position: left.at };
+  const { items, index, queued, before } = show;
+  if (left.key !== before?.key) return show;
+  const order = back({ items, index, queued, turn: show.turn ?? items[index], leaving: false }, before);
+  return order ? { ...show, index: order.index, queued: order.queued, turn: order.turn, position: left.at } : show;
+};
+
 const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
 
 /** `file` empty: nothing is kept. */
@@ -37,7 +64,7 @@ export const createShowFile = (file: string) => ({
       if (!file || !existsSync(file)) return undefined;
       const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<SavedShow> | null;
       if (!raw || typeof raw.name !== 'string' || typeof raw.playlistId !== 'string') return undefined;
-      const { name, playlistId, items, queued, index, turn, position, at, tries, record } = raw;
+      const { name, playlistId, items, queued, index, turn, position, at, tries, record, key, before } = raw;
       if (!Array.isArray(items) || !items.every((i) => typeof i === 'string')) return undefined;
       if (!whole(index) || index >= items.length || !whole(queued) || !whole(tries) || tries >= TRIES_MAX) return undefined;
       if (typeof position !== 'number' || !(position >= 0) || typeof at !== 'number') return undefined;
@@ -46,6 +73,8 @@ export const createShowFile = (file: string) => ({
         ...{ name, playlistId, items, queued, index, position, at, tries },
         ...(typeof turn === 'string' && { turn }),
         ...(typeof record === 'string' && { record }),
+        ...(typeof key === 'string' && { key }),
+        ...(isBefore(before) && { before }),
       };
     } catch {
       return undefined;

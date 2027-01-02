@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createShowFile } from '../server/onair';
+import { createShowFile, goOnAt } from '../server/onair';
 
 const MINUTE = 60_000;
 const show = { name: 'Mix', playlistId: 'p', items: ['a.mp3', 'b.mp3'], queued: 0, index: 1, position: 12.5, at: 1_000_000, tries: 0 };
@@ -41,6 +41,24 @@ describe('the show on air, kept over a restart', () => {
       writeFileSync(file, text);
       expect(kept.read(show.at)).toBeUndefined();
     }
+  });
+
+  it('keeps which play of the file it was, and the one before', () => {
+    const kept = createShowFile(file);
+    const named = { ...show, key: 'k2', before: { key: 'k1', item: 'a.mp3', turn: 'a.mp3' } };
+    kept.write(named);
+    expect(kept.read(show.at)).toEqual(named);
+    writeFileSync(file, JSON.stringify({ ...show, key: 5, before: { key: 'k1' } }));
+    expect(kept.read(show.at)).toEqual(show);
+  });
+
+  it('goes on where the finished pieces of the picture end', () => {
+    const named = { ...show, turn: 'b.mp3', key: 'k2', before: { key: 'k1', item: 'a.mp3', turn: 'a.mp3' } };
+    expect(goOnAt(named, undefined)).toBe(named);
+    expect(goOnAt(named, { key: 'k2', at: 9 })).toEqual({ ...named, position: 9 });
+    expect(goOnAt(named, { key: 'k1', at: 200 })).toEqual({ ...named, index: 0, turn: 'a.mp3', position: 200 });
+    expect(goOnAt(named, { key: 'k0', at: 9 })).toBe(named); // of some other show
+    expect(goOnAt({ ...named, items: ['c.mp3', 'b.mp3'] }, { key: 'k1', at: 9 })).toMatchObject({ index: 1, position: 12.5 }); // edited away
   });
 
   it('keeps nothing without a file', () => {

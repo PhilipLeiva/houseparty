@@ -258,10 +258,10 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
   const close = () =>
     new Promise<void>((ok) => {
       for (const { parts } of installed) parts.close?.();
-      live.close();
+      const suspended = live.close();
       playback.close();
       server.closeAllConnections();
-      server.close(() => void library.close().then(ok));
+      server.close(() => void Promise.all([library.close(), suspended]).then(() => ok()));
     });
 
   void library.sync();

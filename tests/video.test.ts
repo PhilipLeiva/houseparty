@@ -1,7 +1,7 @@
 // The picture beside the sound, with real files: one colour and one tone per track, so that the finished pieces show
 // which of both belong together.
 import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -305,10 +305,145 @@ describe.skipIf(!hasFfmpeg)('the picture of the live show', () => {
     writeFileSync(join(dir, 'file'), '');
     video = engine({ folder: join(dir, 'file', 'live') }); // cannot be made
     video.begin(false);
-    video.open('x', 0);
+    video.open('x', 0, 'k');
     video.sound(Buffer.alloc(4), 0);
     video.end(false);
   }, 60_000);
+});
+
+describe.skipIf(!hasFfmpeg)('the picture after a restart of the app', () => {
+  const LENGTH = 9;
+  const RED_TO_LIME = [440, 1000] as const;
+  const kept = () => JSON.parse(readFileSync(join(dir, 'onair.json'), 'utf8'));
+  const numbers = () => JSON.parse(readFileSync(join(dir, 'live', 'pieces.json'), 'utf8'));
+  const air = (opts: Partial<StationOptions> = {}) => open(true, { showFile: join(dir, 'onair.json'), ...opts });
+  const begin = async (redSeconds = LENGTH) => {
+    folder();
+    clip('red.mp4', 'red', 440, redSeconds);
+    clip('lime.mp4', 'lime', 1000, 40);
+    clip('blue.mp4', 'blue', 1700, 40);
+    await air();
+    station!.start('Mix', ['red.mp4', 'lime.mp4', 'blue.mp4'], 'p');
+  };
+  /** The app starts again with what is in the folder. */
+  const again = async () => {
+    await air();
+    station!.resume();
+  };
+  /** What a crash leaves behind is what is on the disk at that moment. */
+  const crash = async () => {
+    const then = mkdtempSync(join(tmpdir(), 'dlc-crash-'));
+    for (const name of ['live', 'onair.json']) cpSync(join(dir, name), join(then, name), { recursive: true });
+    station!.stop();
+    ice!.close();
+    await until(() => started.every((s) => s.child.exitCode !== null || s.child.signalCode !== null));
+    await rm(join(dir, 'live'), { recursive: true, force: true, maxRetries: 30, retryDelay: 200 });
+    for (const name of ['live', 'onair.json']) cpSync(join(then, name), join(dir, name), { recursive: true });
+    await rm(then, { recursive: true, force: true });
+  };
+  /** Red and then lime, as long as they would have been without the restart, and no number missing or used twice. */
+  const expectNothingMissed = async (before: Listed[], redSeconds = LENGTH) => {
+    const last = before.at(-1)!;
+    expect(listed().map((p) => p.n)).toEqual(before.map((p) => p.n)); // there at once, for the pages that are still open
+    const since = () => listed().filter((p) => p.n > last.n);
+    await soon(() => since().length >= 3 && watch(since()).colours.includes('lime'));
+    const after = since();
+    expect(after.map((p) => p.n)).toEqual(after.map((_, i) => last.n + 1 + i));
+    expect([after[0].breaks, after.slice(1).some((p) => p.breaks), after[0].first === last.first]).toEqual([true, false, false]);
+    const seen = watch(after);
+    expect(seen.colours[0]).toBe('red');
+    const turned = before.reduce((sum, p) => sum + p.seconds, 0) + seen.turn(...RED_TO_LIME);
+    expect(Math.abs(turned - redSeconds)).toBeLessThan(0.15);
+    expect(Math.abs(seen.turn(...RED_TO_LIME) - seen.appears('lime'))).toBeLessThan(0.1);
+  };
+
+  it('finishes the last piece when the app closes, and goes on right after it', async () => {
+    await begin(20);
+    await soon(() => listed().length >= 3);
+    await new Promise((r) => setTimeout(r, 700)); // somewhere in a piece
+    await station!.suspend();
+    const { position, at } = kept();
+    expect(Date.now() - at).toBeLessThan(2500);
+    const { pieces, left } = numbers();
+    const total = pieces.reduce((sum: number, p: Listed) => sum + p.seconds, 0);
+    // All that was sent is in the pieces. The saved position comes from the clock, so it is a little off; the place is exact.
+    expect(Math.abs(total - position)).toBeLessThan(0.4);
+    expect(Math.abs(total - left.at)).toBeLessThan(0.05);
+    expect(pieces.at(-1).seconds).toBeLessThan(2);
+    ice!.close();
+    await again();
+    await expectNothingMissed(listed(), 20);
+  }, 90_000);
+
+  it('goes on at the end of the last finished piece after a crash, not where the sound was', async () => {
+    await begin(13);
+    await soon(() => listed().length >= 2);
+    await crash();
+    const { pieces, left, next } = numbers();
+    expect(left.at).toBeCloseTo(pieces.length * 2, 1);
+    writeFileSync(join(dir, 'live', `${next}.m4s.tmp`), 'half a piece');
+    await again();
+    expect(existsSync(join(dir, 'live', `${next}.m4s.tmp`))).toBe(false);
+    expect(station!.status()).toMatchObject({ index: 0, item: 'red.mp4' });
+    await expectNothingMissed(listed(), 13);
+  }, 90_000);
+
+  it('goes back to the file before when the sound was already in the next one', async () => {
+    await begin(5);
+    // The first 8 s are sent at once, so lime is on long before its pieces are made.
+    await until(() => existsSync(join(dir, 'onair.json')) && kept().index === 1 && Boolean(kept().key) && listed().length > 0, 40);
+    expect(listed().length).toBeLessThan(3);
+    await crash();
+    expect(kept()).toMatchObject({ index: 1, before: { item: 'red.mp4', key: numbers().left.key } });
+    await again();
+    expect(station!.status()).toMatchObject({ index: 0, item: 'red.mp4' });
+    await expectNothingMissed(listed(), 5);
+    expect(station!.status()).toMatchObject({ index: 1, item: 'lime.mp4' });
+  }, 90_000);
+
+  it('does not go back to a file that the host has left', async () => {
+    await begin(40);
+    await soon(() => listed().length >= 2);
+    station!.jump('blue.mp4');
+    await until(() => Boolean(kept().key) && kept().index === 2, 40);
+    await crash();
+    await again();
+    const last = listed().at(-1)!.n; // with what was finished just before the crash
+    expect(station!.status()).toMatchObject({ index: 2, item: 'blue.mp4' });
+    await soon(() => listed().filter((p) => p.n > last).length >= 2);
+    expect(watch(listed().filter((p) => p.n > last)).colours[0]).toBe('blue');
+  }, 90_000);
+
+  it('goes on when pieces are missing, and never with a number from before', async () => {
+    await begin(40);
+    await soon(() => listed().length >= 3);
+    await crash();
+    const { pieces, next } = numbers();
+    await rm(join(dir, 'live', `${pieces.at(-1).n}.m4s`));
+    await again();
+    expect(video!.list()).toBeUndefined();
+    await soon(() => listed().length >= 2);
+    expect(listed()[0]).toMatchObject({ n: next, breaks: true });
+  }, 90_000);
+
+  it('does not go on after Stop, or after more than 10 minutes', async () => {
+    await begin(40);
+    await soon(() => listed().length >= 2);
+    await crash();
+    const { next } = numbers();
+    writeFileSync(join(dir, 'onair.json'), JSON.stringify({ ...kept(), at: Date.now() - 11 * 60_000 }));
+    await again();
+    expect([station!.status().live, video!.list()]).toEqual([false, undefined]);
+    // A new show after that: nothing of the old one, and higher numbers.
+    station!.start('Mix', ['lime.mp4']);
+    expect(video!.list()).toBeUndefined();
+    await soon(() => listed().length >= 1);
+    expect(listed()[0].n).toBe(next);
+    station!.stop();
+    ice!.close();
+    await again();
+    expect([station!.status().live, video!.list(), numbers().left]).toEqual([false, undefined, undefined]);
+  }, 90_000);
 });
 
 /** Enough to look at without asking ffmpeg again and again. */
@@ -380,6 +515,49 @@ describe('the list of pieces', () => {
     video.begin(false);
     expect(video.list()).toBeUndefined();
     expect(JSON.parse(readFileSync(join(dir, 'live', 'pieces.json'), 'utf8')).next).toBe(12);
+  });
+
+  it('knows where the pieces end, also of one that was finished just before a crash', () => {
+    folder();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    keep([{ n: 10, run: 3, breaks: true }], 11);
+    const file = join(dir, 'live', 'pieces.json');
+    const withPlace = (left: unknown) => writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), left }));
+    withPlace({ key: 'a', at: 50.5 });
+    finished(3, 10, 11);
+    video = engine({ spawn: quiet });
+    expect(video.left()).toEqual({ key: 'a', at: 52.5 });
+    expect(video.left()).toEqual({ key: 'a', at: 52.5 });
+    video.begin(true);
+    expect(listed().map((p) => p.n)).toEqual([10, 11]);
+    for (const bad of [null, 5, { key: 'a' }, { key: 1, at: 2 }, { key: 'a', at: -1 }]) {
+      withPlace(bad);
+      expect(engine({ spawn: quiet }).left()).toBeUndefined();
+    }
+  });
+
+  it('forgets where the pieces end once the sound is far ahead of them', () => {
+    folder();
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      video = engine({ spawn: quiet, look: async () => ({ video: false, soundAt: 0 }) });
+      video.begin(false);
+      expect(video.left()).toBeUndefined();
+      video.open('x', 7, 'k');
+      const second = Buffer.alloc(44100 * 4);
+      video.sound(second, 0);
+      expect(video.left()).toEqual({ key: 'k', at: 7 }); // no piece yet: where it began
+      for (let i = 1; i < 12; i++) video.sound(second);
+      vi.advanceTimersByTime(300);
+      expect(video.left()).toEqual({ key: 'k', at: 7 });
+      video.sound(second);
+      vi.advanceTimersByTime(300);
+      expect(video.left()).toBeUndefined();
+      expect(JSON.parse(readFileSync(join(dir, 'live', 'pieces.json'), 'utf8')).left).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('lists only what follows a piece that is missing', async () => {
@@ -495,7 +673,8 @@ describe.skipIf(!hasFfmpeg)('the picture on the listen port', () => {
     const state = { list: '#EXTM3U\n' as string | undefined, as: 'good' as ReturnType<Video['status']>['state'] };
     writeFileSync(join(dir, '1.m4s'), 'piece');
     const stub: Video = {
-      ...{ begin: () => undefined, open: () => undefined, sound: () => undefined, silence: () => undefined, end: () => undefined },
+      ...{ begin: () => undefined, open: () => undefined, sound: () => undefined, silence: () => undefined },
+      ...{ left: () => undefined, end: async () => undefined },
       list: () => state.list,
       path: (name) => (name === '1.m4s' ? join(dir, name) : undefined),
       status: () => ({ state: state.as, frames: 0, repeated: 0, restarts: 0 }),
