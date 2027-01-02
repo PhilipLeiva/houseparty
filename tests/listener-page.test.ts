@@ -650,12 +650,13 @@ describe('listener page, settings', () => {
       );
     });
 
-    it('says what the host sees, and ties the audio to the page without the key of the listener', async () => {
+    it('keeps what the host sees hidden for now, and ties the audio to the page without the key of the listener', async () => {
       await open(live);
       expect(panel().textContent).toMatch(
         /What the host sees.*came and went.*listened before.*no names or addresses.*deleted after 30 days/s,
       );
       expect(panel().textContent).not.toMatch(/anonym/i);
+      expect(box('count-me').closest('[hidden]')).toBe(document.getElementById('record'));
       expect(box('count-me').checked).toBe(true);
       const audio = await listen();
       const [page] = events();

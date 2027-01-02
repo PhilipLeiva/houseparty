@@ -1447,6 +1447,7 @@ ${LEVEL_OPTIONS}
     <h3>Look</h3>
     <label class="opt"><input id="colours" type="checkbox"><span>Colours from the cover<small>The page takes its colours from the picture of the song.</small></span></label>
     <label class="opt"><input id="calm" type="checkbox"><span>Reduce motion<small>Less moving: no floating emoji, fades or slides. Follows your phone until you choose.</small></span></label>
+    <div id="record" hidden>
     <h3>What the host sees</h3>
     <ul class="sees">
       <li>How many people are listening, and the nicknames of those who have this page open.</li>
@@ -1457,6 +1458,7 @@ ${LEVEL_OPTIONS}
     <label class="opt count"><input id="count-me" type="checkbox"><span>Count me in the record<small>Turn this off to be left out. You can still listen, chat and like. Shows that are over stay as they are.</small></span></label>
     <p id="count-asked" class="hint" hidden>Your browser asks websites not to collect data about you, so you are left out.</p>
     <p id="counted" class="hint" role="status"></p>
+    </div>
     <h3>This device</h3>
     <button id="forget" type="button">Forget my nickname and settings</button>
     <p id="forgot" class="hint" role="status"></p>

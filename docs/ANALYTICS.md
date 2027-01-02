@@ -19,6 +19,8 @@ Status: the record of shows and tracks (#188), of their audience (#189) and the 
 - **Limits:** 1000 people a show (the first 1000 count), 1000 visits remembered. A full day with 25 places taken by somebody new every half hour stays under 300 KB and takes some 30 ms to work out.
 - `sessions` go 30 days after the show, at the start of the app and once a day. Backups made before then still have them, which the page says.
 
+**The notice and the switch are hidden** on the listener page since 2027-01-01, by the owner's decision, for now. The code is complete and tested: take `hidden` off `#record` in `server/listener-page.ts` to show them. Until then shows are recorded without listeners being told, and they cannot choose to be left out; a browser that sends Global Privacy Control still is. Settle this before the app goes to others (#86): what hosts in the EU must tell listeners is a question for #118.
+
 There is no screen for any of it until #190, and no switch for the host to turn recording off.
 
 **Built in #195.** `scripts/github-numbers.mjs` writes stars, clones, cloners, visitors and outside issues per week into the log in [MARKET.md](MARKET.md), run weekly by `scripts/schedule-github-numbers.ps1` (log: `github-numbers.log`). It runs on the owner's PC because the traffic numbers need push access, which the token of a GitHub workflow does not have. A week that GitHub only has part of is marked, and never replaces a fuller row. **Copy a report** is in Settings: `GET /api/report` (`server/report.ts`, signed in only) gives version, plugins, library size in ranges, and for the last 30 days shows, hours and tracks in ranges, shows that ended badly and stream trouble by kind. For that, a show's file now has `trouble`: `[{at, kind}]`, at most 200. Since #189 it also gives the largest number of listeners in a show and how many were turned away, in ranges. Tests: `tests/report.test.ts`, `tests/github-numbers.test.ts`, `tests/report-ui.test.tsx`.
@@ -52,7 +54,7 @@ None of this can be reconstructed later. So **recording comes first and screens 
 
 1. **Record shows, not people.** A listener gets a random number that is good for one show. Two shows cannot be joined to follow one person.
 2. **Never recorded:** nicknames, chat text, request text, IP addresses, browser strings, location, listener keys.
-3. **Do not call it anonymous.** In a group of six friends the host can often tell who left. The listener page says plainly what the host sees.
+3. **Do not call it anonymous.** In a group of six friends the host can often tell who left. The listener page has a text that says plainly what the host sees; the owner has it hidden since 2027-01-01 (see "Built in #189").
 4. **Counts, not percentages, below 10 listeners.** "2 of 3 left" is a fact; "67% drop-off" is noise.
 5. **Nothing changes by itself.** Numbers never reorder a playlist or skip a track, as with likes today.
 6. **Statistics never touch the music.** A failure to record is logged and ignored, and nothing is written to disk in the audio path.
@@ -227,7 +229,7 @@ Charts are drawn as SVG by hand, with no library, and each has the same numbers 
 
 **First:** 188 and 189 together, since every show before them is lost, and the GitHub half of 195, since those numbers expire after 14 days. **Then** 190 and 191. The rest can wait for real use.
 
-189 must not be split: recording an audience before the page says so would break rule 3.
+189 was not to be split, so that nothing is recorded before the page says so. The notice was built with it and then hidden by the owner; see "Built in #189".
 
 This does not change what comes before launch: #118 and #86 stay ahead of 190 and later.
 
