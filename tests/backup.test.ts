@@ -16,6 +16,8 @@ beforeEach(() => {
   writeFileSync(dir('downloads/half.mp3.part'), 'partial');
   mkdirSync(dir('data/converted'));
   writeFileSync(dir('data/converted/abc.mp4'), 'made again when asked');
+  mkdirSync(dir('data/live'));
+  writeFileSync(dir('data/live/pieces.json'), 'never whole for long');
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -36,6 +38,7 @@ describe('runBackup', () => {
     expect(readFileSync(at('downloads/album/song.mp3'), 'utf8')).toBe('audio');
     expect(existsSync(at('downloads/half.mp3.part'))).toBe(false);
     expect(existsSync(at('data/converted'))).toBe(false);
+    expect(existsSync(at('data/live'))).toBe(false);
     expect(readFileSync(at('manifest.sha256'), 'utf8')).toContain('  data/notes.json\n');
   });
 

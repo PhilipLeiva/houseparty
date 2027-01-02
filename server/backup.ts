@@ -6,6 +6,7 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:
 import { dirname, join, relative, sep } from 'node:path';
 import { CONVERTED_DIR } from './playback.ts';
 import { EDIT_PREFIX } from './tags.ts';
+import { LIVE_DIR } from './video.ts';
 
 export const BACKUPS_KEPT = 2;
 const PREFIX = 'houseparty-app-';
@@ -84,8 +85,8 @@ export const runBackup = async (opts: {
       if (!dir) continue;
       for (const file of await filesIn(dir)) {
         const rel = `${folder}/${relative(dir, file).split(sep).join('/')}`;
-        // Up to 3 GB of copies that "Play anyway" makes again when asked.
-        if (!rel.startsWith(`data/${CONVERTED_DIR}/`)) await copy(file, rel);
+        // Up to 3 GB of copies that "Play anyway" makes again when asked, and the last minute of the live picture.
+        if (![CONVERTED_DIR, LIVE_DIR].some((skipped) => rel.startsWith(`data/${skipped}/`))) await copy(file, rel);
       }
     }
 
