@@ -3,7 +3,7 @@ import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { mediaType } from '../lib/media.ts';
 import type { Playlist } from '../lib/playlists.ts';
-import { readArtwork, readDuration, readInfo } from './tags.ts';
+import { readArtwork, readDuration, readInfo, readPicture } from './tags.ts';
 import { drawThumb } from './thumb.ts';
 import { readJson } from './json.ts';
 import { timedLines } from './lyrics.ts';
@@ -13,6 +13,7 @@ import { createListening } from './listening.ts';
 import { createRatings } from './ratings.ts';
 import { createShows } from './shows.ts';
 import { createListenServer, createStation } from './stream.ts';
+import { createVideo, LIVE_DIR } from './video.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
 import type { PlaylistStore } from './playlists.ts';
@@ -62,6 +63,15 @@ export const createLive = (
           lines: (item) => timedLines(resolveInside, item),
           tags: async (file) => (await readInfo(tools, file)).tags,
           shows,
+          video:
+            cfg.streamVideo && cfg.dataDir
+              ? createVideo({
+                  ffmpeg: cfg.ffmpegBin,
+                  folder: join(cfg.dataDir, LIVE_DIR),
+                  look: (file) => readPicture(tools, file),
+                  artwork: (file) => readArtwork(tools, file),
+                })
+              : undefined,
           ended: listening.refresh,
         })
       : undefined;

@@ -31,6 +31,8 @@ export interface ServerConfig {
   /** Listener-only port, and the address it has for people elsewhere (empty: this computer). */
   streamPort: number;
   streamPublicUrl: string;
+  /** Make a picture to go with the live sound (server/video.ts). Nothing serves it yet, so this is for development only. */
+  streamVideo?: boolean;
 }
 
 export const configFromEnv = (env: NodeJS.ProcessEnv): ServerConfig => ({
@@ -52,4 +54,5 @@ export const configFromEnv = (env: NodeJS.ProcessEnv): ServerConfig => ({
   icecastPassword: env.STREAM_SOURCE_PASSWORD ?? '',
   streamPort: Number(env.STREAM_PORT ?? 8002),
   streamPublicUrl: (env.STREAM_PUBLIC_URL ?? '').replace(/\/+$/, ''),
+  streamVideo: env.STREAM_VIDEO === 'on',
 });

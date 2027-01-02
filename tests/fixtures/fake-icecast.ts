@@ -57,11 +57,14 @@ export const fakeIcecast = ({ fromStart = false } = {}) => {
     drop();
     server.close();
   };
-  return { server, seen, drop, close };
+  /** With `fromStart`: what a mount was sent so far. */
+  const recorded = (mount: string) => Buffer.concat(sent.get(mount) ?? []);
+  return { server, seen, drop, close, recorded };
 };
 
-export const until = async (test: () => boolean | Promise<boolean>) => {
-  for (let i = 0; i < 100; i++) {
+/** `seconds` is a limit, not an expected time. */
+export const until = async (test: () => boolean | Promise<boolean>, seconds = 10) => {
+  for (let i = 0; i < seconds * 10; i++) {
     if (await test()) return;
     await new Promise((r) => setTimeout(r, 100));
   }

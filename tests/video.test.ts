@@ -1,0 +1,426 @@
+// The picture beside the sound, with real files: one colour and one tone per track, so that the finished pieces show
+// which of both belong together.
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createStation, type Station, type StationOptions } from '../server/stream';
+import { readArtwork, readPicture } from '../server/tags';
+import { createVideo, type Video, type VideoOptions } from '../server/video';
+import { fakeIcecast, listen, port, until } from './fixtures/fake-icecast';
+
+const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+const tools = { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
+const RATE = 8000;
+const FPS = 30;
+
+let dir = '';
+let ice: ReturnType<typeof fakeIcecast> | undefined;
+let station: Station | undefined;
+let video: Video | undefined;
+/** Everything the video started, by what it is for. */
+let started: { encoder: boolean; child: ChildProcess }[] = [];
+
+afterEach(async () => {
+  station?.stop();
+  video?.end(false);
+  ice?.close();
+  [station, video, ice, started] = [undefined, undefined, undefined, []];
+  vi.restoreAllMocks();
+  await rm(dir, { recursive: true, force: true, maxRetries: 30, retryDelay: 200 });
+});
+
+/** A whole show takes a while on a computer with other things to do. */
+const soon = (test: () => boolean | Promise<boolean>) => until(test, 40);
+const ffmpeg = (...args: string[]) => {
+  const { status, stderr } = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { cwd: dir, encoding: 'utf8' });
+  if (status) throw new Error(stderr);
+};
+const folder = () => {
+  dir = mkdtempSync(join(tmpdir(), 'dlc-video-'));
+};
+/** A file of one colour and one tone. */
+const clip = (name: string, colour: string, hertz: number, seconds: number, size = '320x180', rate = 25) =>
+  ffmpeg(
+    ...['-f', 'lavfi', '-i', `color=c=${colour}:s=${size}:r=${rate}:d=${seconds}`, '-f', 'lavfi', '-i', `sine=f=${hertz}:d=${seconds}`],
+    ...['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', name],
+  );
+
+const engine = (opts: Partial<VideoOptions> = {}) =>
+  createVideo({
+    ...{
+      ffmpeg: 'ffmpeg',
+      folder: join(dir, 'live'),
+      look: (file) => readPicture(tools, file),
+      artwork: (file) => readArtwork(tools, file),
+    },
+    spawn: ((bin: string, args: string[], more: object) => {
+      const child = spawn(bin, args, more);
+      started.push({ encoder: args.includes('libx264'), child });
+      return child;
+    }) as typeof spawn,
+    patience: 20_000, // a busy computer must not change what is seen
+    ...opts,
+  });
+
+const open = async (withVideo = true, opts: Partial<StationOptions> = {}, more: Partial<VideoOptions> = {}) => {
+  ice = fakeIcecast({ fromStart: true });
+  await listen(ice.server);
+  video = withVideo ? engine(more) : undefined;
+  station = createStation({
+    ...{ ffmpeg: 'ffmpeg', icecastUrl: `http://127.0.0.1:${port(ice.server)}`, password: 'pw', tokenFile: join(dir, 'stream.json') },
+    ...{ resolve: async (item) => join(dir, item), video, ...opts },
+  });
+};
+
+interface Listed {
+  n: number;
+  seconds: number;
+  first: string;
+  breaks: boolean;
+}
+const listed = (list = video!.list()): Listed[] => {
+  const out: Listed[] = [];
+  let [breaks, first, seconds] = [false, '', 0];
+  for (const line of (list ?? '').split('\n')) {
+    if (line === '#EXT-X-DISCONTINUITY') breaks = true;
+    else if (line.startsWith('#EXT-X-MAP')) first = /"(.+)"/.exec(line)![1];
+    else if (line.startsWith('#EXTINF')) seconds = parseFloat(line.slice(8));
+    else if (line.endsWith('.m4s')) {
+      out.push({ n: parseInt(line), seconds, first, breaks });
+      breaks = false;
+    }
+  }
+  return out;
+};
+const seconds = () => listed().reduce((sum, p) => sum + p.seconds, 0);
+
+/** What the pieces of one encoder show and sound like. */
+const watch = (pieces: Listed[]) => {
+  const file = join(dir, 'watched.mp4');
+  writeFileSync(file, Buffer.concat([pieces[0].first, ...pieces.map((p) => `${p.n}.m4s`)].map((name) => readFileSync(video!.path(name)!))));
+  const read = (...args: string[]) => spawnSync('ffmpeg', ['-v', 'error', '-i', file, ...args, 'pipe:1'], { maxBuffer: 1e9 }).stdout;
+  const pictures = read('-map', '0:v', '-vf', 'crop=200:200,scale=1:1,format=rgb24', '-fps_mode', 'passthrough', '-f', 'rawvideo');
+  const sound = read('-map', '0:a', '-f', 's16le', '-ar', `${RATE}`, '-ac', '1');
+  const colours: string[] = [];
+  for (let i = 0; i < pictures.length; i += 3) {
+    const rgb = [...pictures.subarray(i, i + 3)];
+    const most = rgb.indexOf(Math.max(...rgb));
+    colours.push(rgb[most] < 60 ? 'black' : rgb.filter((v) => v > 120).length > 1 ? 'white' : ['red', 'lime', 'blue'][most]);
+  }
+  /** How loud a tone is during the tenth of a second around there. */
+  const loud = (hertz: number, at: number) => {
+    let [re, im] = [0, 0];
+    const size = RATE / 10;
+    const from = Math.round(at * RATE) - size / 2;
+    for (let i = Math.max(0, from); i < Math.min(from + size, sound.length / 2); i++) {
+      const v = sound.readInt16LE(i * 2);
+      re += v * Math.cos((2 * Math.PI * hertz * i) / RATE);
+      im += v * Math.sin((2 * Math.PI * hertz * i) / RATE);
+    }
+    return (2 * Math.hypot(re, im)) / size;
+  };
+  /** When this tone is first the louder of the two. */
+  const turn = (before: number, after: number) => {
+    for (let at = 0.1; at < sound.length / 2 / RATE; at += 0.01) if (loud(after, at) > loud(before, at) && loud(after, at) > 300) return at;
+    return NaN;
+  };
+  return { colours, loud, turn, seconds: sound.length / 2 / RATE, appears: (colour: string) => colours.indexOf(colour) / FPS };
+};
+
+describe.skipIf(!hasFfmpeg)('the picture of the live show', () => {
+  it('changes with the sound, whatever the shape of the files, and shows the cover of a song', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 4);
+    clip('lime.mkv', 'lime', 1000, 4, '180x320', 50);
+    ffmpeg('-f', 'lavfi', '-i', 'color=c=blue:s=300x300', '-frames:v', '1', 'cover.png');
+    const song = ['-map', '0', '-map', '1', '-disposition:v', 'attached_pic', '-c:v', 'mjpeg', '-pix_fmt', 'yuvj420p'];
+    ffmpeg('-f', 'lavfi', '-i', 'sine=f=1700:d=4', '-i', 'cover.png', ...song, 'blue.mp3');
+    ffmpeg('-f', 'lavfi', '-i', 'sine=f=2400:d=40', 'nothing.mp3');
+    await open();
+    station!.start('Mix', ['red.mp4', 'lime.mkv', 'blue.mp3', 'nothing.mp3']);
+    expect([video!.status().state, video!.list()]).toEqual(['starting', undefined]);
+    await soon(() => seconds() >= 14);
+    expect(video!.status()).toMatchObject({ state: 'good', restarts: 0, repeated: 0 });
+    expect(listed().every((p) => p.seconds === 2)).toBe(true);
+    const seen = watch(listed());
+    for (const [before, after, colour] of [
+      [440, 1000, 'lime'],
+      [1000, 1700, 'blue'],
+      [1700, 2400, 'black'],
+    ] as const)
+      expect(Math.abs(seen.turn(before, after) - seen.appears(colour))).toBeLessThan(0.1);
+    expect(seen.colours[0]).toBe('red');
+  }, 60_000);
+
+  it('changes halfway through a crossfade', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 10);
+    clip('lime.mp4', 'lime', 1000, 40);
+    await open();
+    station!.setCrossfade(3);
+    station!.start('Mix', ['red.mp4', 'lime.mp4']);
+    await soon(() => seconds() >= 12);
+    const seen = watch(listed());
+    expect(seen.appears('lime')).toBeGreaterThan(8.3); // 7 s, and half of 3
+    expect(Math.abs(seen.turn(440, 1000) - seen.appears('lime'))).toBeLessThan(0.25);
+  }, 60_000);
+
+  it('leaves pictures out when a decoder is late, so that what follows is on time', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 12); // past the first 8 s, which are sent at once
+    // Lime for 6 s, then blue, each with its tone.
+    clip('lime.mp4', 'lime', 1000, 6);
+    clip('blue.mp4', 'blue', 1700, 30);
+    writeFileSync(join(dir, 'both.txt'), "file 'lime.mp4'\nfile 'blue.mp4'\n");
+    ffmpeg('-f', 'concat', '-i', 'both.txt', '-c', 'copy', 'late.mp4');
+    const look: VideoOptions['look'] = async (file) => {
+      if (file.endsWith('late.mp4')) await new Promise((r) => setTimeout(r, 2000));
+      return readPicture(tools, file);
+    };
+    await open(true, {}, { look, patience: 100 });
+    station!.start('Mix', ['red.mp4', 'late.mp4']);
+    await soon(() => watchable() && watch(listed()).colours.includes('blue'));
+    const seen = watch(listed());
+    expect(video!.status().repeated).toBeGreaterThan(0);
+    expect(seen.appears('lime')).toBeGreaterThan(seen.turn(440, 1000) + 0.5); // red stood still until then
+    const seenSinceRed = seen.colours.slice(seen.colours.indexOf('red'));
+    expect(Math.abs(seen.turn(1000, 1700) - seen.appears('blue'))).toBeLessThan(0.15);
+    expect(seenSinceRed).not.toContain('black');
+  }, 60_000);
+
+  it('follows a skip to the next track', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 40);
+    clip('lime.mp4', 'lime', 1000, 40);
+    await open();
+    station!.start('Mix', ['red.mp4', 'lime.mp4']);
+    await soon(() => video!.status().frames > 30);
+    station!.skip();
+    await soon(() => watchable() && watch(listed()).colours.includes('lime'));
+    const seen = watch(listed());
+    expect(Math.abs(seen.turn(440, 1000) - seen.appears('lime'))).toBeLessThan(0.1);
+    expect(video!.status()).toMatchObject({ state: 'good', restarts: 0 });
+  }, 60_000);
+
+  it('begins where the sound begins, also in a file where that is later', async () => {
+    folder();
+    // Red for 2 s without sound, then lime with it.
+    ffmpeg(
+      ...['-f', 'lavfi', '-i', 'color=c=red:s=320x180:r=25:d=2', '-f', 'lavfi', '-i', 'color=c=lime:s=320x180:r=25:d=20'],
+      ...['-filter_complex', '[0][1]concat=n=2', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', 'mute.mkv'],
+    );
+    ffmpeg('-f', 'lavfi', '-i', 'sine=f=440:d=20', 'tone.mka');
+    ffmpeg('-i', 'mute.mkv', '-itsoffset', '2', '-i', 'tone.mka', '-map', '0', '-map', '1', '-c', 'copy', 'late.mkv');
+    expect((await readPicture(tools, join(dir, 'late.mkv'))).soundAt).toBeCloseTo(2, 1);
+    await open();
+    station!.start('Late', ['late.mkv']);
+    await soon(() => seconds() >= 4);
+    expect(new Set(watch(listed()).colours)).toEqual(new Set(['lime']));
+  }, 60_000);
+
+  it('goes on after the encoder is lost, with nothing missing and the numbers going up', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 9);
+    clip('lime.mp4', 'lime', 1000, 40);
+    const told = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    station!.start('Mix', ['red.mp4', 'lime.mp4']);
+    await soon(() => listed().length >= 3);
+    started.find((s) => s.encoder)!.child.kill('SIGKILL');
+    await soon(() => seconds() >= 14);
+    const all = listed();
+    expect(all.map((p) => p.n)).toEqual(all.map((_, i) => all[0].n + i));
+    const second = all.filter((p) => p.first !== all[0].first);
+    const first = all.filter((p) => p.first === all[0].first);
+    expect([all[0].breaks, all.slice(1).filter((p) => p.breaks)]).toEqual([true, [second[0]]]);
+    // The change of track is where it would have been without the fault.
+    const before = first.reduce((sum, p) => sum + p.seconds, 0);
+    const seen = watch(second);
+    expect(Math.abs(before + seen.turn(440, 1000) - 9)).toBeLessThan(0.15);
+    expect(Math.abs(seen.turn(440, 1000) - seen.appears('lime'))).toBeLessThan(0.1);
+    expect(video!.status()).toMatchObject({ state: 'good', restarts: 1 });
+    expect(told.mock.calls.flat().join()).toContain('Stream video: the encoder ended');
+    expect(station!.status().health!.problems).toEqual([]); // the sound had none
+  }, 60_000);
+
+  it('stands still while the sound waits for a file, and keeps its place after it', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 4);
+    clip('lime.mp4', 'lime', 1000, 40);
+    const late = () => new Promise<undefined>((ok) => setTimeout(() => ok(undefined), 4500));
+    await open(true, { resolve: async (item) => (item.startsWith('gone') ? late() : join(dir, item)) });
+    station!.start('Mix', ['red.mp4', 'gone1.mp4', 'gone2.mp4', 'lime.mp4']);
+    await soon(() => watchable() && watch(listed()).colours.includes('lime'));
+    const seen = watch(listed());
+    expect(seen.appears('lime')).toBeGreaterThan(5);
+    expect(Math.abs(seen.turn(440, 1000) - seen.appears('lime'))).toBeLessThan(0.1);
+    expect(seen.colours).not.toContain('black');
+  }, 60_000);
+
+  it('leaves the sound exactly as it is', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 6);
+    clip('lime.mp4', 'lime', 1000, 40);
+    const record = async (withVideo: boolean) => {
+      await open(withVideo);
+      station!.start('Mix', ['red.mp4', 'lime.mp4']);
+      let heard = Buffer.alloc(0);
+      await soon(async () => {
+        heard = ice!.recorded('/live.mp3');
+        return heard.length > 13 * 16_000;
+      });
+      expect(station!.status().health!.problems).toEqual([]);
+      station!.stop();
+      ice!.close();
+      return heard.subarray(0, 13 * 16_000);
+    };
+    const [without, withVideo] = [await record(false), await record(true)];
+    expect(video!.status().frames).toBeGreaterThan(30);
+    expect(withVideo.equals(without)).toBe(true);
+  }, 60_000);
+
+  it('never throws into the sound, whatever happens to it', async () => {
+    folder();
+    clip('red.mp4', 'red', 440, 30);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const broken = vi.fn(() => {
+      throw new Error('no more processes');
+    });
+    await open(true, {}, { spawn: broken as unknown as typeof spawn });
+    station!.start('Mix', ['red.mp4']);
+    await soon(() => station!.status().health?.state === 'good' && ice!.recorded('/live.mp3').length > 16_000);
+    await soon(() => broken.mock.calls.length > 2);
+    expect(video!.status().state).toBe('down');
+    expect(video!.list()).toBeUndefined();
+    station!.stop();
+    writeFileSync(join(dir, 'file'), '');
+    video = engine({ folder: join(dir, 'file', 'live') }); // cannot be made
+    video.begin(false);
+    video.open('x', 0);
+    video.sound(Buffer.alloc(4), 0);
+    video.end(false);
+  }, 60_000);
+});
+
+/** Enough to look at without asking ffmpeg again and again. */
+const watchable = () => listed().length >= 4;
+
+describe('the list of pieces', () => {
+  const quiet = (() => {
+    throw new Error('not in this test');
+  }) as unknown as typeof spawn;
+  const keep = (pieces: { n: number; run: number; breaks?: boolean }[], next: number, breaks = 0) => {
+    mkdirSync(join(dir, 'live'), { recursive: true });
+    for (const { n, run } of pieces) for (const name of [`${n}.m4s`, `${run}.mp4`]) writeFileSync(join(dir, 'live', name), '');
+    const all = pieces.map((p) => ({ seconds: 2, breaks: false, ...p }));
+    writeFileSync(join(dir, 'live', 'pieces.json'), JSON.stringify({ next, run: pieces.at(-1)?.run ?? 1, breaks, pieces: all }));
+  };
+
+  it('goes on after a restart with the pieces from before, and never gives a number twice', () => {
+    folder();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    keep(
+      Array.from({ length: 20 }, (_, i) => ({ n: 100 + i, run: i < 10 ? 7 : 8, breaks: i === 2 || i === 10 })),
+      120,
+      4,
+    );
+    writeFileSync(join(dir, 'live', '120.m4s.tmp'), 'half');
+    writeFileSync(join(dir, 'live', '120.m4s'), 'never listed');
+    video = engine({ spawn: quiet });
+    expect(video.list()).toBeUndefined();
+    video.begin(true);
+    expect(video.list()).toMatch(/SEQUENCE:105\n#EXT-X-DISCONTINUITY-SEQUENCE:5\n#EXT-X-MAP:URI="7.mp4"\n/);
+    expect(listed().map((p) => p.n)).toEqual(Array.from({ length: 15 }, (_, i) => 105 + i));
+    expect(listed().find((p) => p.breaks)).toMatchObject({ n: 110, first: '8.mp4' });
+    expect(readdirSync(join(dir, 'live')).filter((name) => name.startsWith('120'))).toEqual([]);
+    // Names from the list, and no others.
+    expect(video.path('110.m4s')).toBe(join(dir, 'live', '110.m4s'));
+    for (const name of ['pieces.json', '120.m4s', '../stream.json', '']) expect(video.path(name)).toBeUndefined();
+
+    // The app closes, and another show begins later: the numbers go on, the pieces do not.
+    video.end(true);
+    expect(existsSync(join(dir, 'live', '119.m4s'))).toBe(true);
+    video = engine({ spawn: quiet });
+    video.begin(false);
+    expect([video.list(), existsSync(join(dir, 'live', '119.m4s'))]).toEqual([undefined, false]);
+    video.end(false);
+    expect(JSON.parse(readFileSync(join(dir, 'live', 'pieces.json'), 'utf8'))).toMatchObject({ next: 120, breaks: 6, pieces: [] });
+  });
+
+  /** What an encoder says it has finished. */
+  const finished = (run: number, ...pieces: number[]) => {
+    for (const n of pieces) writeFileSync(join(dir, 'live', `${n}.m4s`), '');
+    writeFileSync(join(dir, 'live', `${run}.m3u8`), pieces.map((n) => `#EXTINF:2.000000,\n${n}.m4s\n`).join(''));
+  };
+
+  it('keeps a piece that was finished just before a crash, and not in another show', () => {
+    folder();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    keep([{ n: 10, run: 3, breaks: true }], 11);
+    finished(3, 10, 11);
+    video = engine({ spawn: quiet });
+    video.begin(true);
+    expect(listed()).toMatchObject([
+      { n: 10, breaks: true },
+      { n: 11, breaks: false, first: '3.mp4' },
+    ]);
+    video.end(true);
+    keep([{ n: 10, run: 3, breaks: true }], 11);
+    finished(3, 10, 11);
+    video = engine({ spawn: quiet });
+    video.begin(false);
+    expect(video.list()).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(dir, 'live', 'pieces.json'), 'utf8')).next).toBe(12);
+  });
+
+  it('lists only what follows a piece that is missing', async () => {
+    folder();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    keep(
+      [20, 21, 22, 23].map((n) => ({ n, run: 5, breaks: n === 20 })),
+      24,
+    );
+    await rm(join(dir, 'live', '21.m4s'));
+    video = engine({ spawn: quiet });
+    video.begin(true);
+    expect(listed().map((p) => p.n)).toEqual([22, 23]);
+    expect(video.list()).toContain('#EXT-X-DISCONTINUITY-SEQUENCE:1\n');
+  });
+
+  it('gives up after 12 tries in a row, and lists nothing from then on', () => {
+    folder();
+    vi.useFakeTimers();
+    try {
+      const told = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const broken = vi.fn(quiet);
+      keep([{ n: 10, run: 3 }], 11);
+      video = engine({ spawn: broken as unknown as typeof spawn });
+      video.begin(true);
+      vi.advanceTimersByTime(60_000);
+      expect([video.status().state, listed().length]).toEqual(['down', 1]);
+      vi.advanceTimersByTime(600_000);
+      expect(broken).toHaveBeenCalledTimes(13);
+      expect(video.status().state).toBe('given-up');
+      expect(video.list()).toBeUndefined();
+      expect(told.mock.calls.flat().filter((text) => String(text).includes('given up'))).toHaveLength(1);
+      video.sound(Buffer.alloc(4), 0); // and the show goes on
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('takes numbers above all earlier ones when it has lost count', () => {
+    folder();
+    mkdirSync(join(dir, 'live'));
+    writeFileSync(join(dir, 'live', 'pieces.json'), '{"next":');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    video = engine({ spawn: quiet });
+    video.begin(false);
+    video.end(false);
+    const { next } = JSON.parse(readFileSync(join(dir, 'live', 'pieces.json'), 'utf8'));
+    expect(Math.abs(next - Date.now() / 2000)).toBeLessThan(5);
+  });
+});

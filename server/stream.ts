@@ -21,6 +21,7 @@ import { advance, follow, jump, queueNext, type Order } from './order.ts';
 import { createPacer, type Pacer } from './pace.ts';
 import { leftOut, VISIT, type Party } from './party.ts';
 import type { HeardTrack, Shows, TrackEnd, TroubleKind } from './shows.ts';
+import type { Video } from './video.ts';
 
 /** A phone that finds no icon in the page asks for one of the root addresses, and shows a letter without it. */
 const PNG_ICONS = ['/listen/icon.png', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png', '/favicon.ico'];
@@ -102,6 +103,8 @@ export interface StationOptions {
   requestedBy?: (item: string) => string | undefined;
   /** Where each show and what was heard in it is recorded. */
   shows?: Shows;
+  /** Makes the picture to go with the sound. It is told what was sent, and never waited for. */
+  video?: Video;
   /** A show ended. */
   ended?: () => void;
 }
@@ -473,6 +476,7 @@ export const createStation = (opts: StationOptions) => {
     clearInterval(ending.beat);
     cut(ending);
     ending.encoder?.kill('SIGKILL');
+    opts.video?.end(how === 'suspended');
     for (const l of listeners.keys()) l.end();
     listeners.clear();
     opts.party?.stationChanged();
@@ -503,7 +507,9 @@ export const createStation = (opts: StationOptions) => {
     }
     current.starved = 0;
     current.pacer.add(data.length);
-    return current.encoder?.stdin?.write(data);
+    const more = current.encoder?.stdin?.write(data);
+    opts.video?.sound(data, begins);
+    return more;
   };
 
   /** Called several times a second: covers for a file or an encoder that has stopped giving or taking data. */
@@ -540,7 +546,9 @@ export const createStation = (opts: StationOptions) => {
     if (bytes <= 0) return;
     current.pacer.add(bytes);
     if (current.sounded) note('silence', 'Silence was sent because a file was slow to come');
-    current.encoder?.stdin?.write(Buffer.alloc(bytes));
+    const silence = Buffer.alloc(bytes);
+    current.encoder?.stdin?.write(silence);
+    opts.video?.silence(silence);
   };
 
   const play = async (current: Show): Promise<void> => {
@@ -614,6 +622,7 @@ export const createStation = (opts: StationOptions) => {
       { stdio: ['ignore', 'pipe', 'ignore'], shell: false },
     );
     current.decoder = decoder;
+    opts.video?.open(file, from);
     let rest = Buffer.alloc(0);
     let [closed, over] = [false, false];
     /** Send what is ready, at the speed of the clock. When nothing is left, read on, or go on to the next file. */
@@ -757,6 +766,7 @@ export const createStation = (opts: StationOptions) => {
     save(current); // at once: a crash on the way up has to count as a try
     current.beat = setInterval(() => lookAfter(current), BEAT);
     encode(current);
+    opts.video?.begin(Boolean(saved));
     void play(current);
     opts.party?.stationChanged();
   };
